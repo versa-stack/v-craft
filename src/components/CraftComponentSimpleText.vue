@@ -1,6 +1,6 @@
 <template>
   <component
-    :is="componentName"
+    :is="renderable(storedName(componentName))"
     :class="{
       'pre-wrap': !isEditing,
       'editable-text': editorEnabled,
@@ -26,6 +26,8 @@
 <script lang="ts" setup>
 import { ref, computed, inject, watch, nextTick, toRefs } from "vue";
 import type { CraftNode } from "../lib/craftNode";
+import { storedName } from "@versa-stack/craft-core";
+import { renderable } from "../lib/bindProps";
 import { useCraftNode } from "./composable/useCraftNode";
 import { useEditor } from "../store/editor";
 import { shownTextLocale } from "../lib/richText";
