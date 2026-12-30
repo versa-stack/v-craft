@@ -9,6 +9,7 @@ import {
   isValidHexColor,
   isValidThemeToken,
   renderRichText,
+  type RichTextDocument,
 } from "../../src/lib/richText";
 
 describe("rich text validation", () => {
@@ -100,4 +101,26 @@ it("renders CRLF and CR as LF without changing the stored text", async () => {
   const content = { type: "doc", content: [{ type: "paragraph", content: [node] }] };
   expect(await renderToString(h("div", renderRichText(content)))).toBe("<div><p>First\nSecond\nThird\nFourth</p></div>");
   expect(node.text).toBe("First\r\nSecond\rThird\nFourth");
+});
+
+it("rejects and truncates lists nested beyond the depth limit without throwing", async () => {
+  const nestedList = (levels: number): RichTextDocument => {
+    let content: RichTextDocument["content"] = [{
+      type: "paragraph", content: [{ type: "text", text: "Innermost item" }],
+    }];
+    for (let level = 0; level < levels; level++) {
+      content = [{ type: "bulletList", content: [{ type: "listItem", content }] }];
+    }
+    return { type: "doc", content };
+  };
+
+  const withinLimit = nestedList(31);
+  expect(isRichTextDocument(withinLimit)).toBe(true);
+  expect(await renderToString(h("div", renderRichText(withinLimit)))).toContain("Innermost item");
+
+  const overLimit = nestedList(5000);
+  expect(isRichTextDocument(overLimit)).toBe(false);
+  const html = await renderToString(h("div", renderRichText(overLimit)));
+  expect(html.match(/<ul>/g)).toHaveLength(32);
+  expect(html).not.toContain("Innermost item");
 });

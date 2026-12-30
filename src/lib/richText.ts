@@ -50,6 +50,7 @@ const listItemTypes = ["listItem"];
 const alignments = ["left", "center", "right", "justify"];
 const styleProperties = ["color", "fontFamily", "fontSize"] as const;
 const tokenPrefixes = { color: "color", fontFamily: "font", fontSize: "text" };
+const maxDepth = 64;
 
 function asRecord(value: unknown): Record<string, unknown> | undefined {
   if (typeof value === "object" && value !== null && !Array.isArray(value)) {
@@ -114,8 +115,11 @@ function isMark(value: unknown): value is RichTextMark {
   }
 }
 
-function areNodes(value: unknown, types: readonly string[]): boolean {
-  return value === undefined || (Array.isArray(value) && value.every((entry) => {
+function areNodes(value: unknown, types: readonly string[], depth: number): boolean {
+  if (value === undefined) return true;
+  if (!Array.isArray(value)) return false;
+  if (depth > maxDepth) return value.length === 0;
+  return value.every((entry) => {
     const node = asRecord(entry);
     if (!node || typeof node.type !== "string" || !types.includes(node.type)) return false;
     const attrs = asRecord(node.attrs);
@@ -129,24 +133,24 @@ function areNodes(value: unknown, types: readonly string[]): boolean {
         return (node.attrs === undefined || !!attrs) &&
           (node.type === "paragraph" || isHeadingLevel(attrs?.level)) &&
           (attrs?.textAlign == null || isTextAlign(attrs.textAlign)) &&
-          areNodes(node.content, inlineTypes);
+          areNodes(node.content, inlineTypes, depth + 1);
       case "orderedList":
         return (node.attrs === undefined || !!attrs) &&
           (attrs?.start === undefined || isListStart(attrs.start)) &&
-          areNodes(node.content, listItemTypes);
+          areNodes(node.content, listItemTypes, depth + 1);
       case "bulletList":
-        return areNodes(node.content, listItemTypes);
+        return areNodes(node.content, listItemTypes, depth + 1);
       case "listItem":
-        return areNodes(node.content, blockTypes);
+        return areNodes(node.content, blockTypes, depth + 1);
       default:
         return false;
     }
-  }));
+  });
 }
 
 export function isRichTextDocument(value: unknown): value is RichTextDocument {
   const doc = asRecord(value);
-  return doc?.type === "doc" && areNodes(doc.content, blockTypes);
+  return doc?.type === "doc" && areNodes(doc.content, blockTypes, 1);
 }
 
 export function createEmptyRichTextDocument(): RichTextDocument {
@@ -206,8 +210,9 @@ function renderNodes(
   value: unknown,
   types: readonly string[],
   options: RichTextRenderOptions,
+  depth: number,
 ): RichTextChild[] {
-  if (!Array.isArray(value)) return [];
+  if (depth > maxDepth || !Array.isArray(value)) return [];
   const children: RichTextChild[] = [];
   for (const entry of value) {
     const node = asRecord(entry);
@@ -227,18 +232,18 @@ function renderNodes(
         if (node.type === "heading" && !isHeadingLevel(attrs?.level)) break;
         const tag = node.type === "paragraph" ? "p" : `h${attrs?.level}`;
         const props = isTextAlign(attrs?.textAlign) ? { style: { textAlign: attrs.textAlign } } : null;
-        children.push(h(tag, props, renderNodes(node.content, inlineTypes, options)));
+        children.push(h(tag, props, renderNodes(node.content, inlineTypes, options, depth + 1)));
         break;
       }
       case "bulletList":
-        children.push(h("ul", renderNodes(node.content, listItemTypes, options)));
+        children.push(h("ul", renderNodes(node.content, listItemTypes, options, depth + 1)));
         break;
       case "orderedList":
         children.push(h("ol", isListStart(attrs?.start) ? { start: attrs.start } : null,
-          renderNodes(node.content, listItemTypes, options)));
+          renderNodes(node.content, listItemTypes, options, depth + 1)));
         break;
       case "listItem":
-        children.push(h("li", renderNodes(node.content, blockTypes, options)));
+        children.push(h("li", renderNodes(node.content, blockTypes, options, depth + 1)));
         break;
     }
   }
@@ -248,5 +253,5 @@ function renderNodes(
 /** Renders allowlisted nodes and marks from a stored TipTap document as Vue children. */
 export function renderRichText(value: unknown, options: RichTextRenderOptions = {}): RichTextChild[] {
   const doc = asRecord(value);
-  return doc?.type === "doc" ? renderNodes(doc.content, blockTypes, options) : [];
+  return doc?.type === "doc" ? renderNodes(doc.content, blockTypes, options, 1) : [];
 }
