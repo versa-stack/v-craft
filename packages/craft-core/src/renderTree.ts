@@ -101,8 +101,14 @@ export const resolveNodeDatasource = (
   node: CraftNode,
   nodeDataMap?: Record<string, CraftNodeDatasource | null>,
   contextData?: unknown,
+  fallbackNodeDataMap?: Record<string, CraftNodeDatasource | null>,
 ): CraftNodeDatasource | null => {
-  return nodeDataMap?.[node.uuid] || itemsDatasource(node, contextData) || null;
+  return (
+    nodeDataMap?.[node.uuid] ||
+    fallbackNodeDataMap?.[node.uuid] ||
+    itemsDatasource(node, contextData) ||
+    null
+  );
 };
 
 export type ComputedDataNode = {

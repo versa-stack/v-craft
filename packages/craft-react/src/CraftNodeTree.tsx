@@ -9,6 +9,7 @@ import {
 } from "react";
 import {
   buildChildContext,
+  craftNodeIsCanvas,
   buildNodeEventHandlers,
   capturedFor,
   computeSlotChildren,
@@ -21,7 +22,6 @@ import {
   CraftNodePropsContext,
   CraftNodeResolver,
   CraftNodeResolverMap,
-  resolveNodeName,
 } from "@versa-stack/craft-core";
 
 /** A React component, or the name of an intrinsic element such as `"section"`. */
@@ -65,13 +65,138 @@ const collectNodes = (nodes: CraftNode[], into: Map<string, CraftNode>) => {
   }
 };
 
-/** `click` -> `onClick`, `update:modelValue` -> `onUpdateModelValue`. */
+/**
+ * Native events React exposes as camel-cased props. Names absent here keep the
+ * `on` + PascalCase convention (`update:modelValue` -> `onUpdateModelValue`),
+ * which component props follow; DOM elements get only props React knows.
+ */
+const DOM_EVENT_PROPS: Record<string, string> = {
+  animationcancel: "onAnimationCancel",
+  animationend: "onAnimationEnd",
+  animationiteration: "onAnimationIteration",
+  animationstart: "onAnimationStart",
+  auxclick: "onAuxClick",
+  beforeinput: "onBeforeInput",
+  beforetoggle: "onBeforeToggle",
+  blur: "onBlur",
+  cancel: "onCancel",
+  canplay: "onCanPlay",
+  canplaythrough: "onCanPlayThrough",
+  change: "onChange",
+  click: "onClick",
+  close: "onClose",
+  compositionend: "onCompositionEnd",
+  compositionstart: "onCompositionStart",
+  compositionupdate: "onCompositionUpdate",
+  contextlost: "onContextLost",
+  contextmenu: "onContextMenu",
+  contextrestored: "onContextRestored",
+  copy: "onCopy",
+  cuechange: "onCueChange",
+  cut: "onCut",
+  dblclick: "onDoubleClick",
+  drag: "onDrag",
+  dragend: "onDragEnd",
+  dragenter: "onDragEnter",
+  dragexit: "onDragExit",
+  dragleave: "onDragLeave",
+  dragover: "onDragOver",
+  dragstart: "onDragStart",
+  drop: "onDrop",
+  durationchange: "onDurationChange",
+  emptied: "onEmptied",
+  encrypted: "onEncrypted",
+  ended: "onEnded",
+  error: "onError",
+  focus: "onFocus",
+  fullscreenchange: "onFullScreenChange",
+  fullscreenerror: "onFullScreenError",
+  gotpointercapture: "onGotPointerCapture",
+  input: "onInput",
+  invalid: "onInvalid",
+  keydown: "onKeyDown",
+  keypress: "onKeyPress",
+  keyup: "onKeyUp",
+  load: "onLoad",
+  loadeddata: "onLoadedData",
+  loadedmetadata: "onLoadedMetadata",
+  loadstart: "onLoadStart",
+  lostpointercapture: "onLostPointerCapture",
+  mousedown: "onMouseDown",
+  mouseenter: "onMouseEnter",
+  mouseleave: "onMouseLeave",
+  mousemove: "onMouseMove",
+  mouseout: "onMouseOut",
+  mouseover: "onMouseOver",
+  mouseup: "onMouseUp",
+  paste: "onPaste",
+  pause: "onPause",
+  play: "onPlay",
+  playing: "onPlaying",
+  pointercancel: "onPointerCancel",
+  pointerdown: "onPointerDown",
+  pointerenter: "onPointerEnter",
+  pointerleave: "onPointerLeave",
+  pointermove: "onPointerMove",
+  pointerout: "onPointerOut",
+  pointerover: "onPointerOver",
+  pointerup: "onPointerUp",
+  progress: "onProgress",
+  ratechange: "onRateChange",
+  reset: "onReset",
+  resize: "onResize",
+  scroll: "onScroll",
+  scrollend: "onScrollEnd",
+  securitypolicyviolation: "onSecurityPolicyViolation",
+  seeked: "onSeeked",
+  seeking: "onSeeking",
+  select: "onSelect",
+  slotchange: "onSlotChange",
+  stalled: "onStalled",
+  submit: "onSubmit",
+  suspend: "onSuspend",
+  timeupdate: "onTimeUpdate",
+  toggle: "onToggle",
+  touchcancel: "onTouchCancel",
+  touchend: "onTouchEnd",
+  touchmove: "onTouchMove",
+  touchstart: "onTouchStart",
+  transitioncancel: "onTransitionCancel",
+  transitionend: "onTransitionEnd",
+  transitionrun: "onTransitionRun",
+  transitionstart: "onTransitionStart",
+  volumechange: "onVolumeChange",
+  waiting: "onWaiting",
+  wheel: "onWheel",
+};
+
 const reactEventProp = (on: string) =>
+  DOM_EVENT_PROPS[on] ??
   "on" +
-  on
-    .split(":")
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join("");
+    on
+      .split(/[:-]/)
+      .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+      .join("");
+
+/** The value a DOM event carries, or undefined when it has no `target.value`. */
+const domTargetValue = (e: unknown): { found: boolean; value?: unknown } => {
+  const target = (e as { target?: unknown } | null)?.target;
+  return target && typeof target === "object" && "value" in target
+    ? { found: true, value: (target as { value: unknown }).value }
+    : { found: false };
+};
+
+const shallowEqual = (
+  a: Record<string, unknown> | undefined,
+  b: Record<string, unknown>,
+): boolean => {
+  if (!a) return false;
+  const aKeys = Object.keys(a);
+  const bKeys = Object.keys(b);
+  return (
+    aKeys.length === bKeys.length && aKeys.every((k) => Object.is(a[k], b[k]))
+  );
+};
 
 function CraftReactNode(props: {
   craftNode: CraftNode;
@@ -87,21 +212,57 @@ function CraftReactNode(props: {
   const [selfProps, setSelfProps] = useState<Record<string, unknown>>({});
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
+  // What a person last typed into a controlled field; cleared when the host's
+  // props change, as the Vue renderer's typedModel does.
+  const [typed, setTyped] = useState<{
+    name: string;
+    value: unknown;
+    gen: number;
+  }>();
+  const staticGen = useRef(0);
+  const lastStatic = useRef<Record<string, unknown> | undefined>(undefined);
+  const lastInitial = useRef<unknown>(undefined);
 
   const resolved = resolver.resolveNode(craftNode);
   if (!isVisible(craftNode) || !resolved) return null;
 
-  // A resolver `component` may be a lazy loader in the Vue sense; React hosts
-  // wrap theirs in `React.lazy` instead, so the value is used as-is.
+  // `resolveComponent` honours a resolver's onResolveComponent hook and the
+  // canvas' props.componentName; an entry without a component falls back to
+  // its own name — a raw element tag — as in the Vue renderer.
   const component =
-    (resolved.component as CraftReactComponent | undefined) ??
-    resolved.componentName ??
-    resolveNodeName(craftNode);
+    resolver.resolveComponent(craftNode) ?? resolved.componentName;
 
   const contextProps = resolveNodeContextProps(craftNode, context, resolver);
 
   const uuid = craftNode.uuid;
   const bag = runtime.bag;
+
+  const staticProps = {
+    ...(resolved.defaultProps || {}),
+    ...craftNode.props,
+    ...contextProps,
+  };
+  if (!shallowEqual(lastStatic.current, staticProps)) {
+    lastStatic.current = staticProps;
+    staticGen.current += 1;
+  }
+  // A field the content or its data prefilled holds that value until someone
+  // types, so an interaction reading ctx.nodeValues sees it too — seeded like
+  // the Vue renderer's watchEffect.
+  {
+    const initial =
+      staticProps.modelValue ?? staticProps.defaultValue ?? staticProps.value;
+    const entry = bag[uuid] || {};
+    if (
+      initial !== undefined &&
+      !("value" in entry && entry.value !== lastInitial.current)
+    ) {
+      bag[uuid] = { ...entry, value: initial };
+      lastInitial.current = initial;
+      capturedFor(bag).add(uuid);
+    }
+  }
+
   // A value captured from what a user typed stays readable as ctx.nodeValues
   // but is never bound back as a prop, as in the Vue renderer.
   const runtimeProps = { ...(bag[uuid] || {}) };
@@ -136,24 +297,49 @@ function CraftReactNode(props: {
     const captured = capturedFor(bag);
     const hostSet = "value" in (bag[uuid] || {}) && !captured.has(uuid);
     bag[uuid] = { ...(bag[uuid] || {}), value };
-    if (!hostSet) captured.add(uuid);
+    if (hostSet) {
+      // A host-set value stays bound: re-render so the field follows typing.
+      runtime.bump();
+    } else {
+      captured.add(uuid);
+    }
   };
 
-  const domValue = (e: unknown) =>
-    (e as { target?: { value?: unknown } | null } | null)?.target?.value;
-
+  const isElement = typeof component === "string";
+  const boundProps = { ...staticProps, ...runtimeProps };
+  // A controlled field shows what was typed until the host's props change;
+  // otherwise it snaps back and its next commit resends the old value. A
+  // component that emitted update:modelValue accepts modelValue by convention.
+  const typedNow =
+    typed &&
+    typed.gen === staticGen.current &&
+    (typed.name in boundProps || (!isElement && typed.name === "modelValue"))
+      ? { [typed.name]: typed.value }
+      : {};
   const elementProps: Record<string, unknown> = {
     key: uuid,
-    ...(resolved.defaultProps || {}),
-    ...craftNode.props,
-    ...contextProps,
-    ...runtimeProps,
+    ...boundProps,
+    ...typedNow,
     ...selfProps,
     ...(busy ? { "aria-busy": "true" } : {}),
   };
+  // CraftCanvas' tag selector is an internal prop: Vue's CraftCanvas
+  // component consumes it, another element would carry it lowercase; React
+  // warns about the camelCase name, so it is deleted or lowercased.
+  if (isElement && "componentName" in elementProps) {
+    if (craftNodeIsCanvas(craftNode)) {
+      delete elementProps["componentName"];
+    } else {
+      elementProps["componentname"] = elementProps["componentName"];
+      delete elementProps["componentName"];
+    }
+  }
 
   for (const [on, handler] of Object.entries(handlers)) {
-    elementProps[reactEventProp(on)] = handler;
+    const prop = reactEventProp(on);
+    // A DOM element takes only props React knows; a custom component also
+    // receives the `onX` props for the events it emits itself.
+    if (!isElement || DOM_EVENT_PROPS[on]) elementProps[prop] = handler;
   }
   // Typed input is captured into nodeValues alongside any declared handler.
   const composeCapture = (
@@ -167,20 +353,60 @@ function CraftReactNode(props: {
       declared?.(...args);
     };
   };
-  composeCapture("onInput", (e: unknown) => captureValue(domValue(e)));
-  composeCapture("onChange", (e: unknown) => captureValue(domValue(e)));
-  composeCapture("onUpdateModelValue", (v: unknown) => captureValue(v));
+  const captureDom = (e: unknown) => {
+    // A synthetic event (a select that emits change without a target) carries
+    // no value; capturing it would erase the one update:modelValue just set.
+    const { found, value } = domTargetValue(e);
+    if (!found) return;
+    captureValue(value);
+    if ("value" in elementProps)
+      setTyped({ name: "value", value, gen: staticGen.current });
+  };
+  const captureModel = (v: unknown) => {
+    captureValue(v);
+    setTyped({ name: "modelValue", value: v, gen: staticGen.current });
+  };
+  composeCapture("onInput", captureDom);
+  composeCapture("onChange", captureDom);
+  if (!isElement) composeCapture("onUpdateModelValue", captureModel);
 
   const data = resolveNodeDatasource(craftNode, nodeDataMap, context?.data);
   const slotNodes = craftNode.slots || {};
+  // A slot the resolved component declares props for arrives as a function the
+  // component calls with its slot props — the render-prop counterpart of a Vue
+  // scoped slot. Other slots arrive as already-rendered nodes.
+  const scopedSlotNames = new Set(
+    Object.entries(resolver.getSlotsProps(craftNode) || {})
+      .filter(([, keys]) => keys.length > 0)
+      .map(([name]) => name),
+  );
 
   for (const slotName of renderableSlots(craftNode, resolved)) {
-    const rendered = data?.type
-      ? computeSlotChildren(data, slotNodes[slotName] || [], slotName).map(
-          (item) =>
+    const render = (slotProps: Record<string, unknown>) =>
+      data?.type
+        ? computeSlotChildren(data, slotNodes[slotName] || [], slotName).map(
+            (item) =>
+              createElement(CraftReactNode, {
+                key: item.key,
+                craftNode: item.craftNode,
+                resolver,
+                nodeDataMap,
+                eventsContext,
+                context: buildChildContext(
+                  craftNode,
+                  resolver,
+                  context,
+                  slotName,
+                  slotProps,
+                  item.dataItem,
+                ),
+                runtime,
+              }),
+          )
+        : (slotNodes[slotName] || []).map((child) =>
             createElement(CraftReactNode, {
-              key: item.key,
-              craftNode: item.craftNode,
+              key: child.uuid,
+              craftNode: child,
               resolver,
               nodeDataMap,
               eventsContext,
@@ -189,30 +415,15 @@ function CraftReactNode(props: {
                 resolver,
                 context,
                 slotName,
-                {},
-                item.dataItem,
+                slotProps,
               ),
               runtime,
             }),
-        )
-      : (slotNodes[slotName] || []).map((child) =>
-          createElement(CraftReactNode, {
-            key: child.uuid,
-            craftNode: child,
-            resolver,
-            nodeDataMap,
-            eventsContext,
-            context: buildChildContext(
-              craftNode,
-              resolver,
-              context,
-              slotName,
-              {},
-            ),
-            runtime,
-          }),
-        );
-    elementProps[slotName === "default" ? "children" : slotName] = rendered;
+          );
+    elementProps[slotName === "default" ? "children" : slotName] =
+      !isElement && scopedSlotNames.has(slotName)
+        ? (slotProps: Record<string, unknown> = {}) => render(slotProps)
+        : render({});
   }
 
   return createElement(

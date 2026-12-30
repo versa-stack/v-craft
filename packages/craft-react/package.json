@@ -10,7 +10,8 @@
   },
   "scripts": {
     "build": "rimraf dist && vite build",
-    "typecheck": "tsc --noEmit -p tsconfig.json"
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test:browser": "vitest run -c vitest.browser.config.ts"
   },
   "type": "module",
   "main": "./dist/craft-react.es.js",
@@ -36,6 +37,8 @@
   "devDependencies": {
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "@vitest/browser-playwright": "^5.1.1",
+    "playwright": "^1.63.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "rimraf": "^6.0.1",

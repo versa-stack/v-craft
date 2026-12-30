@@ -5,8 +5,8 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { createElement, type ComponentType } from "react";
 import { describe, expect, it, vi } from "vitest";
-import type { CraftNode } from "@versa-stack/craft-core";
-import { CraftNodeTree } from "../src/index";
+import { CraftNodeResolver, type CraftNode } from "@versa-stack/craft-core";
+import { CraftNodeTree, type CraftReactComponent } from "../src/index";
 
 const srcDir = join(fileURLToPath(import.meta.url), "../../src");
 
@@ -56,5 +56,32 @@ describe("interactions", () => {
     const [node, name] = dispatch.mock.calls[0];
     expect(node.uuid).toBe("btn");
     expect(name).toBe("click");
+  });
+
+  it("honours a resolver's onResolveComponent hook", async () => {
+    const nodes: CraftNode[] = [
+      { uuid: "n", componentName: "Real", props: {}, slots: {} },
+    ];
+    const Real: CraftReactComponent = () => createElement("i", null, "real");
+    const Swapped: CraftReactComponent = () =>
+      createElement("b", null, "swapped");
+    const resolver = new CraftNodeResolver<unknown, CraftReactComponent>({
+      a: { componentName: "Real", component: Real },
+    });
+    resolver.onResolveComponent((node, defaultResolver) =>
+      node.componentName === "Real"
+        ? Swapped
+        : defaultResolver(node.componentName),
+    );
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    const root = createRoot(host);
+    await act(async () => {
+      root.render(createElement(CraftNodeTree, { nodes, resolver }));
+    });
+    expect(host.innerHTML).toContain("swapped");
+    expect(host.innerHTML).not.toContain("real");
+    await act(async () => root.unmount());
+    host.remove();
   });
 });

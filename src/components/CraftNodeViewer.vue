@@ -90,8 +90,9 @@ const childContext = (
 const data = computed(() =>
   resolveNodeDatasource(
     craftNode.value,
-    { ...(editor?.nodeDataMap || {}), ...(props.nodeDataMap || {}) },
+    props.nodeDataMap,
     props.context?.data,
+    editor?.nodeDataMap,
   ),
 );
 

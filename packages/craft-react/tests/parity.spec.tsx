@@ -9,10 +9,16 @@ import type {
   RichTextDocument,
 } from "@versa-stack/craft-core";
 import {
+  CraftCanvas,
   CraftComponentRichText,
+  CraftComponentSimpleText,
   CraftStaticRenderer,
 } from "@versa-stack/v-craft";
 import { CraftNodeTree, RichTextView } from "../src/index";
+import CraftContainerExample from "../../../docs/components/CraftContainerExample.vue";
+import CraftListExample from "../../../docs/components/CraftListExample.vue";
+import { demoContent } from "../../../docs/components/demo/editor-app/demo-content";
+import { resolverMap as docsResolverMap } from "../../../docs/components/demo/editor-app/resolvermap";
 
 // Two component sets with identical markup: one Vue, one React.
 
@@ -199,7 +205,8 @@ const normalize = (html: string): string => {
     const kids = [...el.childNodes]
       .map((n) =>
         n.nodeType === 3
-          ? n.textContent
+          ? // Vue's template interpolation keeps trailing whitespace.
+            (n.textContent || "").replace(/\s+$/, "")
           : n.nodeType === 1
             ? walk(n as Element)
             : "",
@@ -303,6 +310,121 @@ describe("React and Vue renderers over one tree", () => {
     expect(vueHtml).not.toContain("mystery text");
     expect(reactHtml).not.toContain("mystery text");
     expect(reactHtml).toContain("After");
+    expect(normalize(reactHtml)).toBe(normalize(vueHtml));
+  });
+
+  // The page tree the docs' demo editor ships, rendered by both renderers.
+  it("renders the docs demo tree identically, scoped slot props included", async () => {
+    const ReactContainer: ComponentType<{
+      header?: ReactNode;
+      body?: ReactNode;
+    }> = (props) =>
+      createElement(
+        "div",
+        { className: "my-4 flex flex-col gap-6 shadow-md" },
+        createElement(
+          "header",
+          {
+            className:
+              "border-b border-slate-200 pb-4 mb-4 font-semibold min-h-8",
+          },
+          props.header,
+        ),
+        createElement("main", { className: "min-h-16" }, props.body),
+      );
+
+    const ReactList: ComponentType<{
+      items?: { title: string; description: string }[];
+      children?: (slotProps: Record<string, unknown>) => ReactNode;
+    }> = (props) =>
+      createElement(
+        "ul",
+        { className: "craft-list-example" },
+        (
+          props.items || [
+            {
+              title: "First item",
+              description: "Description for the first item.",
+            },
+            {
+              title: "Second item",
+              description: "Description for the second item.",
+            },
+            {
+              title: "Third item",
+              description: "Description for the third item.",
+            },
+          ]
+        ).map((item, index) =>
+          createElement(
+            "li",
+            { key: index },
+            props.children?.({ item, index }),
+          ),
+        ),
+      );
+
+    const ReactSimpleText: ComponentType<{
+      content?: string;
+      componentName?: string;
+    }> = (props) =>
+      createElement(
+        props.componentName || "div",
+        { className: "pre-wrap" },
+        props.content,
+      );
+
+    const reactDocsResolverMap = {
+      ...docsResolverMap,
+      CraftContainerExample: {
+        componentName: "CraftContainerExample",
+        component: ReactContainer,
+        slots: ["header", "body"],
+      },
+      CraftListExample: {
+        componentName: "CraftListExample",
+        component: ReactList,
+        slots: ["default"],
+        slotsProps: { default: ["item", "index"] },
+      },
+      CraftComponentSimpleText: {
+        componentName: "CraftComponentSimpleText",
+        component: ReactSimpleText,
+      },
+    };
+
+    // The docs demo omits `slots` on leaf nodes; the editor fills it through
+    // buildCraftNodeTree — do the same for both renderers' input.
+    const withSlots = (nodes: CraftNode[]): CraftNode[] =>
+      nodes.map((n) => ({
+        ...n,
+        slots: Object.fromEntries(
+          Object.entries(n.slots || {}).map(([name, children]) => [
+            name,
+            withSlots(children),
+          ]),
+        ),
+      }));
+    const demoTree = withSlots(demoContent as CraftNode[]);
+
+    const app = createSSRApp(CraftStaticRenderer, {
+      nodes: demoTree,
+      resolverMap: docsResolverMap,
+    });
+    app.component("CraftCanvas", CraftCanvas);
+    app.component("CraftContainerExample", CraftContainerExample);
+    app.component("CraftListExample", CraftListExample);
+    app.component("CraftComponentSimpleText", CraftComponentSimpleText);
+    const vueHtml = await renderVueToString(app);
+    const reactHtml = renderReactToString(
+      createElement(CraftNodeTree, {
+        nodes: demoTree,
+        resolverMap: reactDocsResolverMap,
+      }),
+    );
+    // The scoped-slot list items resolve their titles in both renderers.
+    expect(reactHtml).toContain("First item");
+    expect(vueHtml).toContain("First item");
     expect(normalize(reactHtml)).toBe(normalize(vueHtml));
   });
 });

@@ -37,7 +37,7 @@ const resolverMap = {
 
 Each node renders with `createElement` and the same rules as the Vue static renderer:
 
-- **Named slots** arrive as a prop of that name; the default slot arrives as `children`. An empty named slot is not passed.
+- **Named slots** arrive as a prop of that name; the default slot arrives as `children`. An empty named slot is not passed. A slot the resolved component declares `slotsProps` for — a scoped slot — arrives as a function the component calls with its slot props and renders the return of, so bindings through `slotsPropsPropsMap` resolve like in Vue.
 - **Merged props** are `defaultProps` of the resolved component, then the node's `props`, then values bound through `slotsPropsPropsMap` and the context — the last wins.
 - **Data binding** repeats a slot's children once per entry of the node's datasource (`nodeDataMap` by uuid, or `dataItems` against `context.data`). Build `nodeDataMap` values with craft-core's `mapData`; each entry reaches the child's context as `data`.
 - **Visibility** drops a node with `visible: false` and its subtree.
@@ -46,7 +46,9 @@ Each node renders with `createElement` and the same rules as the Vue static rend
 
 ## Events
 
-A node's `interactions` become React props named `on<Event>`: `click` arrives as `onClick`, `update:modelValue` as `onUpdateModelValue`. Each fire calls `eventsContext.dispatch(node, eventName, args, data, runtime)` — the same contract the Vue renderer uses. A returned Promise marks the node busy: it carries `aria-busy="true"` and ignores repeat fires until the Promise settles. `runtime` offers `getNodes`, `getNode`, `nodeValues`, `setNodeProps`, `setSelfProps`, `state`, `getData` and `formValues`.
+A node's `interactions` become React props named `on<Event>`: `click` arrives as `onClick`, `keydown` as `onKeyDown`, `dblclick` as `onDoubleClick`; a name a component emits itself keeps the `on` + PascalCase rule, so `update:modelValue` arrives as `onUpdateModelValue`. Each fire calls `eventsContext.dispatch(node, eventName, args, data, runtime)` — the same contract the Vue renderer uses. A returned Promise marks the node busy: it carries `aria-busy="true"` and ignores repeat fires until the Promise settles. `runtime` offers `getNodes`, `getNode`, `nodeValues`, `setNodeProps`, `setSelfProps`, `state`, `getData` and `formValues`.
+
+A field keeps what was typed until the host changes its props — the field's value reaches `nodeValues` and `formValues` like in the Vue renderer.
 
 ## Rich text
 
@@ -62,6 +64,14 @@ A node's `interactions` become React props named `on<Event>`: `click` arrives as
 ```
 
 It resolves the locale against `translations`, falls back to `fallbackLocale`, then `content`. `tag` sets the wrapper element (`div` by default), `resolveToken` resolves theme tokens to CSS values, and `interactiveLinks={false}` renders links as inert underlined spans.
+
+## React-specific rules
+
+A few props mean something different to React than to Vue:
+
+- **`style`** must be an object, not a string — a `style` string prop throws during render.
+- **`class`** needs mapping to `className` by the host component — the renderer passes props through unchanged.
+- **Linked nodes** (`craftNode.link`) are not followed — the same `CraftStaticRenderer` shows; `CraftNodeViewer` does follow them.
 
 ## Props
 
