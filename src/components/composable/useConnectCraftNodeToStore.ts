@@ -1,5 +1,4 @@
-import { storeToRefs } from "pinia";
-import { ComponentPublicInstance, computed, onMounted, Ref, watch } from "vue";
+import { ComponentPublicInstance, computed, onMounted, Ref, toRefs, watch } from "vue";
 import { CraftNode, craftNodeIsDraggable } from "../../lib/craftNode";
 import { useEditor } from "../../store/editor";
 
@@ -15,7 +14,7 @@ export default (
   isSelected: Ref<boolean>;
 } => {
   const editor = useEditor();
-  const { enabled, selectedUuid, draggingDisabled } = storeToRefs(editor);
+  const { enabled, selectedUuid, draggingDisabled } = toRefs(editor);
 
   let lastEl: HTMLElement | null = null;
   const updateNodeRef = () => {

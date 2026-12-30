@@ -42,7 +42,6 @@
   setup
   generic="T extends FormKitSchemaDefinition = FormKitSchemaDefinition"
 >
-import { storeToRefs } from "pinia";
 import { computed, toRefs } from "vue";
 import { CraftNode, resolveNodeName } from "../lib/craftNode";
 import { useEditor } from "../store/editor";
@@ -68,7 +67,7 @@ const isVisible = computed(
 
 const emit = defineEmits(["layer-click"]);
 const editor = useEditor();
-const { selectedNode } = storeToRefs(editor);
+const { selectedNode } = toRefs(editor);
 
 const componentName = computed(() => resolveNodeName(craftNode.value));
 const isSelected = computed(

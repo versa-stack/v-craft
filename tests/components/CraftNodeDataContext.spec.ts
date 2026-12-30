@@ -1,5 +1,5 @@
 import { mount } from "@vue/test-utils";
-import { createPinia, setActivePinia } from "pinia";
+import { freshStores } from "../helpers";
 import { v4 as uuidv4 } from "uuid";
 import { beforeEach, describe, expect, it } from "vitest";
 import { ref } from "vue";
@@ -31,8 +31,9 @@ const makeTextNode = (fromPath: string): CraftNode => ({
 });
 
 describe("node data context mapping", () => {
+  let stores: ReturnType<typeof freshStores>;
   beforeEach(() => {
-    setActivePinia(createPinia());
+    stores = freshStores();
   });
 
   it("maps a single-item datasource into a descendant's props via JSONPath", () => {
@@ -178,7 +179,7 @@ describe("node data context mapping", () => {
       props: { craftNode: editor.nodeMap.get(wrapperNode.uuid)! },
       global: {
         components: { CraftNodeViewer, CraftCanvas, CraftComponentSimpleText },
-        provide: { resolver },
+        provide: { ...stores.provide, resolver },
       },
     });
 

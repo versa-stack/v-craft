@@ -1,5 +1,5 @@
 import { flushPromises, mount } from "@vue/test-utils";
-import { createPinia, setActivePinia } from "pinia";
+import { freshStores } from "../helpers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { ref } from "vue";
 import CraftComponentSimpleText from "../../src/components/CraftComponentSimpleText.vue";
@@ -35,7 +35,8 @@ const page = (): CraftNode =>
 const resolver = () => new CraftNodeResolver(defaultResolvers as any);
 
 describe("linked nodes", () => {
-  beforeEach(() => setActivePinia(createPinia()));
+  let stores: ReturnType<typeof freshStores>;
+  beforeEach(() => { stores = freshStores(); });
 
   it("serializes an instance as {uuid, link, label} with no children", () => {
     const editor = useEditor();
@@ -78,7 +79,7 @@ describe("linked nodes", () => {
       props: { craftNode: editor.nodeMap.get("inst")! },
       global: {
         components: { CraftNodeViewer, CraftComponentSimpleText },
-        provide: { resolver: ref(r) },
+        provide: { ...stores.provide, resolver: ref(r) },
       },
     });
     return { editor, wrapper };

@@ -1,6 +1,5 @@
 import { mount } from "@vue/test-utils";
-import { createPinia, setActivePinia } from "pinia";
-import { beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { defineComponent, ref } from "vue";
 import CraftCanvas from "../../src/components/CraftCanvas.vue";
 import CraftEditor from "../../src/components/CraftEditor.vue";
@@ -24,10 +23,6 @@ const ResolverComponent = defineComponent({
 });
 
 describe("CraftEditor", () => {
-  beforeEach(() => {
-    setActivePinia(createPinia());
-  });
-
   it("uses provided resolver instance from config", () => {
     const resolver = new CraftNodeResolver({
       CustomComponent: {

@@ -1,13 +1,14 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { createPinia, setActivePinia } from "pinia";
+import { freshStores } from "../helpers";
 import { useIndicator } from "../../src/store/indicator";
 
 describe("useIndicator", () => {
+  let stores: ReturnType<typeof freshStores>;
   let indicator: ReturnType<typeof useIndicator>;
 
   beforeEach(() => {
-    setActivePinia(createPinia());
-    indicator = useIndicator();
+    stores = freshStores();
+    ({ indicator } = stores);
   });
 
   describe("initial state", () => {

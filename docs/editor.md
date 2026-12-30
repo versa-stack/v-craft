@@ -7,11 +7,11 @@ pageClass: no-aside
 import Editor from "./components/demo/editor-app/editor.vue"
 import { useEditor } from "@versa-stack/v-craft"
 import { watch, ref, onMounted } from "vue"
-import {storeToRefs} from "pinia"
+import { toRefs } from "vue"
 
 const nodeTreeJson = ref("")
 const editor = useEditor();
-const { nodeMap } = storeToRefs(editor);
+const { nodeMap } = toRefs(editor);
 
 onMounted(() => {
   nodeTreeJson.value = JSON.stringify(editor.nodeTree, null, 2);
@@ -217,7 +217,7 @@ Independently of field-level mapping, list/single datasources have always also s
 `nodeDataMap` itself doesn't fetch or generate anything — something has to populate it. There are three ways, depending on context:
 
 - **`editor.setNodeData(uuid, data)`** — the store action for the live, interactive editor (`CraftEditor`/`CraftNodeEditor`). This is the intended integration point for a host application: fetch your own data, then call this whenever it changes. Nothing in the library calls it automatically.
-- **The `nodeDataMap` prop on `CraftStaticRenderer`** — for production/SSR rendering outside the interactive editor, pass the map in directly as a prop instead of going through the Pinia store.
+- **The `nodeDataMap` prop on `CraftStaticRenderer`** — for production/SSR rendering outside the interactive editor, pass the map in directly as a prop instead of going through the editor store.
 - **The "Data Source" panel in the component inspector** — a small JSON-paste UI (`type` toggle + textarea) built specifically so you can experiment with mapping in the docs demo above without writing any code. It's a convenience for trying out `slotsPropsPropsMap` against arbitrary data, not the production data path — a real application should call `setNodeData()` (or pass `nodeDataMap`) with real data instead of asking users to paste JSON.
 
 ::: warning Not yet wired up

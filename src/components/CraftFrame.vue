@@ -51,7 +51,6 @@
   generic="T extends FormKitSchemaDefinition = FormKitSchemaDefinition"
 >
 import { FormKitSchemaDefinition } from "@formkit/core";
-import { storeToRefs } from "pinia";
 import { toRefs } from "vue";
 import { CraftNodeResolverMap } from "../lib/CraftNodeResolver";
 import { type CraftFrameIFrameProps } from "../lib/model";
@@ -87,5 +86,5 @@ const emit = defineEmits<{
 }>();
 
 const { editor } = useCraftFrame<T>(props.resolverMap);
-const { nodeTree, hasNodes, enabled } = storeToRefs(editor);
+const { nodeTree, hasNodes, enabled } = toRefs(editor);
 </script>

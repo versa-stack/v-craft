@@ -1,7 +1,6 @@
 import { mount } from "@vue/test-utils";
-import { createPinia, setActivePinia } from "pinia";
 import { v4 as uuidv4 } from "uuid";
-import { beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { defineComponent, h } from "vue";
 import CraftStaticRenderer from "../../src/components/CraftStaticRenderer.vue";
 import CraftNodeStatic from "../../src/components/CraftNodeStatic.vue";
@@ -44,10 +43,6 @@ const resolverMap: CraftNodeResolverMap<any> = {
 };
 
 describe("slot props context mapping", () => {
-  beforeEach(() => {
-    setActivePinia(createPinia());
-  });
-
   it("maps scoped slot props into a descendant's props via JSONPath", () => {
     const textNode: CraftNode = {
       uuid: uuidv4(),

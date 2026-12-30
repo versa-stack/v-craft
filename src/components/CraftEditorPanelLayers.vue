@@ -20,7 +20,7 @@
   setup
   generic="T extends FormKitSchemaDefinition = FormKitSchemaDefinition"
 >
-import { storeToRefs } from "pinia";
+import { toRefs } from "vue";
 import { useEditor } from "../store/editor";
 import { CraftNode } from "../lib/craftNode";
 import { FormKitSchemaDefinition } from "@formkit/core";
@@ -30,7 +30,7 @@ defineOptions({
 });
 
 const editor = useEditor();
-const { nodeTree } = storeToRefs(editor);
+const { nodeTree } = toRefs(editor);
 
 const layerClick = (craftNode: CraftNode) => {
   editor.selectNode(craftNode);

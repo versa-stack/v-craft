@@ -1,7 +1,6 @@
 import { flushPromises, mount } from "@vue/test-utils";
-import { createPinia, setActivePinia } from "pinia";
 import { v4 as uuidv4 } from "uuid";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { computed, h, defineComponent, nextTick, ref, vModelText, withDirectives, type Component, type SetupContext } from "vue";
 import CraftCanvas from "../../src/components/CraftCanvas.vue";
 import CraftComponentSimpleText from "../../src/components/CraftComponentSimpleText.vue";
@@ -50,10 +49,6 @@ const SidedLayout: Component = {
 };
 
 describe("CraftStaticRenderer", () => {
-  beforeEach(() => {
-    setActivePinia(createPinia());
-  });
-
   const resolverMap: CraftNodeResolverMap<any> = {
     TestComponent: {
       componentName: "TestComponent",

@@ -8,6 +8,7 @@ export default tseslint.config(
     ignores: [
       '.devbox/**',
       'dist/**',
+      'packages/*/dist/**',
       'coverage/**',
       'node_modules/**',
       'docs/.vitepress/dist/**',

@@ -1,4 +1,4 @@
-import { createPinia, setActivePinia } from "pinia";
+import { freshStores } from "../helpers";
 import { v4 as uuidv4 } from "uuid";
 import { beforeEach, describe, expect, it } from "vitest";
 import { CraftNodeResolver } from "../../src";
@@ -7,7 +7,7 @@ import { useEditor } from "../../src/store/editor";
 
 describe("useEditor", () => {
   beforeEach(() => {
-    setActivePinia(createPinia());
+    freshStores();
   });
 
   const createTestNode = (

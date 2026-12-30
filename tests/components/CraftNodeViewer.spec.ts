@@ -1,7 +1,7 @@
 import { FormKitSchemaDefinition } from "@formkit/core";
 import type { CraftNodeEventsDispatch } from "../../src/components/composable/useCraftNodeEvents";
 import { flushPromises, mount } from "@vue/test-utils";
-import { createPinia, setActivePinia } from "pinia";
+import { freshStores } from "../helpers";
 import { v4 as uuidv4 } from "uuid";
 import { beforeEach, describe, expect, it } from "vitest";
 import { defineComponent, h, nextTick, ref, type Component, type SetupContext } from "vue";
@@ -66,12 +66,14 @@ const SidedLayout: Component = {
   },
 };
 
+let stores: ReturnType<typeof freshStores>;
+
 const mountSided = (slots: Record<string, CraftNode[]>) =>
   mount(CraftNodeViewer, {
     props: { craftNode: { componentName: "SidedLayout", props: {}, slots, uuid: uuidv4() } as CraftNode },
     global: {
       components: { CraftNodeViewer, CraftComponentSimpleText, SidedLayout },
-      provide: {
+      provide: { ...stores.provide,
         resolver: ref(
           new CraftNodeResolver({
             CraftComponentSimpleText: defaultResolvers.CraftComponentSimpleText,
@@ -84,7 +86,7 @@ const mountSided = (slots: Record<string, CraftNode[]>) =>
 
 describe("CraftNodeViewer", () => {
   beforeEach(() => {
-    setActivePinia(createPinia());
+    stores = freshStores();
   });
 
   it("does not pass a named slot that has no children", () => {
@@ -118,7 +120,7 @@ describe("CraftNodeViewer", () => {
           CraftNodeViewer,
           CraftComponentSimpleText,
         },
-        provide: {
+        provide: { ...stores.provide,
           resolver,
         },
       },
@@ -173,7 +175,7 @@ describe("CraftNodeViewer", () => {
           CraftComponentSimpleText,
           CraftCanvas,
         },
-        provide: {
+        provide: { ...stores.provide,
           resolver,
         },
       },
@@ -228,7 +230,7 @@ describe("CraftNodeViewer", () => {
         components: {
           CraftNodeViewer,
         },
-        provide: {
+        provide: { ...stores.provide,
           resolver,
         },
       },
@@ -259,7 +261,7 @@ describe("CraftNodeViewer", () => {
           CraftNodeViewer,
           CraftCanvas,
         },
-        provide: {
+        provide: { ...stores.provide,
           resolver,
         },
       },
@@ -292,7 +294,7 @@ describe("CraftNodeViewer", () => {
           CraftNodeViewer,
           CraftComponentSimpleText,
         },
-        provide: {
+        provide: { ...stores.provide,
           resolver,
         },
       },
@@ -326,7 +328,7 @@ describe("CraftNodeViewer", () => {
         components: {
           CraftNodeViewer,
         },
-        provide: {
+        provide: { ...stores.provide,
           resolver,
         },
       },
@@ -356,7 +358,7 @@ describe("CraftNodeViewer", () => {
       props: { craftNode: craftNode.value },
       global: {
         components: { CraftNodeViewer },
-        provide: { resolver },
+        provide: { ...stores.provide, resolver },
       },
     });
 
@@ -402,7 +404,7 @@ describe("CraftNodeViewer", () => {
       props: { craftNode: craftNode.value },
       global: {
         components: { CraftNodeViewer },
-        provide: { resolver },
+        provide: { ...stores.provide, resolver },
       },
     });
 
@@ -421,7 +423,7 @@ describe("CraftNodeViewer", () => {
         props: { craftNode },
         global: {
           components: { CraftNodeViewer, CraftComponentSimpleText },
-          provide: { resolver: ref(new CraftNodeResolver(resolverMap)) },
+          provide: { ...stores.provide, resolver: ref(new CraftNodeResolver(resolverMap)) },
         },
       });
 

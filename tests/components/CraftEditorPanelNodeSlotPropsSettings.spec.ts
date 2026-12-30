@@ -1,6 +1,6 @@
 import { mount } from "@vue/test-utils";
 import { plugin, defaultConfig } from "@formkit/vue";
-import { createPinia, setActivePinia } from "pinia";
+import { freshStores } from "../helpers";
 import { v4 as uuidv4 } from "uuid";
 import { computed } from "vue";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -20,12 +20,14 @@ const resolver = computed(
     }),
 );
 
+let stores: ReturnType<typeof freshStores>;
+
 const mountPanel = (props: Record<string, any>) =>
   mount(CraftEditorPanelNodeSlotPropsSettings, {
     props,
     global: {
       plugins: [[plugin, defaultConfig()]],
-      provide: { resolver },
+      provide: { ...stores.provide, resolver },
     },
   });
 
@@ -39,7 +41,7 @@ describe("CraftEditorPanelNodeSlotPropsSettings", () => {
   let textNode: CraftNode;
 
   beforeEach(() => {
-    setActivePinia(createPinia());
+    stores = freshStores();
     editor = useEditor();
 
     textNode = {

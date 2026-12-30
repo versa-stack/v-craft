@@ -1,5 +1,5 @@
 import { mount } from "@vue/test-utils";
-import { createPinia, setActivePinia } from "pinia";
+import { freshStores } from "../helpers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { h, nextTick } from "vue";
 import CraftComponentSimpleText from "../../src/components/CraftComponentSimpleText.vue";
@@ -12,8 +12,9 @@ import { defaultResolvers } from "../../src/resolvers/default";
 import { useEditor } from "../../src/store/editor";
 
 describe("CraftFrame", () => {
+  let stores: ReturnType<typeof freshStores>;
   beforeEach(() => {
-    setActivePinia(createPinia());
+    stores = freshStores();
   });
 
   const createWrapper = (props = {}, slots = {}) => {
@@ -32,6 +33,7 @@ describe("CraftFrame", () => {
           CraftComponentSimpleText,
           Indicator,
         },
+        provide: stores.provide,
       },
       slots,
     });

@@ -1,7 +1,7 @@
 import { FormKitSchemaDefinition } from "@formkit/core";
 import type { CraftNodeEventsDispatch } from "../../src/components/composable/useCraftNodeEvents";
 import { flushPromises, mount } from "@vue/test-utils";
-import { createPinia, setActivePinia } from "pinia";
+import { freshStores } from "../helpers";
 import { v4 as uuidv4 } from "uuid";
 import { beforeEach, describe, expect, it } from "vitest";
 import { defineComponent, nextTick, ref } from "vue";
@@ -54,8 +54,9 @@ const AsyncLeaf = defineComponent({
 });
 
 describe("CraftNodeEditor", () => {
+  let stores: ReturnType<typeof freshStores>;
   beforeEach(() => {
-    setActivePinia(createPinia());
+    stores = freshStores();
   });
 
   it("renders the correct component based on the craftNode", async () => {
@@ -76,7 +77,7 @@ describe("CraftNodeEditor", () => {
           CraftNodeViewer,
           CraftComponentSimpleText,
         },
-        provide: {
+        provide: { ...stores.provide,
           resolver,
         },
       },
@@ -131,7 +132,7 @@ describe("CraftNodeEditor", () => {
           CraftComponentSimpleText,
           CraftCanvas,
         },
-        provide: {
+        provide: { ...stores.provide,
           resolver,
         },
       },
@@ -194,7 +195,7 @@ describe("CraftNodeEditor", () => {
           CraftComponentSimpleText,
           CraftNodeViewer,
         },
-        provide: {
+        provide: { ...stores.provide,
           craftNode,
           resolver,
         },
@@ -230,7 +231,7 @@ describe("CraftNodeEditor", () => {
         components: {
           CraftNodeViewer,
         },
-        provide: {
+        provide: { ...stores.provide,
           resolver,
         },
       },
@@ -263,7 +264,7 @@ describe("CraftNodeEditor", () => {
           CraftNodeViewer,
           CraftCanvas,
         },
-        provide: {
+        provide: { ...stores.provide,
           resolver,
         },
       },
@@ -307,7 +308,7 @@ describe("CraftNodeEditor", () => {
           CraftNodeViewer,
           CraftCanvas,
         },
-        provide: {
+        provide: { ...stores.provide,
           resolver,
         },
       },
@@ -350,7 +351,7 @@ describe("CraftNodeEditor", () => {
           CraftNodeViewer,
           CraftCanvas,
         },
-        provide: {
+        provide: { ...stores.provide,
           resolver,
         },
       },
@@ -384,7 +385,7 @@ describe("CraftNodeEditor", () => {
           CraftNodeViewer,
           CraftComponentSimpleText,
         },
-        provide: {
+        provide: { ...stores.provide,
           resolver,
         },
       },
@@ -418,7 +419,7 @@ describe("CraftNodeEditor", () => {
         components: {
           CraftNodeViewer,
         },
-        provide: {
+        provide: { ...stores.provide,
           resolver,
         },
       },
@@ -451,7 +452,7 @@ describe("CraftNodeEditor", () => {
       props: { craftNode: craftNode.value },
       global: {
         components: { CraftNodeViewer },
-        provide: { resolver },
+        provide: { ...stores.provide, resolver },
       },
     });
 
@@ -503,7 +504,7 @@ describe("CraftNodeEditor", () => {
       props: { craftNode: craftNode.value },
       global: {
         components: { CraftNodeViewer, CraftNodeEditor },
-        provide: { resolver },
+        provide: { ...stores.provide, resolver },
       },
     });
 
@@ -543,7 +544,7 @@ describe("CraftNodeEditor", () => {
       props: { craftNode: craftNode.value },
       global: {
         components: { CraftNodeViewer },
-        provide: { resolver },
+        provide: { ...stores.provide, resolver },
       },
     });
 
@@ -584,7 +585,7 @@ describe("CraftNodeEditor", () => {
       props: { craftNode: craftNode.value },
       global: {
         components: { CraftNodeViewer },
-        provide: { resolver },
+        provide: { ...stores.provide, resolver },
       },
     });
 
@@ -629,7 +630,7 @@ describe("CraftNodeEditor", () => {
       props: { craftNode: craftNode.value },
       global: {
         components: { CraftNodeViewer, MultiSlotComponent, CraftCanvas },
-        provide: { resolver },
+        provide: { ...stores.provide, resolver },
       },
     });
 
@@ -678,7 +679,7 @@ describe("CraftNodeEditor", () => {
       props: { craftNode: craftNode.value },
       global: {
         components: { CraftNodeViewer, CraftCanvas },
-        provide: { resolver },
+        provide: { ...stores.provide, resolver },
       },
     });
 
@@ -702,7 +703,7 @@ describe("CraftNodeEditor", () => {
         props: { craftNode },
         global: {
           components: { CraftNodeViewer, CraftComponentSimpleText },
-          provide: { resolver: ref(new CraftNodeResolver(resolverMap)) },
+          provide: { ...stores.provide, resolver: ref(new CraftNodeResolver(resolverMap)) },
         },
       });
 

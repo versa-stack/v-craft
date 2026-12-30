@@ -1,6 +1,5 @@
 import { mount, flushPromises } from "@vue/test-utils";
-import { createPinia, setActivePinia } from "pinia";
-import { beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { defineComponent, ref } from "vue";
 import CraftCanvas from "../../src/components/CraftCanvas.vue";
 import CraftNodeResolver from "../../src/lib/CraftNodeResolver";
@@ -28,10 +27,6 @@ const mountCanvas = (componentName: string, resolver: CraftNodeResolver) => {
 };
 
 describe("CraftCanvas", () => {
-  beforeEach(() => {
-    setActivePinia(createPinia());
-  });
-
   it("renders a sync component from the resolver", async () => {
     const resolver = new CraftNodeResolver({
       SyncComponent: { componentName: "SyncComponent", component: SyncComponent },

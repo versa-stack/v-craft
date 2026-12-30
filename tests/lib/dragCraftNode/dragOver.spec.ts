@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ref } from "vue";
 import { v4 as uuidv4 } from "uuid";
-import { createPinia, setActivePinia } from "pinia";
+import { freshStores } from "../../helpers";
 import { CraftNode } from "../../../src/lib/craftNode";
 import CraftNodeResolver from "../../../src/lib/CraftNodeResolver";
 import dragOver from "../../../src/lib/dragCraftNode/dragOver";
@@ -10,14 +10,15 @@ import { useIndicator } from "../../../src/store/indicator";
 import { defaultResolvers } from "../../../src/resolvers/default";
 
 describe("dragCraftNode/dragOver", () => {
+  let stores: ReturnType<typeof freshStores>;
   let editor: ReturnType<typeof useEditor>;
   let indicator: ReturnType<typeof useIndicator>;
   let resolver: CraftNodeResolver<any>;
 
   beforeEach(() => {
-    setActivePinia(createPinia());
-    editor = useEditor();
-    indicator = useIndicator();
+    stores = freshStores();
+    ({ editor } = stores);
+    ({ indicator } = stores);
     resolver = new CraftNodeResolver({
       CraftComponentSimpleText: defaultResolvers.CraftComponentSimpleText as any,
     });

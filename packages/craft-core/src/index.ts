@@ -8,3 +8,5 @@ export { default as jsonPathTransform } from "./jsonPathTransform";
 export * from "./dragCraftNode/drop";
 export * from "./dragCraftNode/dragOver";
 export * from "./dragCraftNode/mouse";
+export * from "./store/editor";
+export * from "./store/indicator";
