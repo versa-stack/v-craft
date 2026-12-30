@@ -166,6 +166,31 @@ describe("CraftRichTextEditor", () => {
     ] }] }] });
   });
 
+  it("can reselect the same theme token after applying a custom hex color", async () => {
+    const { emitted, toolbar, selectText } = await mountEditor();
+    await selectText();
+    const themeColor = toolbar().get<HTMLSelectElement>('select[aria-label="Theme color"]');
+    await themeColor.setValue("brand");
+    expect(themeColor.element.value).toBe("brand");
+    expect(emitted()).toMatchObject({ content: [{ content: [{ marks: [
+      { type: "textStyle", attrs: { color: "brand" } },
+    ] }] }] });
+
+    const colorForm = toolbar().findAll("form")[0];
+    await colorForm.get('input[aria-label="Custom hex color"]').setValue("#123456");
+    await colorForm.trigger("submit");
+    expect(emitted()).toMatchObject({ content: [{ content: [{ marks: [
+      { type: "textStyle", attrs: { color: "#123456" } },
+    ] }] }] });
+    expect(themeColor.element.value).toBe("");
+
+    await themeColor.setValue("brand");
+    expect(themeColor.element.value).toBe("brand");
+    expect(emitted()).toMatchObject({ content: [{ content: [{ marks: [
+      { type: "textStyle", attrs: { color: "brand" } },
+    ] }] }] });
+  });
+
   it.each([
     ["Block format", "1"],
     ["Text alignment", "left"],

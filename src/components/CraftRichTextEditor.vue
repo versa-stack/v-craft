@@ -95,7 +95,7 @@
         v-for="control in styleControls"
         :key="control.kind"
         :aria-label="control.label"
-        value=""
+        v-bind="control.kind === 'color' ? { value: activeThemeColor } : {}"
         @change="setStyle(control.kind, selectedOption($event))"
       >
         <option
@@ -235,8 +235,9 @@ const styles = {
   fontFamily: { property: "font-family", prefix: "font", attribute: "data-craft-font" },
   fontSize: { property: "font-size", prefix: "text", attribute: "data-craft-size" },
 };
+const themeColorTokens = computed(() => props.colorTokens.filter(isValidThemeToken));
 const styleControls = computed(() => ([
-  { kind: "color", label: "Theme color", tokens: props.colorTokens.filter(isValidThemeToken) },
+  { kind: "color", label: "Theme color", tokens: themeColorTokens.value },
   { kind: "fontFamily", label: "Font family", tokens: props.fontFamilyTokens.filter(isValidThemeToken) },
   { kind: "fontSize", label: "Font size", tokens: props.fontSizeTokens.filter(isValidThemeToken) },
 ] as const));
@@ -363,6 +364,12 @@ const editor = useEditor({
     else error.value = "This content exceeds the supported rich text nesting.";
     positionToolbar();
   },
+});
+
+const activeThemeColor = computed(() => {
+  const color: unknown = revision.value > 0 ? editor.value?.getAttributes("textStyle").color : undefined;
+  if (color == null) return " ";
+  return typeof color === "string" && themeColorTokens.value.includes(color) ? color : "";
 });
 
 function positionToolbar() {
