@@ -286,5 +286,6 @@ Every renderer binds only props an element may take, from stored content and fro
 - **Handlers:** `on…` props are bound only when they are functions. Use `interactions` in stored content.
 - **Vue prefixes:** names starting with `.` or `^` are left out.
 - **URLs:** `href`, `src` and other URL attributes take `http`, `https`, `mailto`, `tel` and relative URLs.
+- **Inline images:** `src` of `img` and `poster` of `video` also take `blob:` and `data:` images (PNG, JPEG, GIF, WebP, AVIF, SVG).
 
 A component receives every prop it declares, unchanged. What it does with them is up to the component.

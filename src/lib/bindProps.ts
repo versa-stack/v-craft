@@ -32,7 +32,11 @@ export const bindProps = (target: unknown, props: Record<string, unknown>) => {
     component = component.__asyncResolved;
   }
   const declared = new Set(declaredNames(component));
-  return bindableProps(props, (name) => declared.has(camelize(name)));
+  return bindableProps(
+    props,
+    (name) => declared.has(camelize(name)),
+    typeof target === "string" ? target : "",
+  );
 };
 
 /**

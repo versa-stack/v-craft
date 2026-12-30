@@ -23,6 +23,31 @@ describe("bindableProps", () => {
     expect(bindableProps({ [name]: value })).toEqual({ [name]: value });
   });
 
+  const images = ["png", "jpeg", "gif", "webp", "avif", "svg+xml"].map((type) => `data:image/${type};base64,AA`);
+
+  it.each([...images, "data:image/svg+xml,%3Csvg/%3E", "blob:https://a/b"])("paints %s", (url) => {
+    for (const [element, name] of [["img", "src"], ["IMG", "src"], ["video", "poster"]]) {
+      expect(bindableProps({ [name]: url }, undefined, element)).toEqual({ [name]: url });
+    }
+    for (const [element, name] of [
+      ["iframe", "src"], ["object", "data"], ["embed", "src"], ["a", "href"], ["form", "action"],
+      ["a", "xlink:href"], ["video", "src"], ["source", "src"], ["image", "href"], ["", "src"],
+    ]) {
+      expect(bindableProps({ [name]: url }, undefined, element)).toEqual({});
+    }
+  });
+
+  it("paints no other data URL", () => {
+    expect(bindableProps({ src: "data:text/html,x" }, undefined, "img")).toEqual({});
+    expect(bindableProps({ src: "data:image/pngx,x" }, undefined, "img")).toEqual({});
+  });
+
+  it("keeps lists and objects a component reads from its attributes", () => {
+    const attrs = { data: [{ a: 1 }], to: { name: "home" }, values: [1, 2] };
+    expect(bindableProps(attrs)).toEqual(attrs);
+    expect(bindableProps({ data: { toString: "x" } })).toEqual({});
+  });
+
   it("drops a __proto__ key from stored JSON", () => {
     const bound = bindableProps(JSON.parse('{"__proto__":{"onclick":"x"}}'));
     expect(Object.keys(bound)).toEqual([]);

@@ -11,6 +11,7 @@ import { freshStores } from "../helpers";
 
 const run = "window.ran=1";
 const url = `javascript:${run}`;
+const pixel = "data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==";
 
 // The components render an element through a CraftCanvas node,
 // renderCraftNodesToVNodes through a node named after the element.
@@ -69,6 +70,8 @@ const tree = (): CraftNode[] => [
   node("ok", "a", { href: "/relative?a=b:c", title: "kept" }),
   node("https", "a", { href: "HTTPS://example.com" }),
   node("tel", "a", { href: "tel:+4930" }),
+  node("inline", "img", { src: pixel, title: "inline" }),
+  node("poster", "video", { poster: pixel }),
   { uuid: "card", componentName: "SiteCard", props: { href: "app:open", onLabel: "On", innerHTML: "<b>" }, slots: {} },
   node("list", "div", {}, [node("mapped", "a", {}, [], fromData)]),
 ];
@@ -144,7 +147,7 @@ it.each(cases)("binds only props an element may take: $name, $frame", async ({ n
   for (const el of root.querySelectorAll("*")) {
     for (const { name: attribute, value } of el.attributes) {
       if (/^on|^srcdoc$/i.test(attribute) || /(javascript|data):/i.test(value.replace(/[^\u0021-\uffff]/g, ""))) {
-        if (attribute !== "data-got") refused.push(`${el.tagName} ${attribute}`);
+        if (attribute !== "data-got" && value !== pixel) refused.push(`${el.tagName} ${attribute}`);
       }
     }
     if (el.tagName === "A" && (el as HTMLAnchorElement).protocol === "javascript:") refused.push("A protocol");
@@ -157,6 +160,8 @@ it.each(cases)("binds only props an element may take: $name, $frame", async ({ n
   expect(root.querySelector('a[href="HTTPS://example.com"]')).toBeTruthy();
   expect(root.querySelector('a[href="tel:+4930"]')).toBeTruthy();
   expect(root.querySelector("button[title=kept]")).toBeTruthy();
+  await vi.waitFor(() => expect(root.querySelector<HTMLImageElement>("img[title=inline]")!.naturalWidth).toBe(1));
+  expect(root.querySelector("video")!.getAttribute("poster")).toBe(pixel);
   expect(root.querySelector(".card")!.getAttribute("data-got")).toBe("app:open|On|<b>");
 });
 
