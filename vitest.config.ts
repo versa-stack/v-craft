@@ -1,8 +1,14 @@
+import path from "path";
 import { defineConfig } from 'vitest/config'
 import vue from '@vitejs/plugin-vue';
 
 export default defineConfig({
   plugins: [vue()],
+  resolve: {
+    alias: {
+      "@versa-stack/craft-core": path.resolve(__dirname, "packages/craft-core/src/index.ts"),
+    },
+  },
   test: {
     environment: 'happy-dom',
     coverage: {

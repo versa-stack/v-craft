@@ -8,6 +8,14 @@ import tailwindcss from "@tailwindcss/vite";
 const packageName = "v-craft";
 
 export default defineConfig({
+  resolve: {
+    alias: {
+      "@versa-stack/craft-core": path.resolve(
+        __dirname,
+        "packages/craft-core/src/index.ts",
+      ),
+    },
+  },
   plugins: [
     vue(),
     dts({

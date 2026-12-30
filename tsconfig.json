@@ -10,6 +10,9 @@
     "lib": ["esnext", "dom"],
     "module": "esnext",
     "moduleResolution": "node",
+    "paths": {
+      "@versa-stack/craft-core": ["./packages/craft-core/src/index.ts"]
+    },
     "noImplicitAny": false,
     "resolveJsonModule": true,
     "skipLibCheck": true,
