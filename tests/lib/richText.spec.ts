@@ -102,6 +102,16 @@ describe("plain text conversion", () => {
       slotsPropsPropsMap: { data: { "$.content": "$.title", componentName: "$.tag" } },
     })).not.toHaveProperty("slotsPropsPropsMap");
   });
+
+  it.each([
+    { componentName: "CraftCanvas" },
+    { componentName: "CraftComponentSimpleText", link: { page: "page", node: "source" } },
+  ])("leaves unsupported nodes unchanged: %j", (fields) => {
+    const node = { uuid: "node", slots: {}, props: { content: "Hello" }, ...fields };
+    expect(convertSimpleTextNodeToRichText(node)).toBe(node);
+    expect(node.componentName).toBe(fields.componentName);
+    expect(node.props.content).toBe("Hello");
+  });
 });
 
 it("resolves a valid locale, fallback locale, then base content", () => {

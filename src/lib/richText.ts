@@ -237,6 +237,8 @@ export function plainTextToRichText(text: string, tag?: string): RichTextDocumen
 }
 
 export function convertSimpleTextNodeToRichText(node: CraftNode): CraftNode {
+  if (node.link || node.componentName !== "CraftComponentSimpleText") return node;
+
   const { slotsPropsPropsMap, ...metadata } = node;
   const { componentName, content, translations, ...props } = node.props ?? {};
   const tag = typeof componentName === "string" ? componentName : undefined;
