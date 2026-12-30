@@ -1,0 +1,85 @@
+// @vitest-environment node
+import { describe, expect, it } from "vitest";
+import { h } from "vue";
+import { renderToString } from "vue/server-renderer";
+import {
+  createEmptyRichTextDocument,
+  isRichTextDocument,
+  isSafeRichTextHref,
+  isValidHexColor,
+  isValidThemeToken,
+  renderRichText,
+} from "../../src/lib/richText";
+
+describe("rich text validation", () => {
+  it.each([
+    "http://example.com", "HTTPS://example.com", "mailto:hi@example.com",
+    "tel:+12345678", "/path", "./path", "../path", "path", "#anchor", "?query",
+    "/path?next=https://example.com", "/a:b",
+  ])("allows the link %s", (href) => expect(isSafeRichTextHref(href)).toBe(true));
+
+  it.each([
+    "javascript:alert(1)", " JAVASCRIPT:alert(1)", "JaVaScRiPt:alert(1)",
+    "java\nscript:alert(1)", "data:text/html,x", "vbscript:x", "ftp://example.com",
+    "//example.com", "/\\example.com", "custom :path", "/path\u0000", "", null, 10,
+  ])("rejects the link %s", (href) => expect(isSafeRichTextHref(href)).toBe(false));
+
+  it("validates hex color lengths and characters", () => {
+    for (const color of ["#abc", "#aBcD", "#123456", "#12345678"]) {
+      expect(isValidHexColor(color)).toBe(true);
+    }
+    for (const color of ["", "abc", "#12", "#12345", "#1234567", "#abcdx1", "#abc\n", "#abc; color:red", null]) {
+      expect(isValidHexColor(color)).toBe(false);
+    }
+  });
+
+  it("validates theme token names without accepting raw CSS", () => {
+    for (const token of ["brand-primary", "Sans_1", "2xl"]) {
+      expect(isValidThemeToken(token)).toBe(true);
+    }
+    for (const token of ["", "Brand blue", "brand\n", "var(--brand)", "18px; color:red", "#abc", null]) {
+      expect(isValidThemeToken(token)).toBe(false);
+    }
+  });
+
+  it("recognizes empty and populated documents", () => {
+    expect(createEmptyRichTextDocument()).toEqual({ type: "doc", content: [{ type: "paragraph" }] });
+    expect(isRichTextDocument(createEmptyRichTextDocument())).toBe(true);
+    expect(isRichTextDocument({ type: "doc", content: [] })).toBe(true);
+    expect(isRichTextDocument({
+      type: "doc",
+      content: [{ type: "paragraph", attrs: { textAlign: null }, content: [{
+        type: "text", text: "Hello", marks: [{ type: "textStyle", attrs: { color: "brand", fontSize: null } }],
+      }] }],
+    })).toBe(true);
+  });
+
+  it("rejects malformed documents and out-of-schema nodes and marks", () => {
+    for (const value of [
+      null, [], { type: "paragraph" }, { type: "doc", content: {} },
+      { type: "doc", content: [{ type: "script" }] },
+      { type: "doc", content: [{ type: "text", text: "Text without a paragraph" }] },
+      { type: "doc", content: [{ type: "heading", attrs: { level: 0 } }] },
+      { type: "doc", content: [{ type: "orderedList", attrs: { start: -1 } }] },
+      { type: "doc", content: [{ type: "paragraph", attrs: { textAlign: "other" } }] },
+      { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: 5 }] }] },
+      { type: "doc", content: [{
+        type: "paragraph", content: [{ type: "text", text: "x", marks: [{ type: "strike" }] }],
+      }] },
+      { type: "doc", content: [{
+        type: "paragraph", content: [{
+          type: "text", text: "x", marks: [{ type: "link", attrs: { href: "javascript:alert(1)" } }],
+        }],
+      }] },
+    ]) {
+      expect(isRichTextDocument(value)).toBe(false);
+    }
+  });
+});
+
+it("renders without a DOM and returns no children for an invalid root", async () => {
+  expect(renderRichText({ type: "script", content: [] })).toEqual([]);
+  expect(renderRichText(null)).toEqual([]);
+  const content = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "<Hello>" }] }] };
+  expect(await renderToString(h("div", renderRichText(content)))).toBe("<div><p>&lt;Hello&gt;</p></div>");
+});
