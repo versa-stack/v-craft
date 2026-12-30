@@ -41,6 +41,20 @@ describe("plain text conversion", () => {
     ]);
   });
 
+  it.each([undefined, "h2"])("treats whitespace-filled blank lines as block separators with tag %j", (tag) => {
+    expect(plainTextToRichText(" \t\n \nFirst\n   \nSecond\n\t\nThird\n \n\t ", tag)).toEqual({
+      type: "doc",
+      content: [
+        {
+          ...(tag ? { type: "heading", attrs: { level: 2 } } : { type: "paragraph" }),
+          content: [{ type: "text", text: "First" }],
+        },
+        { type: "paragraph", content: [{ type: "text", text: "Second" }] },
+        { type: "paragraph", content: [{ type: "text", text: "Third" }] },
+      ],
+    });
+  });
+
   it("preserves node metadata and props, converting all supported translations", () => {
     const italian = plainTextToRichText("Ciao");
     const metadata = {

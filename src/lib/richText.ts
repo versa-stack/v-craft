@@ -223,14 +223,15 @@ export function plainTextToRichText(text: string, tag?: string): RichTextDocumen
   if (!normalized.trim()) return createEmptyRichTextDocument();
 
   const level = Number(tag?.match(/^h([1-6])$/i)?.[1]);
-  const content = normalized.split(/\n{2,}/).map((block, index): RichTextBlockNode => {
+  const blocks = normalized.split(/\n(?:[ \t]*\n)+/).filter((block) => block.trim());
+  const content = blocks.map((block, index): RichTextBlockNode => {
     const inline: RichTextInlineNode[] = [];
     block.split("\n").forEach((line, lineIndex) => {
       if (lineIndex > 0) inline.push({ type: "hardBreak" });
       if (line) inline.push({ type: "text", text: line });
     });
     if (index === 0 && isHeadingLevel(level)) return { type: "heading", attrs: { level }, content: inline };
-    return inline.length ? { type: "paragraph", content: inline } : { type: "paragraph" };
+    return { type: "paragraph", content: inline };
   });
   return { type: "doc", content };
 }
