@@ -64,7 +64,8 @@ This project uses semantic-release for automated versioning and publishing. The 
 
 ### Release Channels
 
-- **develop branch** → alpha channel (e.g., `0.8.0-alpha.1`, `0.8.0-alpha.2`)
+- **develop branch** → no channel (tests only; nothing is published)
+- **alpha branch** → alpha channel (e.g., `0.8.0-alpha.1`, `0.8.0-alpha.2`)
 - **beta branch** → beta channel (e.g., `0.8.0-beta.1`, `0.8.0-beta.2`)
 - **rc branch** → release candidate channel (e.g., `0.8.0-rc.1`, `0.8.0-rc.2`)
 - **main branch** → stable channel (e.g., `0.8.0`, `0.8.1`)
@@ -76,10 +77,11 @@ This project uses semantic-release for automated versioning and publishing. The 
 
 ### Workflow
 
-1. **Development**: Work on the `develop` branch. Commits trigger alpha releases automatically.
-2. **Beta testing**: Merge `develop` to `beta`. Commits trigger beta releases automatically.
-3. **Release candidates**: Merge `beta` to `rc`. Commits trigger rc releases automatically.
-4. **Stable release**: Merge `rc` to `main`. Commits trigger stable releases automatically.
+1. **Development**: Work on the `develop` branch. Commits run the tests only; nothing is published.
+2. **Alpha release**: Merge `develop` to `alpha`. Commits trigger alpha releases automatically.
+3. **Beta testing**: Merge `alpha` to `beta`. Commits trigger beta releases automatically.
+4. **Release candidates**: Merge `beta` to `rc`. Commits trigger rc releases automatically.
+5. **Stable release**: Merge `rc` to `main`. Commits trigger stable releases automatically.
 
 ### Maintenance Branches (LTS)
 
