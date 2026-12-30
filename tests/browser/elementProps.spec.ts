@@ -206,6 +206,10 @@ const names = (): CraftNode[] => {
     ...["base", "meta", "link", "style", "Script", "a b", "1a"].map((name, i) => nameless(`refused${i}`, name)),
     nameless("null", null),
     nameless("missing", undefined),
+    nameless("object", { name: "SiteCard" }),
+    nameless("array", ["SiteCard"]),
+    nameless("number", 1),
+    nameless("boolean", true),
     { uuid: "nulltext", componentName: "CraftComponentSimpleText", props: { componentName: null, content: "x" }, slots: {} },
     node("text", "a", { innerText: "replaced", text: "replaced", title: "kept" }),
   ];
@@ -232,14 +236,15 @@ it.each(cases)("creates only allowed elements: $name, $frame", async ({ name, in
     mount({ render: () => h("div", renderCraftNodesToVNodes(names(), { resolverMap, nodeDataMap: nameData })) }, target, {});
   }
   const page = () => (inIframe ? document.querySelector("iframe")!.contentDocument! : document);
-  // Each of the nine refused names above keeps its child.
-  await vi.waitFor(() => expect(page().querySelectorAll('[title="child"]')).toHaveLength(9));
+  // Each of the thirteen refused names above keeps its child.
+  await vi.waitFor(() => expect(page().querySelectorAll('[title="child"]')).toHaveLength(13));
   await new Promise((resolve) => setTimeout(resolve, 300));
   failed.mockRestore();
 
   expect((window as { ran?: number }).ran, "the page stays untouched").toBeUndefined();
   expect((page().defaultView as { ran?: number }).ran, "the frame stays untouched").toBeUndefined();
   const created = [...page().body.querySelectorAll("*")].map((el) => el.localName.toLowerCase());
+  expect(page().querySelector(".card")).toBeNull();
   expect(created.filter((tag) => ["script", "base", "meta", "link", "style"].includes(tag) || tag.includes(":"))).toEqual([]);
   expect(page().body.textContent).not.toContain("replaced");
   expect(errors).toEqual([]);

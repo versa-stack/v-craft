@@ -58,8 +58,14 @@ export const bindableProps = (
 /** Elements that run code, restyle the page or change where it leads. */
 const REFUSED_ELEMENTS = ["script", "base", "meta", "link", "style"];
 
+/**
+ * A component name as stored content or mapped data gives it: only a string
+ * names anything, and only the site's resolver or registry gives a component.
+ */
+export const storedName = (name: unknown): string => (typeof name === "string" ? name : "");
+
 /** The element to create for a stored name, or null if the name may not become one. */
-export const bindableElement = (name: unknown): string | null =>
-  typeof name === "string" && /^[a-z][a-z0-9-]*$/i.test(name) && !REFUSED_ELEMENTS.includes(name.toLowerCase())
-    ? name
-    : null;
+export const bindableElement = (name: unknown): string | null => {
+  const text = storedName(name);
+  return /^[a-z][a-z0-9-]*$/i.test(text) && !REFUSED_ELEMENTS.includes(text.toLowerCase()) ? text : null;
+};

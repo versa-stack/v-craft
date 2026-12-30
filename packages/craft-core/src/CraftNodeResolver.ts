@@ -1,4 +1,5 @@
 import { JSONPath } from "jsonpath-plus";
+import { storedName } from "./bindableProps";
 import { CraftNode, craftNodeIsCanvas, CraftNodeRules } from "./craftNode";
 
 export type CraftNodeComponentMap<T = unknown, C = unknown> = {
@@ -74,7 +75,8 @@ export class CraftNodeResolver<T = unknown, C = unknown> {
   }
 
   resolve(name: string): CraftNodeComponentMap<T, C> {
-    return this.resolverMap[name];
+    // A list or an object would match an entry as its text.
+    return this.resolverMap[storedName(name) || ""];
   }
 
   resolveComponent(craftNode: CraftNode): C | (() => Promise<C>) | undefined {

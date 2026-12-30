@@ -2,7 +2,7 @@ import { FormKitSchemaDefinition } from "@formkit/core";
 import { Fragment, h, VNode } from "vue";
 import { CraftNode, CraftNodeDatasource, isVisible } from "./craftNode";
 import type { CraftNodeEventsDispatch } from "../components/composable/useCraftNodeEvents";
-import { bindableElement } from "@versa-stack/craft-core";
+import { bindableElement, storedName } from "@versa-stack/craft-core";
 import CraftNodeResolver, { CraftNodeResolverMap } from "./CraftNodeResolver";
 import { bindProps } from "./bindProps";
 
@@ -73,7 +73,7 @@ export function renderCraftNodeToVNode<
   }
 
   const resolved = resolver.resolveNode(node);
-  const componentName = resolved?.componentName || node.componentName;
+  const componentName = resolved?.componentName || storedName(node.componentName);
   const component = componentRegistry?.[componentName] || bindableElement(componentName);
 
   const props = bindProps(component ?? "", {

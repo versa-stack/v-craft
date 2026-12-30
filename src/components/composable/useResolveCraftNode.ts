@@ -7,6 +7,7 @@ import {
   Ref,
 } from "vue";
 import type { Component } from "vue";
+import { storedName } from "@versa-stack/craft-core";
 import { CraftNode } from "../../lib/craftNode";
 import { FormKitSchemaDefinition } from '@formkit/core';
 import CraftNodeResolver, {
@@ -22,14 +23,14 @@ const resolveComponent = (
   craftNode: CraftNode
 ): string | Component => {
   if (!resolver) {
-    return craftNode.componentName;
+    return storedName(craftNode.componentName);
   }
 
   const resolvedComponent = resolver.resolveComponent(craftNode);
 
   if (!resolvedComponent) {
     const resolvedNode = resolver.resolve(craftNode.componentName);
-    return resolvedNode?.componentName || craftNode.componentName;
+    return resolvedNode?.componentName || storedName(craftNode.componentName);
   }
 
   if (
