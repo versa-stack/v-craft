@@ -49,6 +49,10 @@ export default defineConfig({
     resolve: {
       alias: {
         "@versa-stack/v-craft": path.resolve(__dirname, "../../src"),
+        "@versa-stack/craft-core": path.resolve(
+          __dirname,
+          "../../packages/craft-core/src/index.ts",
+        ),
       },
     },
     define: {
