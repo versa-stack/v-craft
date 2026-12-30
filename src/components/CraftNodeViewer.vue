@@ -1,12 +1,16 @@
 <template>
   <component
-    :is="craftNode.link ? CraftLinkedNode : componentToRender"
+    :is="renderable(craftNode.link ? CraftLinkedNode : componentToRender)"
     v-if="visible && resolver && (resolvedNode || craftNode.link)"
     ref="nodeRef"
     v-bind="
       craftNode.link
         ? { craftNode }
-        : { ...nodeProps, ...runtimeProps, ...busyAttrs }
+        : bindNodeProps(componentToRender, {
+            ...nodeProps,
+            ...runtimeProps,
+            ...busyAttrs,
+          })
     "
     v-on="finalEventHandlers"
   >
@@ -49,6 +53,7 @@ import { useCraftNodeEvents } from "./composable/useCraftNodeEvents";
 import CraftLinkedNode from "./CraftLinkedNode.vue";
 import { useResolveCraftNode } from "./composable/useResolveCraftNode";
 import { useCraftNodeWrapper } from "./composable/useCraftNodeWrapper";
+import { bindNodeProps, renderable } from "../lib/bindProps";
 import CraftNodeViewer from "./CraftNodeViewer.vue";
 
 defineOptions({

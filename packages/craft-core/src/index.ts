@@ -13,3 +13,4 @@ export * from "./store/indicator";
 export * from "./renderTree";
 export * from "./richText";
 export * from "./capturedValues";
+export * from "./bindableProps";

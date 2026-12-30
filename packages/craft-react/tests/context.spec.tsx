@@ -4,6 +4,7 @@ import { renderToString as renderReactToString } from "react-dom/server";
 import { createSSRApp } from "vue";
 import { createElement, type ComponentType } from "react";
 import {
+  bindableElement,
   shownTextLocale,
   type CraftNode,
   type RichTextContext,
@@ -28,11 +29,8 @@ const ReactSimpleText: ComponentType<Record<string, unknown>> = (props) => {
   const shown = shownTextLocale(props, site);
   const translations = props.translations as Record<string, string> | undefined;
   const text = (shown && translations?.[shown]) || (props.content as string);
-  return createElement(
-    (props.componentName as string) || "div",
-    { className: "pre-wrap" },
-    text,
-  );
+  const tag = bindableElement(props.componentName) || "div";
+  return createElement(tag, { className: "pre-wrap" }, text);
 };
 
 const ReactRich: ComponentType<Record<string, unknown>> = (props) =>
@@ -62,9 +60,7 @@ const reactResolverMap = {
 
 const doc = (text: string): RichTextDocument => ({
   type: "doc",
-  content: [
-    { type: "paragraph", content: [{ type: "text", text }] },
-  ],
+  content: [{ type: "paragraph", content: [{ type: "text", text }] }],
 });
 
 const simpleNode: CraftNode = {
@@ -168,9 +164,7 @@ describe("rich text site context", () => {
                 {
                   type: "text",
                   text: "branded",
-                  marks: [
-                    { type: "textStyle", attrs: { color: "brand" } },
-                  ],
+                  marks: [{ type: "textStyle", attrs: { color: "brand" } }],
                 },
               ],
             },

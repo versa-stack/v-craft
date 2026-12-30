@@ -1,11 +1,13 @@
 import {
   createElement,
+  Fragment,
   useContext,
   useMemo,
   useRef,
   useState,
   type ComponentType,
   type ReactElement,
+  type ReactNode,
 } from "react";
 import {
   buildChildContext,
@@ -22,7 +24,10 @@ import {
   CraftNodePropsContext,
   CraftNodeResolver,
   CraftNodeResolverMap,
+  bindableElement,
+  bindableProps,
   mergeRichTextContext,
+  storedName,
   type RichTextContext,
 } from "@versa-stack/craft-core";
 import { CraftRichTextContext } from "./richTextContext";
@@ -229,14 +234,27 @@ function CraftReactNode(props: {
   const lastStatic = useRef<Record<string, unknown> | undefined>(undefined);
   const lastInitial = useRef<unknown>(undefined);
 
-  const resolved = resolver.resolveNode(craftNode);
-  if (!isVisible(craftNode) || !resolved) return null;
+  // The node renders only when the resolver knows its name — the same gate
+  // the Vue renderers apply (`resolver.resolve(craftNode.componentName)`).
+  const resolvedNode = resolver.resolve(craftNode.componentName);
+  if (!isVisible(craftNode) || !resolvedNode) return null;
+
+  // Slots and defaultProps come from the node's resolved entry — for a
+  // canvas that is the entry named by props.componentName.
+  const resolved = resolver.resolveNode(craftNode) ?? resolvedNode;
 
   // `resolveComponent` honours a resolver's onResolveComponent hook and the
   // canvas' props.componentName; an entry without a component falls back to
-  // its own name — a raw element tag — as in the Vue renderer.
-  const component =
-    resolver.resolveComponent(craftNode) ?? resolved.componentName;
+  // its own name — a raw element tag — as in the Vue renderer. A canvas
+  // renders the tag its props name; a stored name becomes an element only
+  // through `bindableElement`, so "script" keeps its children and no tag.
+  let component:
+    CraftReactComponent | (() => Promise<CraftReactComponent>) | null =
+    resolver.resolveComponent(craftNode) ??
+    (craftNodeIsCanvas(craftNode)
+      ? storedName(craftNode.props?.componentName)
+      : resolvedNode.componentName);
+  if (typeof component === "string") component = bindableElement(component);
 
   const contextProps = resolveNodeContextProps(craftNode, context, resolver);
 
@@ -244,7 +262,7 @@ function CraftReactNode(props: {
   const bag = runtime.bag;
 
   const staticProps = {
-    ...(resolved.defaultProps || {}),
+    ...(resolvedNode.defaultProps || {}),
     ...craftNode.props,
     ...contextProps,
   };
@@ -322,12 +340,21 @@ function CraftReactNode(props: {
     (typed.name in boundProps || (!isElement && typed.name === "modelValue"))
       ? { [typed.name]: typed.value }
       : {};
+  // Stored and data-mapped props bind only what an element may take — the
+  // same bindableProps gate the Vue renderers use; a component receives the
+  // props it could declare, with no element name to judge against.
   const elementProps: Record<string, unknown> = {
     key: uuid,
-    ...boundProps,
-    ...typedNow,
-    ...selfProps,
-    ...(busy ? { "aria-busy": "true" } : {}),
+    ...bindableProps(
+      {
+        ...boundProps,
+        ...typedNow,
+        ...selfProps,
+        ...(busy ? { "aria-busy": "true" } : {}),
+      },
+      () => false,
+      isElement ? (component as string) : "",
+    ),
   };
   // CraftCanvas' tag selector is an internal prop: Vue's CraftCanvas
   // component consumes it, another element would carry it lowercase; React
@@ -387,6 +414,7 @@ function CraftReactNode(props: {
       .map(([name]) => name),
   );
 
+  const renderedSlots: ReactNode[] = [];
   for (const slotName of renderableSlots(craftNode, resolved)) {
     const render = (slotProps: Record<string, unknown>) =>
       data?.type
@@ -426,11 +454,19 @@ function CraftReactNode(props: {
               runtime,
             }),
           );
-    elementProps[slotName === "default" ? "children" : slotName] =
+    const slotContent =
       !isElement && scopedSlotNames.has(slotName)
         ? (slotProps: Record<string, unknown> = {}) => render(slotProps)
         : render({});
+    elementProps[slotName === "default" ? "children" : slotName] = slotContent;
+    renderedSlots.push(
+      ...(typeof slotContent === "function" ? render({}) : slotContent),
+    );
   }
+
+  // A refused element name leaves only its children — Vue's ChildrenOnly.
+  if (component === null)
+    return createElement(Fragment, { key: uuid }, renderedSlots);
 
   return createElement(
     component as ComponentType<Record<string, unknown>>,

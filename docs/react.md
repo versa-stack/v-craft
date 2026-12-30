@@ -88,7 +88,8 @@ const SimpleText = (props) => {
   const site = useRichTextContext();
   const shown = shownTextLocale(props, site);
   const text = (shown && props.translations?.[shown]) || props.content;
-  return createElement(props.componentName || "p", null, text);
+  const tag = bindableElement(props.componentName);
+  return tag ? createElement(tag, null, text) : text;
 };
 ```
 
@@ -99,6 +100,8 @@ A few props mean something different to React than to Vue:
 - **`style`** must be an object, not a string — a `style` string prop throws during render.
 - **`class`** needs mapping to `className` by the host component — the renderer passes props through unchanged.
 - **Linked nodes** (`craftNode.link`) are not followed — the same `CraftStaticRenderer` shows; `CraftNodeViewer` does follow them.
+- **Only bindable props reach an element**, exactly as the static-renderer docs list: no `innerHTML`-family props, no `on…` name that is not a function, no `.`/`^` prefixes, `text` never, and URLs limited to `http`, `https`, `mailto`, `tel` and relative (plus `blob:` and image `data:` for `img src`/`video poster`). Components get the same gate without an element name — React has no prop declarations to exempt.
+- **Element names** from stored content become elements only through craft-core's `bindableElement`: a refused name (`script`, `base`, `meta`, `link`, `style`, or anything that is not a plain tag name) renders the node's children and no element. A component that turns a prop into an element — like the `componentName` of a canvas or simple text — applies `bindableElement` itself.
 
 ## Props
 

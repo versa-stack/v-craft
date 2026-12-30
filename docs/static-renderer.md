@@ -277,3 +277,17 @@ The static renderer is designed for view-only SSR scenarios:
 - **No node refs**: Does not register DOM element references
 
 For editing capabilities, use `CraftFrame` on the client side.
+
+## Which props reach an element
+
+Every renderer binds only props an element may take, from stored content and from data alike:
+
+- **Markup and text:** `innerHTML`, `outerHTML`, `textContent`, `innerText` and `srcdoc` are left out, and so is `text` on elements.
+- **Handlers:** `on…` props are bound only when they are functions. Use `interactions` in stored content.
+- **Vue prefixes:** names starting with `.` or `^` are left out.
+- **URLs:** `href`, `src` and other URL attributes take `http`, `https`, `mailto`, `tel` and relative URLs.
+- **Inline images:** `src` of `img` and `poster` of `video` also take `blob:` and `data:` images (PNG, JPEG, GIF, WebP, AVIF, SVG).
+
+Element names from stored content become elements only if they are plain names (letters, digits and `-`, starting with a letter) other than `script`, `base`, `meta`, `link` and `style`. Another name creates no element; its children still render.
+
+A component receives every prop it declares, unchanged. What it does with them is up to the component.
