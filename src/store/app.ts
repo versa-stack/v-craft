@@ -9,10 +9,10 @@ const registeredApps = new WeakSet<App>();
  * component instance — finds it again.
  */
 export const registerApp = (app: App): void => {
-  if (!registeredApps.has(app)) {
-    registeredApps.add(app);
-    app.provide(VCraftAppKey, app);
-  }
+  // A consumer may pass a registration-only shim to VCraft.install.
+  if (typeof app.provide !== "function" || registeredApps.has(app)) return;
+  registeredApps.add(app);
+  app.provide(VCraftAppKey, app);
 };
 
 /** The app behind the current injection context, or null. */
