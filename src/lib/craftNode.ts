@@ -10,7 +10,7 @@ import {
   type CraftNodeLookup,
 } from "@versa-stack/craft-core";
 import type CraftNodeResolver from "./CraftNodeResolver";
-import { useEditor } from "../store/editor";
+import type { EditorStoreInstanceType } from "../store/editor";
 
 export type {
   CraftLinkResolver,
@@ -29,35 +29,50 @@ export {
   resolveNodeName,
 } from "@versa-stack/craft-core";
 
-const lookup: CraftNodeLookup = (uuid) => useEditor().nodeMap.get(uuid);
+/**
+ * The lookup the caller's own store serves. `useEditor()` cannot pick the
+ * right store outside a component's setup or render — event handlers, timers
+ * and plain scripts must say which store they run in.
+ */
+const lookupFor = (editor: EditorStoreInstanceType): CraftNodeLookup =>
+  (uuid) => editor.nodeMap.get(uuid);
 
-export const craftNodeInLink = (craftNode: CraftNode) =>
-  coreCraftNodeInLink(lookup, craftNode);
+export const craftNodeInLink = (
+  editor: EditorStoreInstanceType,
+  craftNode: CraftNode,
+) => coreCraftNodeInLink(lookupFor(editor), craftNode);
 
-export const craftNodeInCanvas = (craftNode: CraftNode) =>
-  coreCraftNodeInCanvas(lookup, craftNode);
+export const craftNodeInCanvas = (
+  editor: EditorStoreInstanceType,
+  craftNode: CraftNode,
+) => coreCraftNodeInCanvas(lookupFor(editor), craftNode);
 
-export const craftNodeIsDraggable = (craftNode: CraftNode) =>
-  coreCraftNodeIsDraggable(lookup, craftNode);
+export const craftNodeIsDraggable = (
+  editor: EditorStoreInstanceType,
+  craftNode: CraftNode,
+) => coreCraftNodeIsDraggable(lookupFor(editor), craftNode);
 
 export const craftNodeIsAncestorOf = (
+  editor: EditorStoreInstanceType,
   craftNode: CraftNode,
   descendant: CraftNode,
-) => coreCraftNodeIsAncestorOf(lookup, craftNode, descendant);
+) => coreCraftNodeIsAncestorOf(lookupFor(editor), craftNode, descendant);
 
 export const craftNodeCanBeChildOf = <
   T extends FormKitSchemaDefinition = FormKitSchemaDefinition,
 >(
+  editor: EditorStoreInstanceType,
   craftNode: CraftNode,
   targetNode: CraftNode,
   resolver: CraftNodeResolver<T>,
-) => coreCraftNodeCanBeChildOf(lookup, craftNode, targetNode, resolver);
+) => coreCraftNodeCanBeChildOf(lookupFor(editor), craftNode, targetNode, resolver);
 
 export const craftNodeCanBeSiblingOf = <
   T extends FormKitSchemaDefinition = FormKitSchemaDefinition,
 >(
+  editor: EditorStoreInstanceType,
   craftNode: CraftNode,
   targetNode: CraftNode,
   resolver: CraftNodeResolver<T>,
-) => coreCraftNodeCanBeSiblingOf(lookup, craftNode, targetNode, resolver);
-
+) =>
+  coreCraftNodeCanBeSiblingOf(lookupFor(editor), craftNode, targetNode, resolver);

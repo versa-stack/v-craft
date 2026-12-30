@@ -1,17 +1,19 @@
-import { createPinia, setActivePinia } from "pinia";
+import { freshStores } from "../helpers";
 import { v4 as uuidv4 } from "uuid";
 import { beforeEach, describe, expect, it } from "vitest";
-import { CraftNodeResolver } from "../../src";
-import { CraftNode } from "../../src/lib/craftNode";
+import { createApp, defineComponent, nextTick, ref, watchEffect } from "vue";
+import { CraftNodeResolver, createVCraftEditorStore } from "../../src";
 import { useEditor } from "../../src/store/editor";
+import { CraftNode } from "../../src/lib/craftNode";
 
 describe("useEditor", () => {
+  let stores: ReturnType<typeof freshStores>;
   beforeEach(() => {
-    setActivePinia(createPinia());
+    stores = freshStores();
   });
 
   const createTestNode = (
-    overrides: Partial<CraftNode<any>> = {}
+    overrides: Partial<CraftNode<any>> = {},
   ): CraftNode<any> => ({
     slots: {},
     componentName: "TestComponent",
@@ -22,7 +24,7 @@ describe("useEditor", () => {
   });
 
   it("should initialize with empty state", () => {
-    const store = useEditor();
+    const store = stores.editor;
     expect(store.nodeMap.size).toBe(0);
     expect(store.rootNodes).toEqual([]);
     expect(store.selectedUuid).toBeNull();
@@ -34,7 +36,7 @@ describe("useEditor", () => {
   });
 
   it("should set and clear nodes", () => {
-    const store = useEditor();
+    const store = stores.editor;
     const rootNode = createTestNode({ componentName: "CraftCanvas" });
     const childNode = createTestNode({ parentUuid: rootNode.uuid });
     rootNode.slots = { default: [childNode] };
@@ -49,7 +51,7 @@ describe("useEditor", () => {
   });
 
   it("should toggle node visibility", () => {
-    const store = useEditor();
+    const store = stores.editor;
     const testNode = createTestNode();
 
     store.setNodes([testNode]);
@@ -60,7 +62,7 @@ describe("useEditor", () => {
   });
 
   it("should update node props", () => {
-    const store = useEditor();
+    const store = stores.editor;
     const testNode = createTestNode({ props: { foo: "bar" } });
 
     store.setNodes([testNode]);
@@ -71,7 +73,7 @@ describe("useEditor", () => {
   });
 
   it("should select and drag nodes", () => {
-    const store = useEditor();
+    const store = stores.editor;
     const testNode = createTestNode();
 
     store.selectNode(testNode);
@@ -82,21 +84,27 @@ describe("useEditor", () => {
   });
 
   it("converts a selected simple text node in place within a named slot", () => {
-    const store = useEditor();
+    const store = stores.editor;
     const child = createTestNode({ componentName: "CraftComponentSimpleText", props: { content: "Hello" } });
     const root = createTestNode({ slots: { header: [child] } });
     store.setNodes([root]);
     store.selectNode(child);
+    const notifiedNodes: (CraftNode | undefined)[] = [];
+    const unsubscribe = store.subscribe(() => {
+      notifiedNodes.push(store.nodeMap.get(root.uuid)?.slots.header[0]);
+    });
     const converted = store.convertSimpleTextToRichText(child.uuid);
+    unsubscribe();
 
     expect(converted).toMatchObject({ uuid: child.uuid, parentUuid: root.uuid, componentName: "CraftComponentRichText" });
     expect(store.nodeMap.get(root.uuid)?.slots.header[0]).toBe(store.nodeMap.get(child.uuid));
     expect(store.nodeTree[0].slots.header[0]).toEqual(converted);
     expect(store.selectedNode).toEqual(converted);
+    expect(notifiedNodes).toEqual([converted]);
   });
 
   it("does not convert missing, linked, or non-simple text nodes", () => {
-    const store = useEditor();
+    const store = stores.editor;
     const other = createTestNode();
     const linked = createTestNode({ componentName: "CraftComponentSimpleText", link: { page: "page", node: "text" } });
     store.setNodes([other, linked]);
@@ -107,7 +115,7 @@ describe("useEditor", () => {
   });
 
   it("should remove nodes", () => {
-    const store = useEditor();
+    const store = stores.editor;
     const parentNode = createTestNode({ componentName: "CraftCanvas" });
     const childNode = createTestNode({ parentUuid: parentNode.uuid });
     parentNode.slots = { default: [childNode] };
@@ -120,7 +128,7 @@ describe("useEditor", () => {
   });
 
   it("should append nodes", () => {
-    const store = useEditor();
+    const store = stores.editor;
     const resolver = new CraftNodeResolver<any>();
     store.setResolver(resolver);
 
@@ -136,7 +144,7 @@ describe("useEditor", () => {
   });
 
   it("should prepend nodes", () => {
-    const store = useEditor();
+    const store = stores.editor;
     const resolver = new CraftNodeResolver<any>();
     store.setResolver(resolver);
 
@@ -156,7 +164,7 @@ describe("useEditor", () => {
   });
 
   it("should insert nodes before and after", () => {
-    const store = useEditor();
+    const store = stores.editor;
     const resolver = new CraftNodeResolver<any>();
     store.setResolver(resolver);
 
@@ -170,25 +178,25 @@ describe("useEditor", () => {
 
     store.insertNodeBefore(newNode, child2);
     expect(
-      store.nodeMap.get(parentNode.uuid)?.slots.default.map((c) => c.uuid)
+      store.nodeMap.get(parentNode.uuid)?.slots.default.map((c) => c.uuid),
     ).toEqual([child1.uuid, newNode.uuid, child2.uuid]);
 
     const anotherNode = createTestNode();
     store.insertNodeAfter(anotherNode, child2);
     expect(
-      store.nodeMap.get(parentNode.uuid)?.slots.default.map((c) => c.uuid)
+      store.nodeMap.get(parentNode.uuid)?.slots.default.map((c) => c.uuid),
     ).toEqual([child1.uuid, newNode.uuid, child2.uuid, anotherNode.uuid]);
   });
 
   it("should handle events context", () => {
-    const store = useEditor();
+    const store = stores.editor;
     const context = { foo: "bar" };
     store.setEventsContext(context);
     expect(store.eventsContext).toEqual(context);
   });
 
   it("should return correct getters", () => {
-    const store = useEditor();
+    const store = stores.editor;
     const rootNode = createTestNode({ componentName: "CraftCanvas" });
     const childNode = createTestNode({ parentUuid: rootNode.uuid });
     rootNode.slots = { default: [childNode] };
@@ -204,7 +212,7 @@ describe("useEditor", () => {
   });
 
   it("should ensure nodeTree always represents the actual state of nodeMap", () => {
-    const store = useEditor();
+    const store = stores.editor;
     const resolver = new CraftNodeResolver<any>();
     store.setResolver(resolver);
 
@@ -221,7 +229,9 @@ describe("useEditor", () => {
       const flattenTree = (nodes: CraftNode<any>[]): string[] => {
         return nodes.flatMap((node) => [
           node.uuid,
-          ...Object.values(node.slots || {}).flat().flatMap((child) => flattenTree([child])),
+          ...Object.values(node.slots || {})
+            .flat()
+            .flatMap((child) => flattenTree([child])),
         ]);
       };
 
@@ -256,7 +266,7 @@ describe("useEditor", () => {
   });
 
   it("should add new nodes to nodeMap when appending", () => {
-    const store = useEditor();
+    const store = stores.editor;
     const resolver = new CraftNodeResolver<any>();
     store.setResolver(resolver);
 
@@ -268,12 +278,12 @@ describe("useEditor", () => {
 
     expect(store.nodeMap.has(newChildNode.uuid)).toBe(true);
     expect(store.nodeMap.get(parentNode.uuid)?.slots.default).toContainEqual(
-      newChildNode
+      newChildNode,
     );
   });
 
   it("should add new nodes to nodeMap when prepending", () => {
-    const store = useEditor();
+    const store = stores.editor;
     const resolver = new CraftNodeResolver<any>();
     store.setResolver(resolver);
 
@@ -285,12 +295,12 @@ describe("useEditor", () => {
 
     expect(store.nodeMap.has(newChildNode.uuid)).toBe(true);
     expect(store.nodeMap.get(parentNode.uuid)?.slots.default[0]).toEqual(
-      newChildNode
+      newChildNode,
     );
   });
 
   it("should add new nodes to nodeMap when inserting before", () => {
-    const store = useEditor();
+    const store = stores.editor;
     const resolver = new CraftNodeResolver<any>();
     store.setResolver(resolver);
 
@@ -303,11 +313,13 @@ describe("useEditor", () => {
     store.insertNodeBefore(newNode, existingChild);
 
     expect(store.nodeMap.has(newNode.uuid)).toBe(true);
-    expect(store.nodeMap.get(parentNode.uuid)?.slots.default[0]).toEqual(newNode);
+    expect(store.nodeMap.get(parentNode.uuid)?.slots.default[0]).toEqual(
+      newNode,
+    );
   });
 
   it("should add new nodes to nodeMap when inserting after", () => {
-    const store = useEditor();
+    const store = stores.editor;
     const resolver = new CraftNodeResolver<any>();
     store.setResolver(resolver);
 
@@ -320,11 +332,13 @@ describe("useEditor", () => {
     store.insertNodeAfter(newNode, existingChild);
 
     expect(store.nodeMap.has(newNode.uuid)).toBe(true);
-    expect(store.nodeMap.get(parentNode.uuid)?.slots.default[1]).toEqual(newNode);
+    expect(store.nodeMap.get(parentNode.uuid)?.slots.default[1]).toEqual(
+      newNode,
+    );
   });
 
   it("should initialize slots from resolver when setNodes is called with canvas nodes", () => {
-    const store = useEditor();
+    const store = stores.editor;
     const resolver = new CraftNodeResolver<any>({
       MultiSlotComponent: {
         componentName: "MultiSlotComponent",
@@ -350,13 +364,13 @@ describe("useEditor", () => {
 
   describe("setNodeRuntimeProps", () => {
     it("creates a runtime props entry for a uuid with no prior entry", () => {
-      const store = useEditor();
+      const store = stores.editor;
       store.setNodeRuntimeProps("node-1", { value: "typed" });
       expect(store.nodeRuntimeProps["node-1"]).toEqual({ value: "typed" });
     });
 
     it("merges into an existing entry instead of replacing it", () => {
-      const store = useEditor();
+      const store = stores.editor;
       store.setNodeRuntimeProps("node-1", { value: "typed" });
       store.setNodeRuntimeProps("node-1", { disabled: true });
       expect(store.nodeRuntimeProps["node-1"]).toEqual({
@@ -366,18 +380,69 @@ describe("useEditor", () => {
     });
 
     it("overwrites only the keys provided in the patch", () => {
-      const store = useEditor();
+      const store = stores.editor;
       store.setNodeRuntimeProps("node-1", { value: "first" });
       store.setNodeRuntimeProps("node-1", { value: "second" });
       expect(store.nodeRuntimeProps["node-1"]).toEqual({ value: "second" });
     });
 
     it("keeps separate uuids independent", () => {
-      const store = useEditor();
+      const store = stores.editor;
       store.setNodeRuntimeProps("node-1", { value: "a" });
       store.setNodeRuntimeProps("node-2", { value: "b" });
       expect(store.nodeRuntimeProps["node-1"]).toEqual({ value: "a" });
       expect(store.nodeRuntimeProps["node-2"]).toEqual({ value: "b" });
     });
+  });
+});
+
+describe("app scoping", () => {
+  const mountInApp = () => {
+    let store: ReturnType<typeof useEditor> | undefined;
+    const Probe = defineComponent({
+      setup: () => {
+        store = useEditor();
+        return () => null;
+      },
+    });
+    const app = createApp(Probe);
+    app.mount(document.createElement("div"));
+    return { app, store: store! };
+  };
+
+  it("exports a factory so a subtree can get its own store", () => {
+    const own = createVCraftEditorStore();
+    expect(own.nodeMap.size).toBe(0);
+    expect(own).not.toBe(createVCraftEditorStore());
+    expect(own).not.toBe(useEditor());
+  });
+
+  it("never shares one store between two apps", () => {
+    const a = mountInApp();
+    const b = mountInApp();
+    expect(a.store).not.toBe(b.store);
+    expect(a.store).not.toBe(useEditor());
+    a.app.unmount();
+    b.app.unmount();
+  });
+
+  it("finds the app's store inside app.runWithContext", () => {
+    const { app, store } = mountInApp();
+    expect(app.runWithContext(() => useEditor())).toBe(store);
+    app.unmount();
+  });
+});
+
+describe("destructured actions", () => {
+  it("run against the store and keep its writes reactive", async () => {
+    const store = createVCraftEditorStore();
+    const seen = ref<boolean>();
+    watchEffect(() => (seen.value = store.enabled));
+    const { enable } = store;
+
+    enable();
+    expect(store.enabled).toBe(true);
+    await nextTick();
+    expect(seen.value).toBe(true);
   });
 });

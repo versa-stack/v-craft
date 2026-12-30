@@ -1,7 +1,7 @@
 import { FormKitSchemaDefinition } from "@formkit/core";
 import type { CraftNodeEventsDispatch } from "../../src/components/composable/useCraftNodeEvents";
 import { flushPromises, mount } from "@vue/test-utils";
-import { createPinia, setActivePinia } from "pinia";
+import { freshStores } from "../helpers";
 import { v4 as uuidv4 } from "uuid";
 import { beforeEach, describe, expect, it } from "vitest";
 import { defineComponent, nextTick, ref } from "vue";
@@ -14,7 +14,6 @@ import CraftNodeResolver, {
   CraftNodeResolverMap,
 } from "../../src/lib/CraftNodeResolver";
 import { defaultResolvers } from "../../src/resolvers/default";
-import { useEditor } from "../../src/store/editor";
 
 const createSimpleText = (
   content: string = "Hello World",
@@ -54,8 +53,9 @@ const AsyncLeaf = defineComponent({
 });
 
 describe("CraftNodeEditor", () => {
+  let stores: ReturnType<typeof freshStores>;
   beforeEach(() => {
-    setActivePinia(createPinia());
+    stores = freshStores();
   });
 
   it("renders the correct component based on the craftNode", async () => {
@@ -76,7 +76,7 @@ describe("CraftNodeEditor", () => {
           CraftNodeViewer,
           CraftComponentSimpleText,
         },
-        provide: {
+        provide: { ...stores.provide,
           resolver,
         },
       },
@@ -108,7 +108,7 @@ describe("CraftNodeEditor", () => {
 
   it("renders the correct component tree based on craftNode", async () => {
     const craftNode = ref(createCanvas([createSimpleText()]));
-    const editor = useEditor();
+    const editor = stores.editor;
     editor.enable();
 
     const resolver = ref(
@@ -131,7 +131,7 @@ describe("CraftNodeEditor", () => {
           CraftComponentSimpleText,
           CraftCanvas,
         },
-        provide: {
+        provide: { ...stores.provide,
           resolver,
         },
       },
@@ -165,7 +165,7 @@ describe("CraftNodeEditor", () => {
   });
 
   it("sets the CraftNode to selected when clicked.", async () => {
-    const editor = useEditor();
+    const editor = stores.editor;
     editor.enable();
     await nextTick();
 
@@ -194,7 +194,7 @@ describe("CraftNodeEditor", () => {
           CraftComponentSimpleText,
           CraftNodeViewer,
         },
-        provide: {
+        provide: { ...stores.provide,
           craftNode,
           resolver,
         },
@@ -230,7 +230,7 @@ describe("CraftNodeEditor", () => {
         components: {
           CraftNodeViewer,
         },
-        provide: {
+        provide: { ...stores.provide,
           resolver,
         },
       },
@@ -244,7 +244,7 @@ describe("CraftNodeEditor", () => {
 
   it("renders slot templates for canvas nodes with empty slots", () => {
     const craftNode = ref(createCanvas([]));
-    const editor = useEditor();
+    const editor = stores.editor;
     editor.enable();
 
     const resolver = ref(
@@ -263,7 +263,7 @@ describe("CraftNodeEditor", () => {
           CraftNodeViewer,
           CraftCanvas,
         },
-        provide: {
+        provide: { ...stores.provide,
           resolver,
         },
       },
@@ -284,7 +284,7 @@ describe("CraftNodeEditor", () => {
       },
       uuid: uuidv4(),
     });
-    const editor = useEditor();
+    const editor = stores.editor;
     editor.enable();
 
     const resolver = ref(
@@ -307,7 +307,7 @@ describe("CraftNodeEditor", () => {
           CraftNodeViewer,
           CraftCanvas,
         },
-        provide: {
+        provide: { ...stores.provide,
           resolver,
         },
       },
@@ -327,7 +327,7 @@ describe("CraftNodeEditor", () => {
       slots: {
       },
     });
-    const editor = useEditor();
+    const editor = stores.editor;
     editor.enable();
 
     const resolver = ref(
@@ -350,7 +350,7 @@ describe("CraftNodeEditor", () => {
           CraftNodeViewer,
           CraftCanvas,
         },
-        provide: {
+        provide: { ...stores.provide,
           resolver,
         },
       },
@@ -384,7 +384,7 @@ describe("CraftNodeEditor", () => {
           CraftNodeViewer,
           CraftComponentSimpleText,
         },
-        provide: {
+        provide: { ...stores.provide,
           resolver,
         },
       },
@@ -418,7 +418,7 @@ describe("CraftNodeEditor", () => {
         components: {
           CraftNodeViewer,
         },
-        provide: {
+        provide: { ...stores.provide,
           resolver,
         },
       },
@@ -451,7 +451,7 @@ describe("CraftNodeEditor", () => {
       props: { craftNode: craftNode.value },
       global: {
         components: { CraftNodeViewer },
-        provide: { resolver },
+        provide: { ...stores.provide, resolver },
       },
     });
 
@@ -462,7 +462,7 @@ describe("CraftNodeEditor", () => {
   });
 
   it("renders child nodes inside an async parent component", async () => {
-    const editor = useEditor();
+    const editor = stores.editor;
     editor.enable();
 
     const AsyncParent = defineComponent({
@@ -503,7 +503,7 @@ describe("CraftNodeEditor", () => {
       props: { craftNode: craftNode.value },
       global: {
         components: { CraftNodeViewer, CraftNodeEditor },
-        provide: { resolver },
+        provide: { ...stores.provide, resolver },
       },
     });
 
@@ -543,7 +543,7 @@ describe("CraftNodeEditor", () => {
       props: { craftNode: craftNode.value },
       global: {
         components: { CraftNodeViewer },
-        provide: { resolver },
+        provide: { ...stores.provide, resolver },
       },
     });
 
@@ -584,7 +584,7 @@ describe("CraftNodeEditor", () => {
       props: { craftNode: craftNode.value },
       global: {
         components: { CraftNodeViewer },
-        provide: { resolver },
+        provide: { ...stores.provide, resolver },
       },
     });
 
@@ -629,7 +629,7 @@ describe("CraftNodeEditor", () => {
       props: { craftNode: craftNode.value },
       global: {
         components: { CraftNodeViewer, MultiSlotComponent, CraftCanvas },
-        provide: { resolver },
+        provide: { ...stores.provide, resolver },
       },
     });
 
@@ -678,7 +678,7 @@ describe("CraftNodeEditor", () => {
       props: { craftNode: craftNode.value },
       global: {
         components: { CraftNodeViewer, CraftCanvas },
-        provide: { resolver },
+        provide: { ...stores.provide, resolver },
       },
     });
 
@@ -702,12 +702,12 @@ describe("CraftNodeEditor", () => {
         props: { craftNode },
         global: {
           components: { CraftNodeViewer, CraftComponentSimpleText },
-          provide: { resolver: ref(new CraftNodeResolver(resolverMap)) },
+          provide: { ...stores.provide, resolver: ref(new CraftNodeResolver(resolverMap)) },
         },
       });
 
     it("captures a native input's typed value and exposes it to another node's click handler via ctx.nodeValues, resolving the target through ctx.getNode", async () => {
-      const editor = useEditor();
+      const editor = stores.editor;
       editor.enable();
 
       const inputNode = { uuid: uuidv4(), componentName: "input", props: {}, slots: {} };
@@ -751,7 +751,7 @@ describe("CraftNodeEditor", () => {
     });
 
     it("shares ctx.state across separately mounted nodes", async () => {
-      const editor = useEditor();
+      const editor = stores.editor;
       editor.enable();
 
       const counterNode = createSimpleText("0", "span");

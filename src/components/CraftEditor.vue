@@ -26,8 +26,7 @@
 </template>
 
 <script lang="ts" setup generic="T extends FormKitSchemaDefinition">
-import { storeToRefs } from "pinia";
-import { provide, ref, watch } from "vue";
+import { provide, ref, toRefs, watch } from "vue";
 import { type CraftFrameIFrameProps } from "../lib/model";
 import { type CraftNode } from "../lib/craftNode";
 import CraftNodeResolver from "../lib/CraftNodeResolver";
@@ -51,7 +50,7 @@ const editor = useEditor();
 editor.setLinkResolver(props.config.resolveLink ?? null);
 const indicator = useIndicator();
 
-const { getDraggedNode } = storeToRefs(editor);
+const { getDraggedNode } = toRefs(editor);
 
 watch(getDraggedNode, (node) => {
   if (node) {

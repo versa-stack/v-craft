@@ -4,11 +4,11 @@ import StaticRenderer from "./components/demo/editor-app/static-renderer.vue"
 
 # Static Renderer (SSR Compatible)
 
-The `CraftStaticRenderer` component and `renderCraftNodesToVNodes` function provide SSR-compatible rendering of CraftNode content without requiring the Pinia editor store.
+The `CraftStaticRenderer` component and `renderCraftNodesToVNodes` function provide SSR-compatible rendering of CraftNode content without the editor store.
 
 ::: info Static Renderer Demo
 Below you can see a working demo of the Static Renderer.<br/>
-It renders CraftNode content without any editor state or Pinia dependency, making it suitable for SSR and static site generation.
+It renders CraftNode content without any editor state, making it suitable for SSR and static site generation.
 :::
 
 ---
@@ -167,7 +167,7 @@ const renderedContent = computed(() =>
 | Feature | CraftFrame | CraftStaticRenderer |
 |---------|------------|---------------------|
 | SSR Compatible | ❌ | ✅ |
-| Requires Pinia | ✅ | ❌ |
+| Shared editor state | ✅ | ❌ |
 | Edit Mode | ✅ | ❌ |
 | View-Only Mode | ✅ | ✅ |
 | Drag & Drop | ✅ | ❌ |

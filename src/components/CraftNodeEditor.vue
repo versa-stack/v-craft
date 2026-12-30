@@ -19,7 +19,7 @@
         Object.values(craftNode.slots).every((slot) => slot.length === 0),
       'v-craft-other-node-dragged':
         editor?.draggedNode &&
-        !craftNodeIsAncestorOf(editor.draggedNode, craftNode),
+        !craftNodeIsAncestorOf(editor, editor.draggedNode, craftNode),
     }"
     :draggable="editor?.enabled && isDraggable"
     v-on="finalEventHandlers"

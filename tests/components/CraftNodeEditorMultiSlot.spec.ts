@@ -1,5 +1,5 @@
 import { mount } from "@vue/test-utils";
-import { createPinia, setActivePinia } from "pinia";
+import { freshStores } from "../helpers";
 import { v4 as uuidv4 } from "uuid";
 import { beforeEach, describe, expect, it } from "vitest";
 import { defineComponent, ref } from "vue";
@@ -11,7 +11,6 @@ import CraftNodeResolver, {
   CraftNodeResolverMap,
 } from "../../src/lib/CraftNodeResolver";
 import CraftComponentSimpleText from "../../src/components/CraftComponentSimpleText.vue";
-import { useEditor } from "../../src/store/editor";
 
 const TwoSlotComponent = defineComponent({
   name: "TwoSlotComponent",
@@ -72,6 +71,8 @@ const withSimpleText = (): CraftNodeResolverMap<any> => ({
   },
 });
 
+let stores: ReturnType<typeof freshStores>;
+
 const mountEditor = (craftNode: CraftNode, resolver: any, components: Record<string, any> = {}) =>
   mount(CraftNodeEditor, {
     props: { craftNode },
@@ -84,7 +85,7 @@ const mountEditor = (craftNode: CraftNode, resolver: any, components: Record<str
         SingleSlotComponent,
         ...components,
       },
-      provide: { resolver },
+      provide: { ...stores.provide, resolver },
     },
   });
 
@@ -100,14 +101,14 @@ const mountViewer = (craftNode: CraftNode, resolver: any, components: Record<str
         SingleSlotComponent,
         ...components,
       },
-      provide: { resolver },
+      provide: { ...stores.provide, resolver },
     },
   });
 
 describe("CraftNodeEditor - multi-slot components", () => {
   beforeEach(() => {
-    setActivePinia(createPinia());
-    const editor = useEditor();
+    stores = freshStores();
+    const editor = stores.editor;
     editor.enable();
   });
 
@@ -207,8 +208,8 @@ describe("CraftNodeEditor - multi-slot components", () => {
 
 describe("CraftNodeViewer - multi-slot components", () => {
   beforeEach(() => {
-    setActivePinia(createPinia());
-    const editor = useEditor();
+    stores = freshStores();
+    const editor = stores.editor;
     editor.enable();
   });
 

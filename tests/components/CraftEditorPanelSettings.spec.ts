@@ -1,24 +1,22 @@
 import { defaultConfig, plugin } from "@formkit/vue";
 import { enableAutoUnmount, mount } from "@vue/test-utils";
-import { createPinia } from "pinia";
 import { afterEach, expect, it, vi } from "vitest";
 import { nextTick, ref } from "vue";
 import CraftEditorPanelNodeSlotPropsSettings from "../../src/components/CraftEditorPanelNodeSlotPropsSettings.vue";
 import CraftEditorPanelSettings from "../../src/components/CraftEditorPanelSettings.vue";
 import CraftNodeResolver from "../../src/lib/CraftNodeResolver";
-import { useEditor } from "../../src/store/editor";
+import { freshStores } from "../helpers";
 
 enableAutoUnmount(afterEach);
 
 it("offers conversion only when a local simple text node is selected", async () => {
-  const pinia = createPinia();
-  const editor = useEditor(pinia);
+  const { editor, provide } = freshStores();
   const text = { uuid: "text", componentName: "CraftComponentSimpleText", props: { content: "Hello" }, slots: {} };
   const linked = { ...text, uuid: "linked", link: { page: "page", node: "text" } };
   editor.setNodes([text, linked]);
   const panel = mount(CraftEditorPanelSettings, {
     global: {
-      plugins: [pinia],
+      provide,
       stubs: ["CraftEditorPanelNodeSettings", "CraftEditorPanelNodeSlotPropsSettings", "CraftEditorPanelNodeDataSourceSettings"],
     },
   });
@@ -37,8 +35,7 @@ it("offers conversion only when a local simple text node is selected", async () 
 });
 
 it("does not restore stripped slot bindings when editing a converted node", async () => {
-  const pinia = createPinia();
-  const editor = useEditor(pinia);
+  const { editor, provide } = freshStores();
   const text = {
     uuid: "text",
     componentName: "CraftComponentSimpleText",
@@ -55,9 +52,9 @@ it("does not restore stripped slot bindings when editing a converted node", asyn
   editor.selectNode(text);
   const panel = mount(CraftEditorPanelSettings, {
     global: {
-      plugins: [pinia, [plugin, defaultConfig()]],
+      plugins: [[plugin, defaultConfig()]],
       components: { CraftEditorPanelNodeSlotPropsSettings },
-      provide: { resolver: ref(new CraftNodeResolver({})) },
+      provide: { ...provide, resolver: ref(new CraftNodeResolver({})) },
       stubs: ["CraftEditorPanelNodeSettings", "CraftEditorPanelNodeDataSourceSettings"],
     },
   });

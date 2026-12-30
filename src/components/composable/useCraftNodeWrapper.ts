@@ -1,5 +1,4 @@
-import { storeToRefs } from "pinia";
-import { computed, provide, readonly, Ref } from "vue";
+import { computed, provide, readonly, Ref, toRefs } from "vue";
 import type { CraftNode } from "../../lib/craftNode";
 import { useEditor } from "../../store/editor";
 
@@ -14,7 +13,7 @@ export const useCraftNodeWrapper = (craftNode: Ref<CraftNode>) => {
 
   const enabled = computed(() => {
     if (!editor) return false;
-    const storeRefs = storeToRefs(editor);
+    const storeRefs = toRefs(editor);
     return (storeRefs as any).enabled?.value ?? false;
   });
 

@@ -7,7 +7,7 @@
    ```bash
    npm create vue@latest
    ```
-   Make sure to accept typescript and the addition of pinia.
+   Make sure to accept typescript.
 
 2. Then install the latest version
 

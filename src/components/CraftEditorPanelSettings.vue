@@ -88,8 +88,7 @@
 </template>
 
 <script lang="ts" setup generic="T extends FormKitSchemaDefinition = FormKitSchemaDefinition">
-import { storeToRefs } from "pinia";
-import { computed, inject, type ComputedRef } from "vue";
+import { computed, inject, toRefs, type ComputedRef } from "vue";
 import CoreResolver from "../lib/CraftNodeResolver";
 import type { CraftNodeDatasource } from "../lib/craftNode";
 import { extractSchemaFieldNames } from "../lib/extractSchemaFieldNames";
@@ -97,7 +96,7 @@ import { useEditor } from "../store/editor";
 import type { FormKitSchemaDefinition } from '@formkit/core';
 
 const editor = useEditor();
-const { selectedNode, nodeDataMap } = storeToRefs(editor);
+const { selectedNode, nodeDataMap } = toRefs(editor);
 const resolver = inject<ComputedRef<CoreResolver<T>>>("resolver");
 
 const schema = computed(() => {
