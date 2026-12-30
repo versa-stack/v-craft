@@ -51,7 +51,7 @@ export default <T extends FormKitSchemaDefinition = FormKitSchemaDefinition>(
       return;
     }
 
-    drag.handleDrop<T>(event, nodeRef.value.$el, {
+    drag.handleDrop(event, nodeRef.value.$el, {
       editor: editor as any,
       indicator,
       craftNode,

@@ -8,10 +8,11 @@ import {
   craftNodeCanBeChildOf,
   craftNodeCanBeSiblingOf,
   CraftNodeDatasource,
+  CraftNodeLookup,
   initializeSlotsFromResolver,
   isVisible,
   resolveNodeName,
-} from "../lib/craftNode";
+} from "@versa-stack/craft-core";
 import CraftNodeResolver from "../lib/CraftNodeResolver";
 
 export type EditorStoreInstanceType = ReturnType<typeof useEditor>;
@@ -279,7 +280,8 @@ export const useEditor = defineStore("editor", {
     ) {
       if (!this.resolver) throw new Error("Resolver is not set.");
 
-      if (!craftNodeCanBeChildOf(node, targetNode, this.resolver)) {
+      const lookup: CraftNodeLookup = (uuid) => this.nodeMap.get(uuid);
+      if (!craftNodeCanBeChildOf(lookup, node, targetNode, this.resolver)) {
         throw new Error(
           `${resolveNodeName(
             node,
@@ -313,7 +315,8 @@ export const useEditor = defineStore("editor", {
     ) {
       if (!this.resolver) throw new Error("Resolver is not set");
 
-      if (!craftNodeCanBeChildOf(node, targetNode, this.resolver)) {
+      const lookup: CraftNodeLookup = (uuid) => this.nodeMap.get(uuid);
+      if (!craftNodeCanBeChildOf(lookup, node, targetNode, this.resolver)) {
         throw new Error(
           `${resolveNodeName(
             node,
@@ -347,7 +350,8 @@ export const useEditor = defineStore("editor", {
     ) {
       if (!this.resolver) throw new Error("Resolver is not set");
 
-      if (!craftNodeCanBeSiblingOf(node, targetNode, this.resolver)) {
+      const lookup: CraftNodeLookup = (uuid) => this.nodeMap.get(uuid);
+      if (!craftNodeCanBeSiblingOf(lookup, node, targetNode, this.resolver)) {
         throw new Error("Can not be the sibling of the target node.");
       }
 
@@ -384,7 +388,8 @@ export const useEditor = defineStore("editor", {
     insertNodeAfter(node: CraftNode, targetNode: CraftNode, slotName?: string) {
       if (!this.resolver) throw new Error("Resolver is not set");
 
-      if (!craftNodeCanBeSiblingOf(node, targetNode, this.resolver)) {
+      const lookup: CraftNodeLookup = (uuid) => this.nodeMap.get(uuid);
+      if (!craftNodeCanBeSiblingOf(lookup, node, targetNode, this.resolver)) {
         throw new Error("Can not be the sibling of the target node.");
       }
 

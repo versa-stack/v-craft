@@ -21,6 +21,7 @@ it("viewer imports leave out FormKit and the editor panels", async () => {
 console.log(CraftCanvas, CraftComponentSimpleText, CraftNodeResolver, CraftNodeViewer, CraftRichTextViewer, CraftStaticRenderer, defaultResolvers, renderRichText, useEditor);`);
   const result: any = await build({
     configFile: false, logLevel: "silent",
+    resolve: { alias: { "@versa-stack/craft-core": path.join(root, "packages/craft-core/src/index.ts") } },
     build: { write: false, minify: false, sourcemap: true, lib: { entry, formats: ["es"], fileName: "viewer" },
       rollupOptions: { external: [/^vue/, /^pinia/, /^lodash-es/, /^uuid/, /^jsonpath-plus/, /^@formkit/] } },
   });
