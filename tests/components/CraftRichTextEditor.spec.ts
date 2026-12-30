@@ -18,7 +18,7 @@ async function mountEditor(document: RichTextDocument | null = content, attachTo
     attachTo,
     props: {
       content: document,
-      colorTokens: ["brand", "not a token"],
+      colorTokens: ["brand", "accent", "not a token"],
       fontFamilyTokens: ["body"],
       fontSizeTokens: ["big"],
     },
@@ -189,6 +189,65 @@ describe("CraftRichTextEditor", () => {
     expect(emitted()).toMatchObject({ content: [{ content: [{ marks: [
       { type: "textStyle", attrs: { color: "brand" } },
     ] }] }] });
+  });
+
+  it("syncs the open toolbar when the selection moves between blocks", async () => {
+    const { editor, toolbar } = await mountEditor({
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          attrs: { textAlign: "center" },
+          content: [{
+            type: "text",
+            text: "First",
+            marks: [{ type: "textStyle", attrs: { color: "brand", fontFamily: "body", fontSize: "big" } }],
+          }],
+        },
+        {
+          type: "heading",
+          attrs: { level: 2, textAlign: "right" },
+          content: [{ type: "text", text: "Second" }],
+        },
+      ],
+    });
+    const values = () => toolbar().findAll<HTMLSelectElement>("select").map(({ element }) => element.value);
+    editor().commands.setTextSelection({ from: 1, to: 4 });
+    await nextTick();
+    const toolbarElement = toolbar().element;
+    expect(values()).toEqual(["0", "center", "brand", "body", "big"]);
+
+    const nextBlockStart = editor().state.doc.child(0).nodeSize + 1;
+    editor().commands.setTextSelection({ from: nextBlockStart, to: nextBlockStart + 3 });
+    await nextTick();
+    expect(toolbar().element).toBe(toolbarElement);
+    expect(values()).toEqual(["2", "right", " ", " ", " "]);
+  });
+
+  it.each(["accent", null])("clears theme color for a selection mixing brand and %j", async (otherColor) => {
+    const { editor, toolbar, selectText } = await mountEditor({
+      type: "doc",
+      content: [{
+        type: "paragraph",
+        content: [
+          { type: "text", text: "First", marks: [{ type: "textStyle", attrs: { color: "brand" } }] },
+          {
+            type: "text",
+            text: " second",
+            marks: otherColor ? [{ type: "textStyle", attrs: { color: otherColor } }] : undefined,
+          },
+        ],
+      }],
+    });
+    editor().commands.setTextSelection({ from: 1, to: 6 });
+    await nextTick();
+    const color = toolbar().get<HTMLSelectElement>('select[aria-label="Theme color"]');
+    expect(color.element.value).toBe("brand");
+
+    await selectText();
+    expect(color.element.value).toBe("");
+    await color.setValue("accent");
+    expect(color.element.value).toBe("accent");
   });
 
   it.each([

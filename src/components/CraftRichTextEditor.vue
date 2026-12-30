@@ -50,7 +50,7 @@
       </button>
       <select
         aria-label="Block format"
-        value=""
+        :value="toolbarValues.block"
         @change="setBlock"
       >
         <option
@@ -73,7 +73,7 @@
       </select>
       <select
         aria-label="Text alignment"
-        value=""
+        :value="toolbarValues.alignment"
         @change="setAlignment"
       >
         <option
@@ -95,7 +95,7 @@
         v-for="control in styleControls"
         :key="control.kind"
         :aria-label="control.label"
-        v-bind="control.kind === 'color' ? { value: activeThemeColor } : {}"
+        :value="toolbarValues[control.kind]"
         @change="setStyle(control.kind, selectedOption($event))"
       >
         <option
@@ -235,9 +235,8 @@ const styles = {
   fontFamily: { property: "font-family", prefix: "font", attribute: "data-craft-font" },
   fontSize: { property: "font-size", prefix: "text", attribute: "data-craft-size" },
 };
-const themeColorTokens = computed(() => props.colorTokens.filter(isValidThemeToken));
 const styleControls = computed(() => ([
-  { kind: "color", label: "Theme color", tokens: themeColorTokens.value },
+  { kind: "color", label: "Theme color", tokens: props.colorTokens.filter(isValidThemeToken) },
   { kind: "fontFamily", label: "Font family", tokens: props.fontFamilyTokens.filter(isValidThemeToken) },
   { kind: "fontSize", label: "Font size", tokens: props.fontSizeTokens.filter(isValidThemeToken) },
 ] as const));
@@ -366,10 +365,44 @@ const editor = useEditor({
   },
 });
 
-const activeThemeColor = computed(() => {
-  const color: unknown = revision.value > 0 ? editor.value?.getAttributes("textStyle").color : undefined;
-  if (color == null) return " ";
-  return typeof color === "string" && themeColorTokens.value.includes(color) ? color : "";
+function singleValue<T>(values: Set<T>): T | undefined {
+  return values.size === 1 ? values.values().next().value : undefined;
+}
+
+const toolbarValues = computed(() => {
+  const values = { block: "", alignment: "", color: "", fontFamily: "", fontSize: "" };
+  const state = revision.value > 0 ? editor.value?.state : undefined;
+  if (!state) return values;
+
+  const blocks = new Set<string>();
+  const textAlignments = new Set<unknown>();
+  const textStyles = { color: new Set<unknown>(), fontFamily: new Set<unknown>(), fontSize: new Set<unknown>() };
+  const collectBlock = (type: string, attrs: Record<string, unknown>) => {
+    blocks.add(type === "heading" ? String(attrs.level) : "0");
+    textAlignments.add(attrs.textAlign);
+  };
+  const collectStyle = (attrs?: Record<string, unknown>) => {
+    for (const { kind } of styleControls.value) textStyles[kind].add(attrs?.[kind] ?? null);
+  };
+  const { from, to, empty, $from } = state.selection;
+  if (empty) {
+    collectBlock($from.parent.type.name, $from.parent.attrs);
+    collectStyle((state.storedMarks ?? $from.marks()).find((mark) => mark.type.name === "textStyle")?.attrs);
+  } else {
+    state.doc.nodesBetween(from, to, (node) => {
+      if (node.isTextblock) collectBlock(node.type.name, node.attrs);
+      if (node.isText) collectStyle(node.marks.find((mark) => mark.type.name === "textStyle")?.attrs);
+    });
+  }
+
+  values.block = singleValue(blocks) ?? "";
+  const alignment = singleValue(textAlignments);
+  values.alignment = alignments.find((option) => option === alignment) ?? "";
+  for (const { kind, tokens } of styleControls.value) {
+    const token = singleValue(textStyles[kind]);
+    values[kind] = token === null ? " " : tokens.find((option) => option === token) ?? "";
+  }
+  return values;
 });
 
 function positionToolbar() {
