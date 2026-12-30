@@ -31,6 +31,7 @@ export default defineConfig({
       external: [
         "vue",
         "@formkit/vue",
+        "@versa-stack/craft-core",
         "lodash-es",
         "pinia",
         "uuid",

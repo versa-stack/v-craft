@@ -38,7 +38,8 @@
     },
     {
       "path": "@semantic-release/exec",
-      "publishCmd": "npm publish --provenance --access public --tag ${nextRelease.channel || 'latest'}",
+      "prepareCmd": "node scripts/sync-package-versions.mjs ${nextRelease.version}",
+      "publishCmd": "node scripts/publish-all-packages.mjs ${nextRelease.channel || 'latest'}",
       "condition": "nextRelease"
     }
   ],
