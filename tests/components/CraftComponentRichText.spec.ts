@@ -8,7 +8,7 @@ import CraftNodeEditor from "../../src/components/CraftNodeEditor.vue";
 import { loadRichTextEditor } from "../../src/components/lazyRichTextEditor";
 import CraftNodeResolver from "../../src/lib/CraftNodeResolver";
 import type { CraftNode } from "../../src/lib/craftNode";
-import type { RichTextDocument } from "../../src/lib/richText";
+import { createEmptyRichTextDocument, type RichTextDocument } from "../../src/lib/richText";
 import { defaultResolvers } from "../../src/resolvers/default";
 import { useEditor } from "../../src/store/editor";
 
@@ -25,11 +25,11 @@ const content: RichTextDocument = {
   content: [{ type: "paragraph", content: [{ type: "text", text: "Original" }] }],
 };
 
-function mountCanvas(enabled: boolean) {
+function mountCanvas(enabled: boolean, document = content) {
   const pinia = createPinia();
   const editor = useEditor(pinia);
   if (enabled) editor.enable();
-  const node: CraftNode = { uuid: "rich-text", componentName: "CraftComponentRichText", props: { content }, slots: {} };
+  const node: CraftNode = { uuid: "rich-text", componentName: "CraftComponentRichText", props: { content: document }, slots: {} };
   editor.nodeMap.set(node.uuid, node);
   const resolver = ref(new CraftNodeResolver(defaultResolvers));
   const canvas = mount(CraftNodeEditor, {
@@ -73,6 +73,17 @@ describe("CraftComponentRichText", () => {
     const updated = editor.nodeMap.get(node.uuid)?.props.content;
     expect(updated).toMatchObject({ content: [{ content: [{ text: "Original revised" }] }] });
     expect(richText.emitted("update:content")).toEqual([[updated]]);
+  });
+
+  it("keeps an empty rich text block editable on double-click", async () => {
+    const empty = createEmptyRichTextDocument();
+    const { canvas, richText } = mountCanvas(true, empty);
+    expect(richText.get(".v-craft-rich-text p").text()).toBe("");
+    expect(richText.classes()).toContain("v-craft-editable-rich-text");
+    await richText.trigger("dblclick");
+    await vi.waitFor(() => expect(canvas.find(".tiptap p").exists()).toBe(true));
+    expect(canvas.get(".tiptap p").text()).toBe("");
+    expect(loadRichTextEditor).toHaveBeenCalledOnce();
   });
 
   it("keeps the viewer and dragging available when the editor chunk cannot load", async () => {

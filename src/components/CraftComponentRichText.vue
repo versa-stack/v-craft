@@ -109,6 +109,10 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
+.v-craft-editable-rich-text {
+  min-height: 1.5em;
+}
+
 .v-craft-editable-rich-text:hover {
   background: #0000000d;
   cursor: text;
