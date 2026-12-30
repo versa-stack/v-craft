@@ -22,6 +22,9 @@ export default defineConfig({
       insertTypesEntry: true,
       include: ["src/**/*.ts", "src/**/*.vue"],
       outDir: "dist/types",
+      // Consumers resolve @versa-stack/craft-core through its published
+      // manifest; rewriting it to the aliased source path ships broken types.
+      aliasesExclude: ["@versa-stack/craft-core"],
     }),
     tailwindcss(),
   ],
@@ -32,7 +35,7 @@ export default defineConfig({
     lib: {
       entry: path.resolve(__dirname, "src/index.ts"),
       fileName: (format) => `${packageName}.${format}.js`,
-      formats: ["es"], 
+      formats: ["es"],
       name: packageName,
     },
     rollupOptions: {
@@ -62,10 +65,7 @@ export default defineConfig({
       },
     },
     commonjsOptions: {
-      include: [
-        /node_modules/,
-        /jsonpath/,
-      ],
+      include: [/node_modules/, /jsonpath/],
       transformMixedEsModules: true,
     },
     emptyOutDir: true,
@@ -80,9 +80,6 @@ export default defineConfig({
     },
   },
   optimizeDeps: {
-    include: [
-      "jsonpath",
-      "lodash-es",
-    ],
+    include: ["jsonpath", "lodash-es"],
   },
 });
