@@ -83,6 +83,37 @@ describe("useEditor", () => {
     expect(store.draggedNode?.uuid).toBe(testNode.uuid);
   });
 
+  it("converts a selected simple text node in place within a named slot", () => {
+    const store = stores.editor;
+    const child = createTestNode({ componentName: "CraftComponentSimpleText", props: { content: "Hello" } });
+    const root = createTestNode({ slots: { header: [child] } });
+    store.setNodes([root]);
+    store.selectNode(child);
+    const notifiedNodes: (CraftNode | undefined)[] = [];
+    const unsubscribe = store.subscribe(() => {
+      notifiedNodes.push(store.nodeMap.get(root.uuid)?.slots.header[0]);
+    });
+    const converted = store.convertSimpleTextToRichText(child.uuid);
+    unsubscribe();
+
+    expect(converted).toMatchObject({ uuid: child.uuid, parentUuid: root.uuid, componentName: "CraftComponentRichText" });
+    expect(store.nodeMap.get(root.uuid)?.slots.header[0]).toBe(store.nodeMap.get(child.uuid));
+    expect(store.nodeTree[0].slots.header[0]).toEqual(converted);
+    expect(store.selectedNode).toEqual(converted);
+    expect(notifiedNodes).toEqual([converted]);
+  });
+
+  it("does not convert missing, linked, or non-simple text nodes", () => {
+    const store = stores.editor;
+    const other = createTestNode();
+    const linked = createTestNode({ componentName: "CraftComponentSimpleText", link: { page: "page", node: "text" } });
+    store.setNodes([other, linked]);
+
+    expect(store.convertSimpleTextToRichText("missing")).toBeNull();
+    expect(store.convertSimpleTextToRichText(linked.uuid)).toBeNull();
+    expect(store.convertSimpleTextToRichText(other.uuid)).toBeNull();
+  });
+
   it("should remove nodes", () => {
     const store = stores.editor;
     const parentNode = createTestNode({ componentName: "CraftCanvas" });

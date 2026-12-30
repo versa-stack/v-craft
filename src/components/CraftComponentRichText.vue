@@ -4,34 +4,49 @@
     :class="{ 'v-craft-editable-rich-text': isEditTrigger }"
     :tabindex="isEditTrigger ? 0 : undefined"
     :role="isEditTrigger ? 'button' : undefined"
-    :aria-label="isEditTrigger ? 'Edit rich text' : undefined"
+    :aria-label="isEditTrigger ? labels.edit : undefined"
     @dblclick="startEditing"
     @keydown.self="handleKeyStart"
   >
     <component
       :is="editingComponent"
       v-if="editingComponent"
-      v-bind="props"
+      :content="resolvedContent"
+      :color-tokens="colorTokens"
+      :font-family-tokens="fontFamilyTokens"
+      :font-size-tokens="fontSizeTokens"
+      :resolve-token="resolveToken"
+      :messages="messages"
       @update:content="draft = $event"
       @done="finishEditing"
     />
     <CraftRichTextViewer
       v-else
       :content="content"
+      :translations="translations"
+      :locale="locale"
+      :fallback-locale="fallbackLocale"
       :resolve-token="resolveToken"
       :interactive-links="!editorEnabled"
     />
     <span
       v-if="loadError"
       role="alert"
-    >The rich text editor could not load. Double-click to retry, or press Enter or Space.</span>
+    >{{ labels.loadError }}</span>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, inject, nextTick, onBeforeUnmount, ref, shallowRef, watch, type Ref } from "vue";
 import type { CraftNode } from "../lib/craftNode";
-import type { RichTextDocument, RichTextTokenResolver } from "../lib/richText";
+import {
+  defaultRichTextMessages,
+  resolveRichTextContent,
+  type RichTextDocument,
+  type RichTextEditorMessages,
+  type RichTextTokenResolver,
+  type RichTextTranslations,
+} from "../lib/richText";
 import { useEditor } from "../store/editor";
 import CraftRichTextViewer from "./CraftRichTextViewer.vue";
 import type { loadRichTextEditor } from "./lazyRichTextEditor";
@@ -39,19 +54,39 @@ import { richTextEditorKey } from "./richTextEditorContext";
 
 const props = withDefaults(defineProps<{
   content?: RichTextDocument | null;
+  translations?: RichTextTranslations | null;
+  locale?: string | null;
+  fallbackLocale?: string | null;
+  messages?: Partial<RichTextEditorMessages>;
   colorTokens?: readonly string[];
   fontFamilyTokens?: readonly string[];
   fontSizeTokens?: readonly string[];
   resolveToken?: RichTextTokenResolver;
 }>(), {
   content: null,
+  translations: null,
+  locale: null,
+  fallbackLocale: null,
+  messages: undefined,
   colorTokens: undefined,
   fontFamilyTokens: undefined,
   fontSizeTokens: undefined,
   resolveToken: undefined,
 });
 
-const emit = defineEmits<{ "update:content": [value: RichTextDocument] }>();
+const emit = defineEmits<{
+  "update:content": [value: RichTextDocument];
+  "update:translations": [value: RichTextTranslations];
+}>();
+const labels = computed(() => ({ ...defaultRichTextMessages, ...props.messages }));
+const resolvedContent = computed(() =>
+  resolveRichTextContent(props.content, props.translations, props.locale, props.fallbackLocale),
+);
+const editTargetLocale = computed(() => {
+  if (props.locale) return props.locale;
+  const fallback = props.fallbackLocale;
+  return fallback && resolveRichTextContent(null, props.translations, fallback) ? fallback : undefined;
+});
 
 function getEditor() {
   try {
@@ -71,6 +106,7 @@ const editingComponent = shallowRef<Awaited<ReturnType<typeof loadRichTextEditor
 const isEditTrigger = computed(() => canEdit.value && !editingComponent.value);
 const loadError = ref(false);
 let draft: RichTextDocument | undefined;
+let editingLocale: string | undefined;
 let pending = false;
 let disposed = false;
 
@@ -89,6 +125,7 @@ async function startEditing() {
     const component = await editorContext.load();
     if (!disposed && canEdit.value && editor.selectedUuid === selectedUuid) {
       editor.disableDragging();
+      editingLocale = editTargetLocale.value;
       editingComponent.value = component;
     }
   } catch {
@@ -114,11 +151,24 @@ function finishEditing() {
   draft = undefined;
   const uuid = craftNode?.value.uuid;
   const node = uuid ? editor?.nodeMap.get(uuid) ?? craftNode?.value : undefined;
+  if (editingLocale) {
+    const nodeTranslations: RichTextTranslations = {
+      ...(node?.props?.translations as RichTextTranslations | undefined),
+      [editingLocale]: content,
+    };
+    if (node) {
+      editor?.replaceNode(node.uuid, { ...node, props: { ...node.props, translations: nodeTranslations } });
+    }
+    emit("update:translations", { ...props.translations, ...nodeTranslations });
+    return;
+  }
   if (node) {
-    editor?.nodeMap.set(node.uuid, { ...node, props: { ...node.props, content } });
+    editor?.replaceNode(node.uuid, { ...node, props: { ...node.props, content } });
   }
   emit("update:content", content);
 }
+
+watch([() => props.locale, editTargetLocale], finishEditing);
 
 watch(() => editor?.enabled, (enabled) => {
   if (!enabled) finishEditing();

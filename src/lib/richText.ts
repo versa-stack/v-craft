@@ -1,4 +1,5 @@
 import { h, type VNode } from "vue";
+import type { CraftNode } from "./craftNode";
 
 export type RichTextTextAlign = "left" | "center" | "right" | "justify";
 
@@ -36,6 +37,51 @@ type RichTextBlockNode =
   | { type: "orderedList"; attrs?: { start?: number }; content?: RichTextListItem[] };
 
 export type RichTextDocument = { type: "doc"; content?: RichTextBlockNode[] };
+export type RichTextTranslations = Record<string, RichTextDocument>;
+export const defaultRichTextMessages = {
+  edit: "Edit rich text",
+  loadError: "The rich text editor could not load. Double-click to retry, or press Enter or Space.",
+  openError: "This rich text could not be opened for editing. The stored content has not changed.",
+  textbox: "Rich text",
+  toolbar: "Rich text formatting",
+  bold: "Bold",
+  boldText: "B",
+  italic: "Italic",
+  italicText: "I",
+  underline: "Underline",
+  underlineText: "U",
+  bulletList: "Bullet list",
+  bulletListText: "• List",
+  orderedList: "Numbered list",
+  orderedListText: "1. List",
+  blockFormat: "Block format",
+  block: "Block",
+  paragraph: "Paragraph",
+  heading: "Heading {level}",
+  textAlignment: "Text alignment",
+  align: "Align",
+  left: "left",
+  center: "center",
+  right: "right",
+  justify: "justify",
+  color: "Theme color",
+  fontFamily: "Font family",
+  fontSize: "Font size",
+  defaultStyle: "Default",
+  customColor: "Custom hex color",
+  customColorPlaceholder: "#aabbcc",
+  applyColor: "Apply color",
+  linkUrl: "Link URL",
+  newTab: "New tab",
+  applyLink: "Apply link",
+  removeLink: "Remove link",
+  invalidColor: "Enter a valid hex color.",
+  invalidLink: "Enter an HTTP, HTTPS, mailto, tel, or relative URL.",
+  nestingError: "This content exceeds the supported rich text nesting.",
+  done: "Done",
+};
+
+export type RichTextEditorMessages = typeof defaultRichTextMessages;
 export type RichTextNode = RichTextDocument | RichTextBlockNode | RichTextListItem | RichTextInlineNode;
 export type RichTextTokenKind = "color" | "fontFamily" | "fontSize";
 export type RichTextTokenResolver = (kind: RichTextTokenKind, token: string) => string | undefined;
@@ -154,8 +200,70 @@ export function isRichTextDocument(value: unknown): value is RichTextDocument {
   return doc?.type === "doc" && areNodes(doc.content, blockTypes, 1);
 }
 
+export function resolveRichTextContent(
+  content: RichTextDocument | null | undefined,
+  translations?: RichTextTranslations | null,
+  locale?: string | null,
+  fallbackLocale?: string | null,
+): RichTextDocument | null {
+  for (const key of [locale, fallbackLocale]) {
+    if (!key || !translations || !Object.hasOwn(translations, key)) continue;
+    const translation = translations[key];
+    if (isRichTextDocument(translation)) return translation;
+  }
+  return content ?? null;
+}
+
 export function createEmptyRichTextDocument(): RichTextDocument {
   return { type: "doc", content: [{ type: "paragraph" }] };
+}
+
+export function plainTextToRichText(text: string, tag?: string): RichTextDocument {
+  const normalized = text.replace(/\r\n?/g, "\n");
+  if (!normalized.trim()) return createEmptyRichTextDocument();
+
+  const level = Number(tag?.match(/^h([1-6])$/i)?.[1]);
+  const blocks = normalized.split(/\n(?:[ \t]*\n)+/).filter((block) => block.trim());
+  const content = blocks.map((block, index): RichTextBlockNode => {
+    const inline: RichTextInlineNode[] = [];
+    block.split("\n").forEach((line, lineIndex) => {
+      if (lineIndex > 0) inline.push({ type: "hardBreak" });
+      if (line) inline.push({ type: "text", text: line });
+    });
+    if (index === 0 && isHeadingLevel(level)) return { type: "heading", attrs: { level }, content: inline };
+    return { type: "paragraph", content: inline };
+  });
+  return { type: "doc", content };
+}
+
+export function convertSimpleTextNodeToRichText(node: CraftNode): CraftNode {
+  if (node.link || node.componentName !== "CraftComponentSimpleText") return node;
+
+  const { slotsPropsPropsMap, ...metadata } = node;
+  const { componentName, content, translations, ...props } = node.props ?? {};
+  const tag = typeof componentName === "string" ? componentName : undefined;
+  const variants = asRecord(translations);
+  const localizedContent: [string, RichTextDocument][] = [];
+  if (variants && (Object.getPrototypeOf(variants) === Object.prototype || Object.getPrototypeOf(variants) === null)) {
+    for (const [locale, value] of Object.entries(variants)) {
+      if (typeof value === "string") localizedContent.push([locale, plainTextToRichText(value, tag)]);
+      else if (isRichTextDocument(value)) localizedContent.push([locale, value]);
+    }
+    props.translations = Object.fromEntries(localizedContent);
+  }
+  const slotBindings = Object.fromEntries(Object.entries(slotsPropsPropsMap ?? {}).flatMap(([slot, fieldMap]) => {
+    const fields = Object.entries(fieldMap).filter(([path]) => {
+      const target = path.replace(/^\$\.?/, "").split(/\.|\[|\]/).find(Boolean);
+      return target !== "content" && target !== "componentName";
+    });
+    return fields.length ? [[slot, Object.fromEntries(fields)] as const] : [];
+  }));
+  return {
+    ...metadata,
+    ...(Object.keys(slotBindings).length ? { slotsPropsPropsMap: slotBindings } : {}),
+    componentName: "CraftComponentRichText",
+    props: { ...props, content: plainTextToRichText(typeof content === "string" ? content : "", tag) },
+  };
 }
 
 type RichTextChild = VNode | string;

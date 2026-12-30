@@ -8,12 +8,19 @@ import {
   reactive,
   type InjectionKey,
 } from "vue";
-import { createEditorStore, type EditorStore } from "@versa-stack/craft-core";
+import {
+  createEditorStore,
+  type CraftNode,
+  type EditorStore,
+} from "@versa-stack/craft-core";
+import { convertSimpleTextNodeToRichText } from "../lib/richText";
 import { injectedApp, registerApp } from "./app";
 
 export type { EditorState } from "@versa-stack/craft-core";
 
-type VCraftEditorStore = EditorStore<FormKitSchemaDefinition, Component>;
+type VCraftEditorStore = EditorStore<FormKitSchemaDefinition, Component> & {
+  convertSimpleTextToRichText(nodeUuid: string): CraftNode | null;
+};
 
 export type EditorStoreInstanceType = ReturnType<typeof useEditor>;
 
@@ -30,7 +37,21 @@ let defaultStore: VCraftEditorStore | null = null;
  */
 export const createVCraftEditorStore = (): VCraftEditorStore => {
   const store = reactive(
-    createEditorStore<FormKitSchemaDefinition, Component>(),
+    Object.assign(createEditorStore<FormKitSchemaDefinition, Component>(), {
+      convertSimpleTextToRichText(
+        this: VCraftEditorStore,
+        nodeUuid: string,
+      ): CraftNode | null {
+        const node = this.nodeMap.get(nodeUuid);
+        if (!node || node.link || node.componentName !== "CraftComponentSimpleText") {
+          return null;
+        }
+
+        const converted = convertSimpleTextNodeToRichText(node);
+        this.replaceNode(nodeUuid, converted);
+        return converted;
+      },
+    }),
   ) as VCraftEditorStore;
   // A destructured action would write the raw store, invisible to Vue; bound
   // to the proxy its writes stay reactive and reach replaced actions.

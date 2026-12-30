@@ -202,7 +202,11 @@ const syncFromNode = () => {
   );
 };
 
-watch(() => craftNode.value?.uuid, syncFromNode, { immediate: true });
+watch(
+  [() => craftNode.value?.uuid, () => craftNode.value?.componentName],
+  syncFromNode,
+  { immediate: true },
+);
 
 const emitMappingGroups = () => {
   const result: Record<string, Record<string, unknown>> = {};

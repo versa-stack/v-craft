@@ -156,6 +156,21 @@ export function createEditorStore<T = unknown, C = unknown>() {
       notify();
     },
 
+    replaceNode(nodeUuid: string, node: CraftNode) {
+      const existing = this.nodeMap.get(nodeUuid);
+      if (!existing) return;
+
+      const parent = existing.parentUuid
+        ? this.nodeMap.get(existing.parentUuid)
+        : undefined;
+      this.nodeMap.set(nodeUuid, node);
+      for (const children of Object.values(parent?.slots ?? {})) {
+        const index = children.findIndex((child) => child.uuid === nodeUuid);
+        if (index !== -1) children[index] = node;
+      }
+      notify();
+    },
+
     updateNodeSlotsPropsPropsMap(
       nodeUuid: string,
       slotsPropsPropsMap: Record<string, Record<string, unknown>>,

@@ -19,14 +19,14 @@
         :interactive-links="false"
       />
       <p role="alert">
-        This rich text could not be opened for editing. The stored content has not changed.
+        {{ labels.openError }}
       </p>
       <button
         ref="closeButton"
         type="button"
         @click="finish"
       >
-        Done
+        {{ labels.done }}
       </button>
     </template>
     <div
@@ -35,21 +35,21 @@
       class="v-craft-rich-text-toolbar"
       :style="anchor"
       role="group"
-      aria-label="Rich text formatting"
+      :aria-label="labels.toolbar"
     >
       <button
         v-for="button in markButtons"
-        :key="button.mark"
+        :key="button"
         type="button"
-        :aria-label="button.label"
-        :aria-pressed="isActive(button.mark)"
+        :aria-label="labels[button]"
+        :aria-pressed="isActive(button)"
         @mousedown.prevent
-        @click="toggleMark(button.mark)"
+        @click="toggleMark(button)"
       >
-        {{ button.text }}
+        {{ labels[`${button}Text`] }}
       </button>
       <select
-        aria-label="Block format"
+        :aria-label="labels.blockFormat"
         :value="toolbarValues.block"
         @pointerdown="selectInteractionModality = 'pointer'"
         @keydown="selectInteractionModality = 'keyboard'"
@@ -60,21 +60,21 @@
           disabled
           selected
         >
-          Block
+          {{ labels.block }}
         </option>
         <option value="0">
-          Paragraph
+          {{ labels.paragraph }}
         </option>
         <option
           v-for="level in headingLevels"
           :key="level"
           :value="level"
         >
-          Heading {{ level }}
+          {{ labels.heading.replace("{level}", String(level)) }}
         </option>
       </select>
       <select
-        aria-label="Text alignment"
+        :aria-label="labels.textAlignment"
         :value="toolbarValues.alignment"
         @pointerdown="selectInteractionModality = 'pointer'"
         @keydown="selectInteractionModality = 'keyboard'"
@@ -85,14 +85,14 @@
           disabled
           selected
         >
-          Align
+          {{ labels.align }}
         </option>
         <option
           v-for="alignment in alignments"
           :key="alignment"
           :value="alignment"
         >
-          {{ alignment }}
+          {{ labels[alignment] }}
         </option>
       </select>
       <select
@@ -112,7 +112,7 @@
           {{ control.label }}
         </option>
         <option value=" ">
-          Default
+          {{ labels.defaultStyle }}
         </option>
         <option
           v-for="token in control.tokens"
@@ -128,11 +128,11 @@
       >
         <input
           v-model="customColor"
-          aria-label="Custom hex color"
-          placeholder="#aabbcc"
+          :aria-label="labels.customColor"
+          :placeholder="labels.customColorPlaceholder"
         >
         <button type="submit">
-          Apply color
+          {{ labels.applyColor }}
         </button>
       </form>
       <form
@@ -141,34 +141,34 @@
       >
         <input
           v-model="href"
-          aria-label="Link URL"
-          placeholder="Link URL"
+          :aria-label="labels.linkUrl"
+          :placeholder="labels.linkUrl"
         >
         <label><input
           v-model="openInNewTab"
           type="checkbox"
-        > New tab</label>
+        > {{ labels.newTab }}</label>
         <button type="submit">
-          Apply link
+          {{ labels.applyLink }}
         </button>
         <button
           type="button"
           @mousedown.prevent
           @click="unsetLink"
         >
-          Remove link
+          {{ labels.removeLink }}
         </button>
       </form>
       <span
         v-if="error"
         role="alert"
-      >{{ error }}</span>
+      >{{ labels[error] }}</span>
       <button
         type="button"
         @mousedown.prevent
         @click="finish"
       >
-        Done
+        {{ labels.done }}
       </button>
     </div>
   </div>
@@ -180,14 +180,16 @@ import { TextAlign } from "@tiptap/extension-text-align";
 import { TextStyle } from "@tiptap/extension-text-style";
 import { StarterKit } from "@tiptap/starter-kit";
 import { EditorContent, useEditor } from "@tiptap/vue-3";
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import {
   createEmptyRichTextDocument,
+  defaultRichTextMessages,
   isRichTextDocument,
   isSafeRichTextHref,
   isValidHexColor,
   isValidThemeToken,
   type RichTextDocument,
+  type RichTextEditorMessages,
   type RichTextTextAlign,
   type RichTextTokenKind,
   type RichTextTokenResolver,
@@ -196,12 +198,14 @@ import CraftRichTextViewer from "./CraftRichTextViewer.vue";
 
 const props = withDefaults(defineProps<{
   content?: RichTextDocument | null;
+  messages?: Partial<RichTextEditorMessages>;
   colorTokens?: readonly string[];
   fontFamilyTokens?: readonly string[];
   fontSizeTokens?: readonly string[];
   resolveToken?: RichTextTokenResolver;
 }>(), {
   content: null,
+  messages: undefined,
   colorTokens: () => ["black", "red-600", "blue-600"],
   fontFamilyTokens: () => ["sans", "serif", "mono"],
   fontSizeTokens: () => ["sm", "base", "lg", "xl", "2xl"],
@@ -221,21 +225,23 @@ const revision = ref(0);
 const href = ref("");
 const openInNewTab = ref(false);
 const customColor = ref("");
-const error = ref("");
+const error = ref<"" | "nestingError" | "invalidColor" | "invalidLink">("");
 let finished = false;
 let toolbarRequested = false;
 let selectInteractionModality: "pointer" | "keyboard" | null = null;
 
 const headingLevels = [1, 2, 3, 4, 5, 6] as const;
 const alignments: RichTextTextAlign[] = ["left", "center", "right", "justify"];
-const markButtons = [
-  { mark: "bold", label: "Bold", text: "B" },
-  { mark: "italic", label: "Italic", text: "I" },
-  { mark: "underline", label: "Underline", text: "U" },
-  { mark: "bulletList", label: "Bullet list", text: "• List" },
-  { mark: "orderedList", label: "Numbered list", text: "1. List" },
-] as const;
-type Format = (typeof markButtons)[number]["mark"];
+const markButtons = ["bold", "italic", "underline", "bulletList", "orderedList"] as const;
+type Format = (typeof markButtons)[number];
+
+const labels = computed(() => ({ ...defaultRichTextMessages, ...props.messages }));
+const inputAttributes = computed(() => ({
+  class: "v-craft-rich-text",
+  "aria-label": labels.value.textbox,
+  role: "textbox",
+  "aria-multiline": "true",
+}));
 
 const styles = {
   color: { property: "color", prefix: "color", attribute: "data-craft-color" },
@@ -243,9 +249,9 @@ const styles = {
   fontSize: { property: "font-size", prefix: "text", attribute: "data-craft-size" },
 };
 const styleControls = computed(() => ([
-  { kind: "color", label: "Theme color", tokens: props.colorTokens.filter(isValidThemeToken) },
-  { kind: "fontFamily", label: "Font family", tokens: props.fontFamilyTokens.filter(isValidThemeToken) },
-  { kind: "fontSize", label: "Font size", tokens: props.fontSizeTokens.filter(isValidThemeToken) },
+  { kind: "color", label: labels.value.color, tokens: props.colorTokens.filter(isValidThemeToken) },
+  { kind: "fontFamily", label: labels.value.fontFamily, tokens: props.fontFamilyTokens.filter(isValidThemeToken) },
+  { kind: "fontSize", label: labels.value.fontSize, tokens: props.fontSizeTokens.filter(isValidThemeToken) },
 ] as const));
 
 function isStyleValue(kind: RichTextTokenKind, value: unknown): value is string {
@@ -354,7 +360,7 @@ const editor = useEditor({
   editable: editableContent !== null,
   autofocus: editableContent ? "end" : false,
   content: editableContent ?? createEmptyRichTextDocument(),
-  editorProps: { attributes: { class: "v-craft-rich-text", "aria-label": "Rich text", role: "textbox", "aria-multiline": "true" } },
+  editorProps: { attributes: inputAttributes.value },
   onTransaction: () => { revision.value++; },
   onSelectionUpdate: ({ editor }) => {
     const link = editor.getAttributes("link");
@@ -367,10 +373,11 @@ const editor = useEditor({
     if (!editableContent) return;
     const content = storageJSON(editor.getJSON());
     if (isRichTextDocument(content)) emit("update:content", content);
-    else error.value = "This content exceeds the supported rich text nesting.";
+    else error.value = "nestingError";
     positionToolbar();
   },
 });
+watch(inputAttributes, (attributes) => editor.value?.setOptions({ editorProps: { attributes } }));
 
 function singleValue<T>(values: Set<T>): T | undefined {
   return values.size === 1 ? values.values().next().value : undefined;
@@ -504,13 +511,13 @@ function setStyle(kind: RichTextTokenKind, value: string, focusEditor = false) {
 function applyColor() {
   const value = customColor.value.trim();
   if (isValidHexColor(value)) setStyle("color", value, true);
-  else error.value = "Enter a valid hex color.";
+  else error.value = "invalidColor";
 }
 
 function applyLink() {
   const url = href.value.trim();
   if (!isSafeRichTextHref(url)) {
-    error.value = "Enter an HTTP, HTTPS, mailto, tel, or relative URL.";
+    error.value = "invalidLink";
     return;
   }
   error.value = "";

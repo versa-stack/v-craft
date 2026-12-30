@@ -3,14 +3,128 @@ import { describe, expect, it } from "vitest";
 import { h } from "vue";
 import { renderToString } from "vue/server-renderer";
 import {
+  convertSimpleTextNodeToRichText,
   createEmptyRichTextDocument,
   isRichTextDocument,
   isSafeRichTextHref,
   isValidHexColor,
   isValidThemeToken,
+  plainTextToRichText,
   renderRichText,
+  resolveRichTextContent,
   type RichTextDocument,
+  type RichTextTranslations,
 } from "../../src/lib/richText";
+
+describe("plain text conversion", () => {
+  it.each(["", " \r\n\t "])("makes an empty document from %j", (text) => {
+    expect(plainTextToRichText(text, "h1")).toEqual(createEmptyRichTextDocument());
+  });
+
+  it("keeps single line breaks and splits consecutive line breaks into blocks", () => {
+    expect(plainTextToRichText("First\r\nSecond\rThird\n\n\n<Fourth>")).toEqual({
+      type: "doc",
+      content: [
+        { type: "paragraph", content: [
+          { type: "text", text: "First" }, { type: "hardBreak" },
+          { type: "text", text: "Second" }, { type: "hardBreak" }, { type: "text", text: "Third" },
+        ] },
+        { type: "paragraph", content: [{ type: "text", text: "<Fourth>" }] },
+      ],
+    });
+  });
+
+  it.each([1, 2, 3, 4, 5, 6])("uses heading level %d only for the first block", (level) => {
+    expect(plainTextToRichText("Title\n\nBody", `H${level}`).content).toMatchObject([
+      { type: "heading", attrs: { level } },
+      { type: "paragraph" },
+    ]);
+  });
+
+  it.each([undefined, "h2"])("treats whitespace-filled blank lines as block separators with tag %j", (tag) => {
+    expect(plainTextToRichText(" \t\n \nFirst\n   \nSecond\n\t\nThird\n \n\t ", tag)).toEqual({
+      type: "doc",
+      content: [
+        {
+          ...(tag ? { type: "heading", attrs: { level: 2 } } : { type: "paragraph" }),
+          content: [{ type: "text", text: "First" }],
+        },
+        { type: "paragraph", content: [{ type: "text", text: "Second" }] },
+        { type: "paragraph", content: [{ type: "text", text: "Third" }] },
+      ],
+    });
+  });
+
+  it("preserves node metadata and props, converting all supported translations", () => {
+    const italian = plainTextToRichText("Ciao");
+    const metadata = {
+      uuid: "text", parentUuid: "parent", slots: { default: [] }, visible: false,
+      rules: {}, interactions: [{ on: "dblclick" }], slotsPropsPropsMap: { default: { class: "className" } },
+    };
+    const node = {
+      ...metadata,
+      componentName: "CraftComponentSimpleText",
+      props: { class: "lead", content: "Hello", componentName: "h2", translations: { fr: "Salut", it: italian, es: 7 } },
+    };
+    expect(convertSimpleTextNodeToRichText(node)).toEqual({
+      ...metadata,
+      componentName: "CraftComponentRichText",
+      props: {
+        class: "lead",
+        content: plainTextToRichText("Hello", "h2"),
+        translations: { fr: plainTextToRichText("Salut", "h2"), it: italian },
+      },
+    });
+    expect(node.props.content).toBe("Hello");
+    expect(node.props.componentName).toBe("h2");
+  });
+
+  it("handles non-string content and non-map translations", () => {
+    const node = {
+      uuid: "text", slots: {}, componentName: "CraftComponentSimpleText",
+      props: { content: 12, translations: ["No"] },
+    };
+    expect(convertSimpleTextNodeToRichText(node).props).toEqual({ content: createEmptyRichTextDocument() });
+  });
+
+  it("drops bindings that target plain text props but preserves unrelated bindings", () => {
+    const node = {
+      uuid: "text", slots: {}, componentName: "CraftComponentSimpleText", props: { content: "Hello" },
+      slotsPropsPropsMap: {
+        data: { content: "$.title", "$.componentName": "$.tag", class: "$.content" },
+        default: { "content.content[0]": "$.paragraph" },
+      },
+    };
+    expect(convertSimpleTextNodeToRichText(node).slotsPropsPropsMap).toEqual({ data: { class: "$.content" } });
+    expect(node.slotsPropsPropsMap.data.content).toBe("$.title");
+    expect(convertSimpleTextNodeToRichText({
+      ...node,
+      slotsPropsPropsMap: { data: { "$.content": "$.title", componentName: "$.tag" } },
+    })).not.toHaveProperty("slotsPropsPropsMap");
+  });
+
+  it.each([
+    { componentName: "CraftCanvas" },
+    { componentName: "CraftComponentSimpleText", link: { page: "page", node: "source" } },
+  ])("leaves unsupported nodes unchanged: %j", (fields) => {
+    const node = { uuid: "node", slots: {}, props: { content: "Hello" }, ...fields };
+    expect(convertSimpleTextNodeToRichText(node)).toBe(node);
+    expect(node.componentName).toBe(fields.componentName);
+    expect(node.props.content).toBe("Hello");
+  });
+});
+
+it("resolves a valid locale, fallback locale, then base content", () => {
+  const content = plainTextToRichText("Hello");
+  const fr = createEmptyRichTextDocument();
+  const it = plainTextToRichText("Ciao");
+  const translations = { fr, it, es: { type: "script" } } as unknown as RichTextTranslations;
+  expect(resolveRichTextContent(content, translations, "fr", "it")).toBe(fr);
+  expect(resolveRichTextContent(content, translations, "es", "it")).toBe(it);
+  expect(resolveRichTextContent(content, translations, "es", "de")).toBe(content);
+  expect(resolveRichTextContent(content, translations, "", "it")).toBe(it);
+  expect(resolveRichTextContent(undefined, translations, "de")).toBeNull();
+});
 
 describe("rich text validation", () => {
   it.each([
