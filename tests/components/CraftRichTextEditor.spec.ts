@@ -249,6 +249,26 @@ describe("CraftRichTextEditor", () => {
     expect(wrapper.emitted("update:content")).toBeUndefined();
   });
 
+  it("prevents link navigation in the read-only fallback", async () => {
+    const { wrapper } = await mountEditor({
+      type: "doc",
+      content: [{
+        type: "paragraph",
+        content: [{
+          type: "text",
+          text: "Read more",
+          marks: [{ type: "bold" }, { type: "bold" }, { type: "link", attrs: { href: "/about" } }],
+        }],
+      }],
+    });
+    const link = wrapper.get(".v-craft-rich-text a");
+    const click = new MouseEvent("click", { bubbles: true, cancelable: true });
+    const preventDefault = vi.spyOn(click, "preventDefault");
+    link.element.dispatchEvent(click);
+    expect(preventDefault).toHaveBeenCalledOnce();
+    expect(click.defaultPrevented).toBe(true);
+  });
+
   it("applies supported links, rejects other URLs, and removes links", async () => {
     const { editor, wrapper, toolbar, selectText, emitted } = await mountEditor();
     await selectText();

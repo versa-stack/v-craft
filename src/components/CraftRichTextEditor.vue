@@ -14,6 +14,7 @@
       <CraftRichTextViewer
         :content="content"
         :resolve-token="resolveToken"
+        @click.prevent
       />
       <p role="alert">
         This rich text could not be opened for editing. The stored content has not changed.
