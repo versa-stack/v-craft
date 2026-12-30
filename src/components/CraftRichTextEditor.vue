@@ -5,9 +5,11 @@
     @click.stop
     @focusout="handleFocusOut"
     @keydown.esc.stop.prevent="finish"
+    @keydown.alt.f10="focusToolbar"
   >
     <EditorContent
       v-if="editableContent"
+      class="v-craft-rich-text-editor__content"
       :editor="editor"
     />
     <template v-else>
@@ -94,7 +96,7 @@
         :key="control.kind"
         :aria-label="control.label"
         value=""
-        @change="setStyle(control.kind, takeOption($event) || null)"
+        @change="setStyle(control.kind, selectedOption($event))"
       >
         <option
           value=""
@@ -215,6 +217,7 @@ const openInNewTab = ref(false);
 const customColor = ref("");
 const error = ref("");
 let finished = false;
+let toolbarRequested = false;
 
 const headingLevels = [1, 2, 3, 4, 5, 6] as const;
 const alignments: RichTextTextAlign[] = ["left", "center", "right", "justify"];
@@ -363,7 +366,7 @@ const editor = useEditor({
 });
 
 function positionToolbar() {
-  if (!editor.value || !root.value || editor.value.state.selection.empty) {
+  if (!editor.value || !root.value || (editor.value.state.selection.empty && !toolbarRequested)) {
     anchor.value = undefined;
     return;
   }
@@ -389,6 +392,16 @@ function positionToolbar() {
   }
 }
 
+async function focusToolbar(event: KeyboardEvent) {
+  if (!editableContent || !editor.value || finished) return;
+  event.preventDefault();
+  event.stopPropagation();
+  toolbarRequested = true;
+  positionToolbar();
+  await nextTick();
+  toolbar.value?.querySelector<HTMLElement>("button:not(:disabled), select:not(:disabled), input:not(:disabled)")?.focus();
+}
+
 function isActive(format: Format) {
   return revision.value > 0 && !!editor.value?.isActive(format);
 }
@@ -400,40 +413,36 @@ function toggleMark(format: Format) {
   else chain?.toggleMark(format).run();
 }
 
-function takeOption(event: Event) {
-  const select = event.target as HTMLSelectElement;
-  const value = select.value;
-  select.selectedIndex = 0;
-  return value;
+function selectedOption(event: Event) {
+  return (event.target as HTMLSelectElement).value;
 }
 
 function setBlock(event: Event) {
-  const value = takeOption(event);
+  const value = selectedOption(event);
   const level = headingLevels.find((level) => String(level) === value);
-  const chain = editor.value?.chain().focus(undefined, { scrollIntoView: false });
-  if (level) chain?.setHeading({ level }).run();
-  else chain?.setParagraph().run();
+  if (level) editor.value?.commands.setHeading({ level });
+  else if (value === "0") editor.value?.commands.setParagraph();
 }
 
 function setAlignment(event: Event) {
-  const value = takeOption(event);
+  const value = selectedOption(event);
   if (alignments.some((alignment) => alignment === value)) {
-    editor.value?.chain().focus(undefined, { scrollIntoView: false }).setTextAlign(value).run();
+    editor.value?.commands.setTextAlign(value);
   }
 }
 
-function setStyle(kind: RichTextTokenKind, value: string | null) {
-  if (value === " ") value = null;
-  if (value === null || isStyleValue(kind, value)) {
-    error.value = "";
-    editor.value?.chain().focus(undefined, { scrollIntoView: false })
-      .setMark("textStyle", { [kind]: value }).removeEmptyTextStyle().run();
-  }
+function setStyle(kind: RichTextTokenKind, value: string, focusEditor = false) {
+  const token = value === " " ? null : value;
+  if (token !== null && !isStyleValue(kind, token)) return;
+  error.value = "";
+  const chain = editor.value?.chain();
+  if (focusEditor) chain?.focus(undefined, { scrollIntoView: false });
+  chain?.setMark("textStyle", { [kind]: token }).removeEmptyTextStyle().run();
 }
 
 function applyColor() {
   const value = customColor.value.trim();
-  if (isValidHexColor(value)) setStyle("color", value);
+  if (isValidHexColor(value)) setStyle("color", value, true);
   else error.value = "Enter a valid hex color.";
 }
 
@@ -463,6 +472,10 @@ function finish() {
 
 function handleFocusOut(event: FocusEvent) {
   if (event.relatedTarget && !root.value?.contains(event.relatedTarget as Node)) finish();
+  else if (toolbarRequested && event.relatedTarget === editor.value?.view.dom) {
+    toolbarRequested = false;
+    positionToolbar();
+  }
 }
 
 function handlePointerDown(event: PointerEvent) {
@@ -485,6 +498,16 @@ onBeforeUnmount(() => {
 <style scoped>
 .v-craft-rich-text-edit {
   position: relative;
+}
+
+.v-craft-rich-text-editor__content :deep(.ProseMirror) {
+  position: relative;
+  word-wrap: break-word;
+  white-space: pre-wrap;
+  white-space: break-spaces;
+  -webkit-font-variant-ligatures: none;
+  font-variant-ligatures: none;
+  font-feature-settings: "liga" 0;
 }
 
 .v-craft-rich-text-toolbar {

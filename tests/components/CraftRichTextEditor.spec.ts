@@ -13,8 +13,9 @@ const content: RichTextDocument = {
   content: [{ type: "paragraph", content: [{ type: "text", text: "Select me" }] }],
 };
 
-async function mountEditor(document: RichTextDocument | null = content) {
+async function mountEditor(document: RichTextDocument | null = content, attachTo?: HTMLElement) {
   const wrapper = mount(CraftRichTextEditor, {
+    attachTo,
     props: {
       content: document,
       colorTokens: ["brand", "not a token"],
@@ -53,6 +54,12 @@ function contrast(colorA: string, colorB: string) {
 }
 
 describe("CraftRichTextEditor", () => {
+  it("bundles ProseMirror whitespace rules for the canvas iframe", () => {
+    expect(editorSource.split("<style scoped>")[1]).toMatch(
+      /\.v-craft-rich-text-editor__content\s+:deep\(\.ProseMirror\)\s*\{[^}]*white-space:\s*pre-wrap;[^}]*white-space:\s*break-spaces;/,
+    );
+  });
+
   it("keeps toolbar control borders and pressed states distinguishable", () => {
     const stylesheet = new CSSStyleSheet();
     stylesheet.replaceSync(editorSource.split("<style scoped>")[1].split("</style>")[0]);
@@ -107,6 +114,35 @@ describe("CraftRichTextEditor", () => {
     expect(viewer.get("ol strong em u").text()).toBe("Select me");
   });
 
+  it("opens and focuses the toolbar with Alt+F10 from a collapsed list selection", async () => {
+    const { wrapper, editor, toolbar, button } = await mountEditor({
+      type: "doc",
+      content: [{
+        type: "bulletList",
+        content: [{
+          type: "listItem",
+          content: [{ type: "paragraph", content: [{ type: "text", text: "List item" }] }],
+        }],
+      }],
+    }, window.document.body);
+    const text = wrapper.get<HTMLElement>(".tiptap");
+    await vi.waitFor(() => expect(window.document.activeElement).toBe(text.element));
+    const before = editor().state;
+    expect(before.selection.empty).toBe(true);
+    expect(wrapper.find('[role="group"]').exists()).toBe(false);
+
+    await text.trigger("keydown", { key: "F10", altKey: true });
+    expect(toolbar().element.contains(window.document.activeElement)).toBe(true);
+    expect(window.document.activeElement).toBe(button("Bold").element);
+    expect(editor().state.doc.eq(before.doc)).toBe(true);
+    expect(editor().state.selection.eq(before.selection)).toBe(true);
+    expect(wrapper.emitted("update:content")).toBeUndefined();
+
+    text.element.focus();
+    await nextTick();
+    expect(wrapper.find('[role="group"]').exists()).toBe(false);
+  });
+
   it("stores theme token names and validated hex colors", async () => {
     const { wrapper, select, toolbar, selectText, emitted } = await mountEditor();
     await selectText();
@@ -128,6 +164,25 @@ describe("CraftRichTextEditor", () => {
     expect(emitted()).toMatchObject({ content: [{ content: [{ marks: [
       { type: "textStyle", attrs: { color: "#123456", fontFamily: "body", fontSize: "big" } },
     ] }] }] });
+  });
+
+  it.each([
+    ["Block format", "1"],
+    ["Text alignment", "left"],
+    ["Theme color", "brand"],
+    ["Font family", "body"],
+    ["Font size", "big"],
+  ])("keeps %s focused with its selected option after change", async (label, value) => {
+    const { wrapper, toolbar, selectText } = await mountEditor(content, window.document.body);
+    await vi.waitFor(() => expect(window.document.activeElement).toBe(wrapper.get(".tiptap").element));
+    await selectText();
+    const select = toolbar().get<HTMLSelectElement>(`select[aria-label="${label}"]`);
+    select.element.focus();
+    expect(window.document.activeElement).toBe(select.element);
+    await select.setValue(value);
+    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    expect(window.document.activeElement).toBe(select.element);
+    expect(select.element.value).toBe(value);
   });
 
   it("does not nest a bulleted list when toggling a mixed selection to a numbered list", async () => {
@@ -247,6 +302,8 @@ describe("CraftRichTextEditor", () => {
     expect(wrapper.get(".v-craft-rich-text").text()).toBe("Keep this text");
     expect(wrapper.find(".tiptap").exists()).toBe(false);
     expect(wrapper.emitted("update:content")).toBeUndefined();
+    await wrapper.get("button").trigger("keydown", { key: "F10", altKey: true });
+    expect(wrapper.find('[role="group"]').exists()).toBe(false);
   });
 
   it("preserves renderable content read-only when a stored document fails validation", async () => {
