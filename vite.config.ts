@@ -24,9 +24,6 @@ export default defineConfig({
       aliasesExclude: [/^@versa-stack\/craft-core/],
       include: ["src/**/*.ts", "src/**/*.vue"],
       outDir: "dist/types",
-      // Consumers resolve @versa-stack/craft-core through its published
-      // manifest; rewriting it to the aliased source path ships broken types.
-      aliasesExclude: ["@versa-stack/craft-core"],
     }),
     tailwindcss(),
   ],
