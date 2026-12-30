@@ -1,16 +1,21 @@
 export {
   createEmptyRichTextDocument,
+  convertRichTextNodeToSimpleText,
+  convertSimpleTextNodeToRichText,
   defaultRichTextMessages,
   isRichTextDocument,
   isSafeRichTextHref,
   isValidHexColor,
   isValidThemeToken,
+  mergeRichTextContext,
   plainTextToRichText,
-  convertSimpleTextNodeToRichText,
   renderRichTextChildren,
   resolveRichTextContent,
+  richTextDocumentToPlainText,
+  shownTextLocale,
 } from "@versa-stack/craft-core";
 export type {
+  RichTextContext,
   RichTextDocument,
   RichTextEditorMessages,
   RichTextMark,

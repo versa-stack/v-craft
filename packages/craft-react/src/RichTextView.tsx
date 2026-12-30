@@ -1,4 +1,5 @@
 import { createElement, type ComponentType, type ReactNode } from "react";
+import { useRichTextContext } from "./richTextContext";
 import {
   renderRichTextChildren,
   resolveRichTextContent,
@@ -34,21 +35,24 @@ const reactElement = (
 };
 
 /** Renders a stored rich text document — the React counterpart of `CraftRichTextViewer`. */
-export const RichTextView: ComponentType<RichTextViewProps> = (props) =>
-  createElement(
+export const RichTextView: ComponentType<RichTextViewProps> = (props) => {
+  // A prop set on the node wins over the site context a CraftNodeTree provides.
+  const site = useRichTextContext();
+  return createElement(
     props.tag || "div",
     { className: "v-craft-rich-text" },
     ...renderRichTextChildren<ReactNode>(
       resolveRichTextContent(
         props.content,
         props.translations,
-        props.locale,
-        props.fallbackLocale,
+        props.locale ?? site.locale,
+        props.fallbackLocale ?? site.fallbackLocale,
       ),
       {
-        resolveToken: props.resolveToken,
+        resolveToken: props.resolveToken ?? site.resolveToken,
         interactiveLinks: props.interactiveLinks,
       },
       reactElement,
     ),
   );
+};

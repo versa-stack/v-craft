@@ -1,6 +1,6 @@
 import {
   createElement,
-  Fragment,
+  useContext,
   useMemo,
   useRef,
   useState,
@@ -22,7 +22,10 @@ import {
   CraftNodePropsContext,
   CraftNodeResolver,
   CraftNodeResolverMap,
+  mergeRichTextContext,
+  type RichTextContext,
 } from "@versa-stack/craft-core";
+import { CraftRichTextContext } from "./richTextContext";
 
 /** A React component, or the name of an intrinsic element such as `"section"`. */
 export type CraftReactComponent =
@@ -46,6 +49,9 @@ export type CraftNodeTreeProps = {
   eventsContext?: Record<string, unknown>;
   /** Top-level context buckets for `slotsPropsPropsMap` bindings. */
   context?: CraftNodePropsContext;
+  /** Site-wide rich text settings — language, colours, fonts — merged over an
+   * outer `CraftRichTextContext` and read by `RichTextView` inside the tree. */
+  richText?: RichTextContext;
 };
 
 type TreeRuntime = {
@@ -460,9 +466,17 @@ export function CraftNodeTree(props: CraftNodeTreeProps): ReactElement {
   }).current;
   runtime.nodeMap = nodeMap;
 
+  // The `richText` prop merges over an outer context, as the Vue renderers
+  // merge their prop over the injected site context.
+  const outer = useContext(CraftRichTextContext);
+  const richText = useMemo(
+    () => mergeRichTextContext(outer, props.richText),
+    [outer, props.richText],
+  );
+
   return createElement(
-    Fragment,
-    null,
+    CraftRichTextContext.Provider,
+    { value: richText },
     props.nodes.map((node) =>
       createElement(CraftReactNode, {
         key: node.uuid,

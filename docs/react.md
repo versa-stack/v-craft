@@ -65,6 +65,33 @@ A field keeps what was typed until the host changes its props — the field's va
 
 It resolves the locale against `translations`, falls back to `fallbackLocale`, then `content`. `tag` sets the wrapper element (`div` by default), `resolveToken` resolves theme tokens to CSS values, and `interactiveLinks={false}` renders links as inert underlined spans.
 
+## Site context
+
+`CraftNodeTree`'s `richText` prop carries the site-wide `RichTextContext` — language, colours, fonts — the same object the Vue renderers take:
+
+```tsx
+<CraftNodeTree
+  nodes={page.nodes}
+  resolverMap={resolverMap}
+  richText={{
+    locale: "de",
+    fallbackLocale: "en",
+    resolveToken: (kind, token) => theme[kind]?.[token],
+  }}
+/>
+```
+
+`RichTextView` reads it for `locale`, `fallbackLocale` and `resolveToken`; a prop set on the node still wins, as in Vue. The prop merges over an outer `CraftRichTextContext` provider — `useRichTextContext()` gives a React text component the same settings the Vue components get from `vCraftRichTextKey`, and craft-core's `shownTextLocale` picks the language a plain-text node shows:
+
+```tsx
+const SimpleText = (props) => {
+  const site = useRichTextContext();
+  const shown = shownTextLocale(props, site);
+  const text = (shown && props.translations?.[shown]) || props.content;
+  return createElement(props.componentName || "p", null, text);
+};
+```
+
 ## React-specific rules
 
 A few props mean something different to React than to Vue:
@@ -85,3 +112,4 @@ A few props mean something different to React than to Vue:
 | `nodeDataMap`   | `Record<string, CraftNodeDatasource \| null>` | Resolved datasources by node uuid.                                         |
 | `eventsContext` | `Record<string, unknown>`                     | `dispatch` receives every declared node event.                             |
 | `context`       | `CraftNodePropsContext`                       | Top-level context buckets for prop bindings.                               |
+| `richText`      | `RichTextContext`                             | Site-wide rich text settings: language, colours, fonts.                    |

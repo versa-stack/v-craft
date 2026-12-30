@@ -6,3 +6,4 @@ export type {
 } from "./CraftNodeTree";
 export { RichTextView } from "./RichTextView";
 export type { RichTextViewProps } from "./RichTextView";
+export { CraftRichTextContext, useRichTextContext } from "./richTextContext";

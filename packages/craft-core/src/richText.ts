@@ -86,6 +86,14 @@ export const defaultRichTextMessages = {
   invalidLink: "Enter an HTTP, HTTPS, mailto, tel, or relative URL.",
   nestingError: "This content exceeds the supported rich text nesting.",
   done: "Done",
+  language: "Language",
+  noText: "no text",
+  defaultLanguage: "Default",
+  convertToRichText: "Convert to rich text",
+  convertToPlainText: "Convert to plain text",
+  formattingLostWarning: "All formatting will be lost.",
+  confirmConversion: "Convert",
+  cancelConversion: "Cancel",
 };
 
 export type RichTextEditorMessages = typeof defaultRichTextMessages;
@@ -96,6 +104,22 @@ export type RichTextTokenResolver = (
   kind: RichTextTokenKind,
   token: string,
 ) => string | undefined;
+/**
+ * Site-wide rich text settings: language, fallback language, the languages an
+ * author may edit, theme tokens and the interface texts. Given once with
+ * `app.use(VCraft, { richText })` or as the `richText` prop of a renderer;
+ * a property set on a node still wins.
+ */
+export type RichTextContext = {
+  locale?: string | null;
+  fallbackLocale?: string | null;
+  languages?: readonly string[];
+  messages?: Partial<RichTextEditorMessages>;
+  colorTokens?: readonly string[];
+  fontFamilyTokens?: readonly string[];
+  fontSizeTokens?: readonly string[];
+  resolveToken?: RichTextTokenResolver;
+};
 export type RichTextRenderOptions = {
   /** Resolves theme tokens to CSS values. Supply only trusted host configuration. */
   resolveToken?: RichTextTokenResolver;
@@ -294,6 +318,111 @@ export function plainTextToRichText(
     return { type: "paragraph", content: inline };
   });
   return { type: "doc", content };
+}
+
+/**
+ * The language a plain text shows: the node's, else the site's, else the
+ * fallback, as far as `translations` holds a text for it. Undefined means the
+ * node's `content` is shown. Editing goes to the same place.
+ */
+export function shownTextLocale(
+  props: Record<string, unknown> | null | undefined,
+  site?: RichTextContext | null,
+): string | undefined {
+  const translations = asRecord(props?.translations);
+  return [
+    props?.locale ?? site?.locale,
+    props?.fallbackLocale ?? site?.fallbackLocale,
+  ].find(
+    (key): key is string =>
+      typeof key === "string" &&
+      !!key &&
+      typeof translations?.[key] === "string",
+  );
+}
+
+/** Merges an outer rich text context with a nearer one; every defined field of `override` wins. */
+export function mergeRichTextContext(
+  base?: RichTextContext | null,
+  override?: RichTextContext | null,
+): RichTextContext {
+  const defined = Object.fromEntries(
+    Object.entries(override ?? {}).filter(([, value]) => value !== undefined),
+  ) as RichTextContext;
+  const merged: RichTextContext = { ...base, ...defined };
+  if (base?.messages || override?.messages) {
+    merged.messages = { ...base?.messages, ...override?.messages };
+  }
+  return merged;
+}
+
+function richTextInlineToPlainText(
+  nodes: RichTextInlineNode[] | undefined,
+): string {
+  return (nodes ?? [])
+    .map((node) => (node.type === "text" ? node.text : "\n"))
+    .join("");
+}
+
+function richTextBlockToPlainText(node: RichTextBlockNode): string {
+  switch (node.type) {
+    case "paragraph":
+    case "heading":
+      return richTextInlineToPlainText(node.content);
+    case "bulletList":
+    case "orderedList":
+      return (node.content ?? [])
+        .map((item) =>
+          (item.content ?? []).map(richTextBlockToPlainText).join("\n"),
+        )
+        .join("\n");
+  }
+}
+
+/** Flattens a rich text document to plain text: paragraphs split by blank lines, breaks and list items by newlines. */
+export function richTextDocumentToPlainText(
+  doc: RichTextDocument | null | undefined,
+): string {
+  return (doc?.content ?? []).map(richTextBlockToPlainText).join("\n\n");
+}
+
+export function convertRichTextNodeToSimpleText(node: CraftNode): CraftNode {
+  if (node.link || node.componentName !== "CraftComponentRichText") return node;
+
+  const { content, translations, ...props } = node.props ?? {};
+  const opening = isRichTextDocument(content)
+    ? content.content?.[0]
+    : undefined;
+  const variants = asRecord(translations);
+  const plainTranslations: Record<string, string> = {};
+  if (
+    variants &&
+    (Object.getPrototypeOf(variants) === Object.prototype ||
+      Object.getPrototypeOf(variants) === null)
+  ) {
+    for (const [locale, value] of Object.entries(variants)) {
+      if (isRichTextDocument(value)) {
+        plainTranslations[locale] = richTextDocumentToPlainText(value);
+      } else if (typeof value === "string") {
+        plainTranslations[locale] = value;
+      }
+    }
+  }
+  return {
+    ...node,
+    componentName: "CraftComponentSimpleText",
+    props: {
+      ...props,
+      ...(Object.keys(plainTranslations).length
+        ? { translations: plainTranslations }
+        : {}),
+      content: richTextDocumentToPlainText(
+        isRichTextDocument(content) ? content : null,
+      ),
+      componentName:
+        opening?.type === "heading" ? `h${opening.attrs.level}` : "p",
+    },
+  };
 }
 
 export function convertSimpleTextNodeToRichText(node: CraftNode): CraftNode {

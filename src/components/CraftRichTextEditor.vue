@@ -7,6 +7,23 @@
     @keydown.esc.stop.prevent="finish"
     @keydown.alt.f10="focusToolbar"
   >
+    <select
+      v-if="editableContent && languageOptions.length > 1"
+      class="v-craft-rich-text-language"
+      :aria-label="labels.language"
+      :value="locale ?? ''"
+      @pointerdown="selectInteractionModality = 'pointer'"
+      @keydown="selectInteractionModality = 'keyboard'"
+      @change="onLocaleSelect"
+    >
+      <option
+        v-for="option in languageOptions"
+        :key="option.value"
+        :value="option.value"
+      >
+        {{ option.label }}
+      </option>
+    </select>
     <EditorContent
       v-if="editableContent"
       class="v-craft-rich-text-editor__content"
@@ -180,7 +197,7 @@ import { TextAlign } from "@tiptap/extension-text-align";
 import { TextStyle } from "@tiptap/extension-text-style";
 import { StarterKit } from "@tiptap/starter-kit";
 import { EditorContent, useEditor } from "@tiptap/vue-3";
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import {
   createEmptyRichTextDocument,
   defaultRichTextMessages,
@@ -195,9 +212,12 @@ import {
   type RichTextTokenResolver,
 } from "../lib/richText";
 import CraftRichTextViewer from "./CraftRichTextViewer.vue";
+import { vCraftRichTextKey } from "./richTextContext";
 
 const props = withDefaults(defineProps<{
   content?: RichTextDocument | null;
+  locale?: string | null;
+  languageOptions?: { value: string; label: string }[];
   messages?: Partial<RichTextEditorMessages>;
   colorTokens?: readonly string[];
   fontFamilyTokens?: readonly string[];
@@ -205,17 +225,35 @@ const props = withDefaults(defineProps<{
   resolveToken?: RichTextTokenResolver;
 }>(), {
   content: null,
+  locale: null,
+  languageOptions: () => [],
   messages: undefined,
-  colorTokens: () => ["black", "red-600", "blue-600"],
-  fontFamilyTokens: () => ["sans", "serif", "mono"],
-  fontSizeTokens: () => ["sm", "base", "lg", "xl", "2xl"],
+  colorTokens: undefined,
+  fontFamilyTokens: undefined,
+  fontSizeTokens: undefined,
   resolveToken: undefined,
 });
 
 const emit = defineEmits<{
   "update:content": [value: RichTextDocument];
+  "update:locale": [value: string | null];
   done: [];
+  ready: [api: { insertText: (text: string) => void }];
 }>();
+const siteContext = inject(vCraftRichTextKey, undefined);
+const site = computed(() => siteContext?.value ?? {});
+const colorTokens = computed(
+  () => props.colorTokens ?? site.value.colorTokens ?? ["black", "red-600", "blue-600"],
+);
+const fontFamilyTokens = computed(
+  () => props.fontFamilyTokens ?? site.value.fontFamilyTokens ?? ["sans", "serif", "mono"],
+);
+const fontSizeTokens = computed(
+  () => props.fontSizeTokens ?? site.value.fontSizeTokens ?? ["sm", "base", "lg", "xl", "2xl"],
+);
+const resolveToken = computed(
+  () => props.resolveToken ?? site.value.resolveToken,
+);
 
 const root = ref<HTMLElement>();
 const toolbar = ref<HTMLElement>();
@@ -235,9 +273,16 @@ const alignments: RichTextTextAlign[] = ["left", "center", "right", "justify"];
 const markButtons = ["bold", "italic", "underline", "bulletList", "orderedList"] as const;
 type Format = (typeof markButtons)[number];
 
-const labels = computed(() => ({ ...defaultRichTextMessages, ...props.messages }));
+const labels = computed(() => ({
+  ...defaultRichTextMessages,
+  ...site.value.messages,
+  ...props.messages,
+}));
 const inputAttributes = computed(() => ({
   class: "v-craft-rich-text",
+  // TipTap adds this rule to the page's own document only; inside the canvas
+  // iframe the editable would collapse the spaces the author types.
+  style: "white-space: pre-wrap",
   "aria-label": labels.value.textbox,
   role: "textbox",
   "aria-multiline": "true",
@@ -249,9 +294,9 @@ const styles = {
   fontSize: { property: "font-size", prefix: "text", attribute: "data-craft-size" },
 };
 const styleControls = computed(() => ([
-  { kind: "color", label: labels.value.color, tokens: props.colorTokens.filter(isValidThemeToken) },
-  { kind: "fontFamily", label: labels.value.fontFamily, tokens: props.fontFamilyTokens.filter(isValidThemeToken) },
-  { kind: "fontSize", label: labels.value.fontSize, tokens: props.fontSizeTokens.filter(isValidThemeToken) },
+  { kind: "color", label: labels.value.color, tokens: colorTokens.value.filter(isValidThemeToken) },
+  { kind: "fontFamily", label: labels.value.fontFamily, tokens: fontFamilyTokens.value.filter(isValidThemeToken) },
+  { kind: "fontSize", label: labels.value.fontSize, tokens: fontSizeTokens.value.filter(isValidThemeToken) },
 ] as const));
 
 function isStyleValue(kind: RichTextTokenKind, value: unknown): value is string {
@@ -272,7 +317,7 @@ const TokenTextStyle = TextStyle.extend({
           const token = attrs[kind];
           if (!isStyleValue(kind, token)) return {};
           const value = isValidHexColor(token) ? token
-            : props.resolveToken ? props.resolveToken(kind, token) : `var(--${prefix}-${token})`;
+            : resolveToken.value ? resolveToken.value(kind, token) : `var(--${prefix}-${token})`;
           return value ? { [attribute]: token, style: `${property}: ${value}` } : { [attribute]: token };
         },
       }];
@@ -340,18 +385,24 @@ function normalizeEditorNode(node: JSONContent): JSONContent[] {
   return [{ ...node, content }];
 }
 
-function initialContent(): JSONContent | null {
-  if (props.content == null) return createEmptyRichTextDocument();
-  if (!isRichTextDocument(props.content)) return null;
+function normalizeForEditor(
+  value: RichTextDocument | null | undefined,
+): JSONContent | null {
+  if (value == null) return createEmptyRichTextDocument();
+  if (!isRichTextDocument(value)) return null;
   try {
-    const content = props.content.content?.flatMap(normalizeEditorNode);
+    const content = value.content?.flatMap(normalizeEditorNode);
     if (!content?.length) return createEmptyRichTextDocument();
-    const normalized = storageJSON({ ...props.content, content });
+    const normalized = storageJSON({ ...value, content });
     getSchema(extensions).nodeFromJSON(normalized).check();
     return normalized;
   } catch {
     return null;
   }
+}
+
+function initialContent(): JSONContent | null {
+  return normalizeForEditor(props.content);
 }
 
 const editableContent = initialContent();
@@ -361,6 +412,14 @@ const editor = useEditor({
   autofocus: editableContent ? "end" : false,
   content: editableContent ?? createEmptyRichTextDocument(),
   editorProps: { attributes: inputAttributes.value },
+  onCreate: ({ editor }) => {
+    emit("ready", {
+      insertText: (text: string) => {
+        const { state, dispatch } = editor.view;
+        dispatch(state.tr.insertText(text));
+      },
+    });
+  },
   onTransaction: () => { revision.value++; },
   onSelectionUpdate: ({ editor }) => {
     const link = editor.getAttributes("link");
@@ -378,6 +437,21 @@ const editor = useEditor({
   },
 });
 watch(inputAttributes, (attributes) => editor.value?.setOptions({ editorProps: { attributes } }));
+watch(
+  [() => props.content, () => props.locale],
+  () => {
+    const normalized = normalizeForEditor(props.content);
+    if (editor.value && normalized) {
+      editor.value.commands.setContent(normalized, { emitUpdate: false });
+    }
+  },
+);
+
+function onLocaleSelect(event: Event) {
+  const value = selectedOption(event);
+  emit("update:locale", value === "" ? null : value);
+  restoreFocusAfterSelect();
+}
 
 function singleValue<T>(values: Set<T>): T | undefined {
   return values.size === 1 ? values.values().next().value : undefined;
@@ -566,6 +640,17 @@ onBeforeUnmount(() => {
 <style scoped>
 .v-craft-rich-text-edit {
   position: relative;
+}
+
+.v-craft-rich-text-language {
+  display: block;
+  margin-bottom: 0.25rem;
+  padding: 0.15rem 0.3rem;
+  border: 1px solid #767676;
+  border-radius: 0.2rem;
+  background: #f8f8f8;
+  color: #171717;
+  font: 0.8rem/1.3 system-ui, sans-serif;
 }
 
 .v-craft-rich-text-editor__content :deep(.ProseMirror) {

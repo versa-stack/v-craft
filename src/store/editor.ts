@@ -13,13 +13,17 @@ import {
   type CraftNode,
   type EditorStore,
 } from "@versa-stack/craft-core";
-import { convertSimpleTextNodeToRichText } from "../lib/richText";
+import {
+  convertRichTextNodeToSimpleText,
+  convertSimpleTextNodeToRichText,
+} from "../lib/richText";
 import { injectedApp, registerApp } from "./app";
 
 export type { EditorState } from "@versa-stack/craft-core";
 
 type VCraftEditorStore = EditorStore<FormKitSchemaDefinition, Component> & {
   convertSimpleTextToRichText(nodeUuid: string): CraftNode | null;
+  convertRichTextToSimpleText(nodeUuid: string): CraftNode | null;
 };
 
 export type EditorStoreInstanceType = ReturnType<typeof useEditor>;
@@ -48,6 +52,19 @@ export const createVCraftEditorStore = (): VCraftEditorStore => {
         }
 
         const converted = convertSimpleTextNodeToRichText(node);
+        this.replaceNode(nodeUuid, converted);
+        return converted;
+      },
+      convertRichTextToSimpleText(
+        this: VCraftEditorStore,
+        nodeUuid: string,
+      ): CraftNode | null {
+        const node = this.nodeMap.get(nodeUuid);
+        if (!node || node.link || node.componentName !== "CraftComponentRichText") {
+          return null;
+        }
+
+        const converted = convertRichTextNodeToSimpleText(node);
         this.replaceNode(nodeUuid, converted);
         return converted;
       },

@@ -1,6 +1,7 @@
 <script lang="ts">
-import { defineComponent, h, type PropType } from "vue";
+import { defineComponent, h, inject, type PropType } from "vue";
 import { renderRichText, resolveRichTextContent, type RichTextDocument, type RichTextTokenResolver, type RichTextTranslations } from "../lib/richText";
+import { vCraftRichTextKey } from "./richTextContext";
 
 /**
  * Renders stored rich text on the server and client.
@@ -18,13 +19,22 @@ export default defineComponent({
     interactiveLinks: { type: Boolean, default: true },
   },
   setup(props) {
+    const site = inject(vCraftRichTextKey, undefined);
     return () => h(
       props.tag,
       { class: "v-craft-rich-text" },
-      renderRichText(resolveRichTextContent(props.content, props.translations, props.locale, props.fallbackLocale), {
-        resolveToken: props.resolveToken,
-        interactiveLinks: props.interactiveLinks,
-      }),
+      renderRichText(
+        resolveRichTextContent(
+          props.content,
+          props.translations,
+          props.locale ?? site?.value.locale,
+          props.fallbackLocale ?? site?.value.fallbackLocale,
+        ),
+        {
+          resolveToken: props.resolveToken ?? site?.value.resolveToken,
+          interactiveLinks: props.interactiveLinks,
+        },
+      ),
     );
   },
 });
