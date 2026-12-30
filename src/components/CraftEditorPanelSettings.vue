@@ -10,6 +10,8 @@
     :handle-slots-props-props-map-update="handleSlotsPropsPropsMapUpdate"
     :node-data="nodeData"
     :handle-node-data-update="handleNodeDataUpdate"
+    :can-convert-to-rich-text="canConvertToRichText"
+    :convert-to-rich-text="convertToRichText"
     :deleteable="deleteable"
     :remove-node="removeNode"
   >
@@ -65,6 +67,14 @@
           data-type="button"
         >
           <button
+            v-if="canConvertToRichText"
+            class="formkit-input"
+            type="button"
+            @click="convertToRichText"
+          >
+            Convert to rich text
+          </button>
+          <button
             v-if="deleteable"
             class="formkit-input v-craft-delete"
             @click.prevent="removeNode"
@@ -104,6 +114,16 @@ const eventsSchema = computed(() => {
 });
 
 const availableProps = computed(() => extractSchemaFieldNames(schema.value));
+
+const canConvertToRichText = computed(() =>
+  selectedNode.value?.componentName === "CraftComponentSimpleText" && !selectedNode.value.link
+);
+
+const convertToRichText = () => {
+  if (canConvertToRichText.value && selectedNode.value) {
+    editor.convertSimpleTextToRichText(selectedNode.value.uuid);
+  }
+};
 
 const deleteable = computed(
   () => selectedNode.value && selectedNode.value.parentUuid

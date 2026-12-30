@@ -1,6 +1,6 @@
 <script lang="ts">
 import { defineComponent, h, type PropType } from "vue";
-import { renderRichText, type RichTextDocument, type RichTextTokenResolver } from "../lib/richText";
+import { renderRichText, resolveRichTextContent, type RichTextDocument, type RichTextTokenResolver, type RichTextTranslations } from "../lib/richText";
 
 /**
  * Renders stored rich text on the server and client.
@@ -10,6 +10,9 @@ export default defineComponent({
   name: "CraftRichTextViewer",
   props: {
     content: { type: Object as PropType<RichTextDocument | null>, default: null },
+    translations: { type: Object as PropType<RichTextTranslations | null>, default: null },
+    locale: { type: String as PropType<string | null>, default: null },
+    fallbackLocale: { type: String as PropType<string | null>, default: null },
     tag: { type: String, default: "div" },
     resolveToken: { type: Function as PropType<RichTextTokenResolver>, default: undefined },
     interactiveLinks: { type: Boolean, default: true },
@@ -18,7 +21,10 @@ export default defineComponent({
     return () => h(
       props.tag,
       { class: "v-craft-rich-text" },
-      renderRichText(props.content, { resolveToken: props.resolveToken, interactiveLinks: props.interactiveLinks }),
+      renderRichText(resolveRichTextContent(props.content, props.translations, props.locale, props.fallbackLocale), {
+        resolveToken: props.resolveToken,
+        interactiveLinks: props.interactiveLinks,
+      }),
     );
   },
 });

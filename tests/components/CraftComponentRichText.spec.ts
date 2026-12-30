@@ -9,7 +9,7 @@ import CraftNodeEditor from "../../src/components/CraftNodeEditor.vue";
 import { loadRichTextEditor } from "../../src/components/lazyRichTextEditor";
 import CraftNodeResolver from "../../src/lib/CraftNodeResolver";
 import type { CraftNode } from "../../src/lib/craftNode";
-import { createEmptyRichTextDocument, type RichTextDocument } from "../../src/lib/richText";
+import { createEmptyRichTextDocument, plainTextToRichText, type RichTextDocument } from "../../src/lib/richText";
 import { defaultResolvers } from "../../src/resolvers/default";
 import { useEditor } from "../../src/store/editor";
 
@@ -26,11 +26,11 @@ const content: RichTextDocument = {
   content: [{ type: "paragraph", content: [{ type: "text", text: "Original" }] }],
 };
 
-function mountCanvas(enabled: boolean, document = content) {
+function mountCanvas(enabled: boolean, document = content, props?: Record<string, unknown>) {
   const pinia = createPinia();
   const editor = useEditor(pinia);
   if (enabled) editor.enable();
-  const node: CraftNode = { uuid: "rich-text", componentName: "CraftComponentRichText", props: { content: document }, slots: {} };
+  const node: CraftNode = { uuid: "rich-text", componentName: "CraftComponentRichText", props: { content: document, ...props }, slots: {} };
   editor.nodeMap.set(node.uuid, node);
   const resolver = ref(new CraftNodeResolver(defaultResolvers));
   const canvas = mount(CraftNodeEditor, {
@@ -39,6 +39,7 @@ function mountCanvas(enabled: boolean, document = content) {
     global: {
       plugins: [pinia],
       components: { CraftComponentRichText },
+      stubs: ["CraftNodeViewer"],
       provide: { resolver },
     },
   });
@@ -138,6 +139,55 @@ describe("CraftComponentRichText", () => {
     await vi.waitFor(() => expect(canvas.find(".tiptap p").exists()).toBe(true));
     expect(canvas.get(".tiptap p").text()).toBe("");
     expect(loadRichTextEditor).toHaveBeenCalledOnce();
+  });
+
+  it("edits fallback text into the requested locale without modifying the base or fallback", async () => {
+    const fr = plainTextToRichText("Bonjour");
+    const { canvas, richText, editor, node } = mountCanvas(true, content, {
+      locale: "fr-CA",
+      fallbackLocale: "fr",
+      translations: { fr },
+      messages: { edit: "Modifier le texte", textbox: "Texte enrichi" },
+    });
+    expect(richText.get("p").text()).toBe("Bonjour");
+    expect(richText.attributes("aria-label")).toBe("Modifier le texte");
+    await richText.trigger("dblclick");
+    await vi.waitFor(() => expect(canvas.find(".tiptap").exists()).toBe(true));
+    const field = canvas.get(".tiptap");
+    expect(field.attributes("aria-label")).toBe("Texte enrichi");
+    expect(field.text()).toBe("Bonjour");
+    (field.element as HTMLElement & { editor: Editor }).editor.commands.insertContent(" à tous");
+    await field.trigger("keydown", { key: "Escape" });
+
+    const stored = editor.nodeMap.get(node.uuid)?.props;
+    expect(stored.content).toEqual(content);
+    expect(stored.translations.fr).toEqual(fr);
+    expect(stored.translations["fr-CA"]).toMatchObject(plainTextToRichText("Bonjour à tous"));
+    expect(richText.emitted("update:translations")).toEqual([[stored.translations]]);
+    expect(richText.emitted("update:content")).toBeUndefined();
+  });
+
+  it("saves the open draft to its original locale if the active locale changes", async () => {
+    const translations = { fr: plainTextToRichText("Bonjour"), it: plainTextToRichText("Ciao") };
+    const { canvas, richText, editor, node } = mountCanvas(true, content, { locale: "fr", translations });
+    await richText.trigger("dblclick");
+    await vi.waitFor(() => expect(canvas.find(".tiptap").exists()).toBe(true));
+    const field = canvas.get(".tiptap");
+    (field.element as HTMLElement & { editor: Editor }).editor.commands.insertContent(" à tous");
+    await canvas.setProps({ craftNode: { ...node, props: { ...node.props, locale: "it" } } });
+    expect(canvas.find(".tiptap").exists()).toBe(false);
+    expect(richText.get("p").text()).toBe("Ciao");
+    const stored = editor.nodeMap.get(node.uuid)?.props.translations;
+    expect(stored.fr).toMatchObject(plainTextToRichText("Bonjour à tous"));
+    expect(stored.it).toEqual(translations.it);
+  });
+
+  it("uses the localized load error when the editor chunk fails", async () => {
+    vi.mocked(loadRichTextEditor).mockRejectedValueOnce(new Error("Chunk failed"));
+    const { richText } = mountCanvas(true, content, { messages: { loadError: "Impossible de charger l’éditeur" } });
+    await richText.trigger("dblclick");
+    await flushPromises();
+    expect(richText.get('[role="alert"]').text()).toBe("Impossible de charger l’éditeur");
   });
 
   it("keeps the viewer and dragging available when the editor chunk cannot load", async () => {

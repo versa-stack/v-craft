@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { defineComponent, h } from "vue";
 import { renderToString } from "vue/server-renderer";
 import CraftRichTextViewer from "../../src/components/CraftRichTextViewer.vue";
-import { isRichTextDocument, type RichTextDocument } from "../../src/lib/richText";
+import { isRichTextDocument, plainTextToRichText, type RichTextDocument } from "../../src/lib/richText";
 
 const text = (value: string) => ({ type: "text" as const, text: value });
 const levels = [1, 2, 3, 4, 5, 6] as const;
@@ -60,6 +60,23 @@ function cssColor(value: string) {
 }
 
 describe("CraftRichTextViewer", () => {
+  it("renders the locale and fallback consistently on the server and client", async () => {
+    const props = {
+      content: plainTextToRichText("Hello"),
+      translations: { fr: plainTextToRichText("Bonjour"), it: plainTextToRichText("Ciao") },
+      locale: "fr",
+      fallbackLocale: "it",
+    };
+    const viewer = mount(CraftRichTextViewer, { props });
+    expect(await renderToString(h(CraftRichTextViewer, props))).toBe(viewer.element.outerHTML);
+    expect(viewer.get("p").text()).toBe("Bonjour");
+    await viewer.setProps({ locale: "es" });
+    expect(viewer.get("p").text()).toBe("Ciao");
+    await viewer.setProps({ fallbackLocale: null });
+    expect(viewer.get("p").text()).toBe("Hello");
+    viewer.unmount();
+  });
+
   it("renders the complete supported format the same in SSR and the client", async () => {
     const props = { content: completeDocument, tag: "article" };
     const server = await renderToString(h(CraftRichTextViewer, props));

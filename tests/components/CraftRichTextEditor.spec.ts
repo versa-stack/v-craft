@@ -98,6 +98,32 @@ describe("CraftRichTextEditor", () => {
     expect(wrapper.find('[role="group"]').exists()).toBe(false);
   });
 
+  it("localizes toolbar names, controls, and validation messages while retaining defaults", async () => {
+    const { wrapper, toolbar, selectText, button } = await mountEditor();
+    await selectText();
+    await wrapper.setProps({ messages: {
+      textbox: "Texte enrichi",
+      toolbar: "Mise en forme",
+      bold: "Gras",
+      boldText: "G",
+      heading: "Titre {level}",
+      linkUrl: "Adresse du lien",
+      invalidLink: "Adresse invalide",
+      done: "Terminé",
+    } });
+    expect(wrapper.get(".tiptap").attributes("aria-label")).toBe("Texte enrichi");
+    expect(toolbar().attributes("aria-label")).toBe("Mise en forme");
+    expect(button("Gras").text()).toBe("G");
+    expect(button("Italic").text()).toBe("I");
+    expect(toolbar().get('select[aria-label="Block format"] option[value="2"]').text()).toBe("Titre 2");
+    const link = toolbar().get('input[aria-label="Adresse du lien"]');
+    expect(link.attributes("placeholder")).toBe("Adresse du lien");
+    await link.setValue("invalid:link");
+    await toolbar().get("form:has(input[type=checkbox])").trigger("submit");
+    expect(toolbar().get('[role="alert"]').text()).toBe("Adresse invalide");
+    expect(toolbar().findAll("button").at(-1)?.text()).toBe("Terminé");
+  });
+
   it("formats marks, headings, alignment and lists and renders the emitted document", async () => {
     const { button, wrapper, select, selectText, emitted } = await mountEditor();
     await selectText();

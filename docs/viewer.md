@@ -17,11 +17,16 @@ Import `CraftRichTextViewer` from `@versa-stack/v-craft` to render stored rich t
 
 | Prop | Purpose |
 | --- | --- |
-| `content` | A `RichTextDocument` or `null`. Missing or null content renders an empty wrapper. |
+| `content` | The default `RichTextDocument` or `null`. If no content resolves, the viewer renders an empty wrapper. |
+| `translations` | Optional `RichTextTranslations`: a map from locale keys to `RichTextDocument` values. |
+| `locale` | Exact locale key to look up in `translations`, such as `fr-CA`. |
+| `fallbackLocale` | Exact locale key to try next if the requested translation is missing or invalid. |
 | `tag` | Wrapper element, defaults to `div`. Use an element that can contain block content, such as `article`. |
 | `resolveToken` | Optional `(kind, token) => string \| undefined` callback. It maps tokens of kind `color`, `fontFamily`, or `fontSize` to CSS values. Return `undefined` to omit the style. |
 
 `tag` and `resolveToken` are trusted host configuration. Never derive either from stored content or untrusted user input.
+
+The viewer skips invalid translation documents and renders `content` if neither locale resolves. Use `resolveRichTextContent(content, translations, locale, fallbackLocale)` for the same lookup in a custom renderer. Use `plainTextToRichText(text, tag?)` to turn plain strings into documents without loading any editor dependencies.
 
 `renderRichText(value, options?)` returns Vue render children without the wrapper and accepts the same optional `resolveToken` in `options`. `createEmptyRichTextDocument()` returns a new document with one empty paragraph.
 

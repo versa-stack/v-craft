@@ -14,6 +14,7 @@ import {
   resolveNodeName,
 } from "@versa-stack/craft-core";
 import CraftNodeResolver from "../lib/CraftNodeResolver";
+import { convertSimpleTextNodeToRichText } from "../lib/richText";
 
 export type EditorStoreInstanceType = ReturnType<typeof useEditor>;
 
@@ -130,6 +131,20 @@ export const useEditor = defineStore("editor", {
       if (node) {
         Object.assign(node.props, newProps);
       }
+    },
+
+    convertSimpleTextToRichText(nodeUuid: string): CraftNode | null {
+      const node = this.nodeMap.get(nodeUuid);
+      if (!node || node.link || node.componentName !== "CraftComponentSimpleText") return null;
+
+      const converted = convertSimpleTextNodeToRichText(node);
+      this.nodeMap.set(nodeUuid, converted);
+      const parent = node.parentUuid ? this.nodeMap.get(node.parentUuid) : undefined;
+      for (const children of Object.values(parent?.slots ?? {})) {
+        const index = children.findIndex((child) => child.uuid === nodeUuid);
+        if (index !== -1) children[index] = converted;
+      }
+      return converted;
     },
 
     updateNodeSlotsPropsPropsMap(
