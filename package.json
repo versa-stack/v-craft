@@ -26,6 +26,12 @@
   },
   "type": "module",
   "dependencies": {
+    "@tiptap/core": "^3.35.3",
+    "@tiptap/extension-text-align": "^3.35.3",
+    "@tiptap/extension-text-style": "^3.35.3",
+    "@tiptap/pm": "^3.35.3",
+    "@tiptap/starter-kit": "^3.35.3",
+    "@tiptap/vue-3": "^3.35.3",
     "@versa-stack/craft-core": "0.0.0",
     "jsonpath-plus": "^10.4.0",
     "lodash-es": "^4.17.21"
@@ -63,7 +69,7 @@
     "postcss": "^8.5.3",
     "rimraf": "^6.0.1",
     "sass": "^1.85.1",
-    "semantic-release": "^24.2.3",
+    "semantic-release": "^25.0.9",
     "tailwindcss": "^4.0.14",
     "typescript": "^5.8.2",
     "typescript-eslint": "^8.65.0",
