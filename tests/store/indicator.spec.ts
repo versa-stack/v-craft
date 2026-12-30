@@ -1,13 +1,16 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { createPinia, setActivePinia } from "pinia";
+import { createApp, defineComponent, nextTick, ref, watchEffect } from "vue";
+import { freshStores } from "../helpers";
+import { createVCraftIndicatorStore } from "../../src";
 import { useIndicator } from "../../src/store/indicator";
 
 describe("useIndicator", () => {
+  let stores: ReturnType<typeof freshStores>;
   let indicator: ReturnType<typeof useIndicator>;
 
   beforeEach(() => {
-    setActivePinia(createPinia());
-    indicator = useIndicator();
+    stores = freshStores();
+    ({ indicator } = stores);
   });
 
   describe("initial state", () => {
@@ -94,7 +97,12 @@ describe("useIndicator", () => {
           value: () => ({ top: 100, left: 200, width: 300, height: 400 }),
         });
         Object.defineProperty(el, "style", {
-          value: { paddingTop: "10px", paddingLeft: "20px", paddingRight: "30px", paddingBottom: "40px" },
+          value: {
+            paddingTop: "10px",
+            paddingLeft: "20px",
+            paddingRight: "30px",
+            paddingBottom: "40px",
+          },
         });
         Object.defineProperty(window, "getComputedStyle", {
           value: () => ({
@@ -122,7 +130,12 @@ describe("useIndicator", () => {
           value: () => ({ top: 100, left: 200, width: 300, height: 400 }),
         });
         Object.defineProperty(el, "style", {
-          value: { paddingTop: "10px", paddingLeft: "20px", paddingRight: "30px", paddingBottom: "40px" },
+          value: {
+            paddingTop: "10px",
+            paddingLeft: "20px",
+            paddingRight: "30px",
+            paddingBottom: "40px",
+          },
         });
         Object.defineProperty(window, "getComputedStyle", {
           value: () => ({
@@ -178,5 +191,56 @@ describe("useIndicator", () => {
         expect(indicator.size).toEqual({ width: 300, height: 400 });
       });
     });
+  });
+});
+
+describe("app scoping", () => {
+  const mountInApp = () => {
+    let store: ReturnType<typeof useIndicator> | undefined;
+    const Probe = defineComponent({
+      setup: () => {
+        store = useIndicator();
+        return () => null;
+      },
+    });
+    const app = createApp(Probe);
+    app.mount(document.createElement("div"));
+    return { app, store: store! };
+  };
+
+  it("exports a factory so a subtree can get its own store", () => {
+    const own = createVCraftIndicatorStore();
+    expect(own.isShown).toBe(false);
+    expect(own).not.toBe(createVCraftIndicatorStore());
+    expect(own).not.toBe(useIndicator());
+  });
+
+  it("never shares one store between two apps", () => {
+    const a = mountInApp();
+    const b = mountInApp();
+    expect(a.store).not.toBe(b.store);
+    expect(a.store).not.toBe(useIndicator());
+    a.app.unmount();
+    b.app.unmount();
+  });
+
+  it("finds the app's store inside app.runWithContext", () => {
+    const { app, store } = mountInApp();
+    expect(app.runWithContext(() => useIndicator())).toBe(store);
+    app.unmount();
+  });
+});
+
+describe("destructured actions", () => {
+  it("run against the store and keep its writes reactive", async () => {
+    const store = createVCraftIndicatorStore();
+    const seen = ref<boolean>();
+    watchEffect(() => (seen.value = store.isShown));
+    const { show } = store;
+
+    show();
+    expect(store.isShown).toBe(true);
+    await nextTick();
+    expect(seen.value).toBe(true);
   });
 });

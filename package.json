@@ -38,7 +38,6 @@
   },
   "peerDependencies": {
     "@formkit/vue": "^2.0.0",
-    "pinia": "^2.0||^3.0",
     "uuid": "^14.0.0",
     "vue": "^3.5.0"
   },
@@ -47,7 +46,6 @@
     "@formkit/icons": "^1.0.0",
     "@formkit/themes": "^1.0.0",
     "@formkit/vue": "^2.0.0",
-    "@pinia/testing": "^1.0.0",
     "@semantic-release/changelog": "^6.0.3",
     "@semantic-release/commit-analyzer": "^13.0.1",
     "@semantic-release/exec": "^7.1.0",
@@ -68,7 +66,6 @@
     "eslint-plugin-vue": "^10.10.0",
     "happy-dom": "^21.0.4",
     "nodemon": "^3.1.9",
-    "pinia": "^3.0",
     "postcss": "^8.5.3",
     "rimraf": "^6.0.1",
     "sass": "^1.85.1",

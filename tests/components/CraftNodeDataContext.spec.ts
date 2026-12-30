@@ -1,5 +1,5 @@
 import { mount } from "@vue/test-utils";
-import { createPinia, setActivePinia } from "pinia";
+import { freshStores } from "../helpers";
 import { v4 as uuidv4 } from "uuid";
 import { beforeEach, describe, expect, it } from "vitest";
 import { ref } from "vue";
@@ -13,7 +13,6 @@ import { CraftNode } from "../../src/lib/craftNode";
 import CraftNodeResolver, {
   CraftNodeResolverMap,
 } from "../../src/lib/CraftNodeResolver";
-import { useEditor } from "../../src/store/editor";
 
 const resolverMap: CraftNodeResolverMap<any> = {
   CraftCanvas: { componentName: "CraftCanvas" },
@@ -31,8 +30,9 @@ const makeTextNode = (fromPath: string): CraftNode => ({
 });
 
 describe("node data context mapping", () => {
+  let stores: ReturnType<typeof freshStores>;
   beforeEach(() => {
-    setActivePinia(createPinia());
+    stores = freshStores();
   });
 
   it("maps a single-item datasource into a descendant's props via JSONPath", () => {
@@ -158,7 +158,7 @@ describe("node data context mapping", () => {
   });
 
   it("resolves node data through the live editor (CraftNodeViewer preview path)", () => {
-    const editor = useEditor();
+    const editor = stores.editor;
     const textNode = makeTextNode("$.title");
     const wrapperNode: CraftNode = {
       uuid: uuidv4(),
@@ -178,7 +178,7 @@ describe("node data context mapping", () => {
       props: { craftNode: editor.nodeMap.get(wrapperNode.uuid)! },
       global: {
         components: { CraftNodeViewer, CraftCanvas, CraftComponentSimpleText },
-        provide: { resolver },
+        provide: { ...stores.provide, resolver },
       },
     });
 

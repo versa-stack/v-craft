@@ -34,7 +34,7 @@ export default defineConfig({
     lib: {
       entry: path.resolve(__dirname, "src/index.ts"),
       fileName: (format) => `${packageName}.${format}.js`,
-      formats: ["es"], 
+      formats: ["es"],
       name: packageName,
     },
     rollupOptions: {
@@ -43,7 +43,6 @@ export default defineConfig({
         "@formkit/vue",
         "@versa-stack/craft-core",
         "lodash-es",
-        "pinia",
         "uuid",
         "jsonpath-plus",
         /^@tiptap\//,
@@ -60,7 +59,6 @@ export default defineConfig({
           vue: "Vue",
           "@formkit/vue": "FormKitVue",
           "lodash-es": "_",
-          pinia: "Pinia",
           uuid: "uuid",
           jsonpath: "jsonpath",
         },
@@ -68,10 +66,7 @@ export default defineConfig({
       },
     },
     commonjsOptions: {
-      include: [
-        /node_modules/,
-        /jsonpath/,
-      ],
+      include: [/node_modules/, /jsonpath/],
       transformMixedEsModules: true,
     },
     emptyOutDir: true,
@@ -86,9 +81,6 @@ export default defineConfig({
     },
   },
   optimizeDeps: {
-    include: [
-      "jsonpath",
-      "lodash-es",
-    ],
+    include: ["jsonpath", "lodash-es"],
   },
 });

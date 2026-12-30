@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-@versa-stack/v-craft is a Vue 3 drag-and-drop page editor kit that provides a powerful interface for building websites with little programming knowledge. It uses Pinia for state management and integrates with any Vue 3 component.
+@versa-stack/v-craft is a Vue 3 drag-and-drop page editor kit that provides a powerful interface for building websites with little programming knowledge. It uses a framework-free store with a thin Vue layer for state management and integrates with any Vue 3 component.
 
 ## Development Environment
 
@@ -13,7 +13,7 @@
 ## Key Technologies
 
 - **Vue 3** - Component framework
-- **Pinia** - State management
+- **Plain stores** - Framework-free state management (`@versa-stack/craft-core`) with a reactive Vue layer
 - **TypeScript** - Type safety
 - **Vite** - Build tool
 - **Vitest** - Testing framework
@@ -131,7 +131,7 @@ Components can have multiple named slots. The editor supports this natively:
 
 - `src/lib/craftNode.ts` — `CraftNode` type, `buildCraftNodeTree`, drag/drop rules
 - `src/lib/CraftNodeResolver.ts` — resolver type and base class
-- `src/store/editor.ts` — Pinia store; `appendNodeTo`/`prependNodeTo` accept optional `slotName`
+- `src/store/editor.ts` — reactive Vue layer over the plain craft-core store; `appendNodeTo`/`prependNodeTo` accept optional `slotName`
 - `src/lib/dragCraftNode/drop.ts` — drop logic; determines slot from target node's existing slots
 - `src/components/CraftNodeEditor.vue` — renders node tree with slot-aware data binding
 - `src/components/CraftContainerExample.vue` — reference multi-slot component
@@ -145,7 +145,7 @@ Components can have multiple named slots. The editor supports this natively:
 
 3. **Vue 3 Compatibility**: All components must be Vue 3 compatible using the Composition API.
 
-4. **Pinia State**: The editor state is managed through Pinia. Understand the store structure before modifying state-related code.
+4. **Editor store**: state lives in a plain store from `@versa-stack/craft-core`; `useEditor()`/`useIndicator()` in `src/store/` return it wrapped in Vue reactivity. Understand the store structure before modifying state-related code.
 
 5. **Tailwind CSS v4**: The project uses Tailwind CSS v4 syntax (`@import "tailwindcss"`), not v3.
 

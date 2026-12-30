@@ -7,11 +7,11 @@ pageClass: no-aside
 import Editor from "./components/demo/editor-app/custom-editor.vue"
 import { useEditor } from "@versa-stack/v-craft"
 import { watch, ref, onMounted } from "vue"
-import {storeToRefs} from "pinia"
+import { toRefs } from "vue"
 
 const nodeTreeJson = ref("")
 const editor = useEditor();
-const { nodeMap } = storeToRefs(editor);
+const { nodeMap } = toRefs(editor);
 
 onMounted(() => {
   nodeTreeJson.value = JSON.stringify(editor.nodeTree, null, 2);

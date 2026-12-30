@@ -1,5 +1,5 @@
 import { mount } from "@vue/test-utils";
-import { createPinia, setActivePinia } from "pinia";
+import { freshStores } from "../helpers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { h, nextTick } from "vue";
 import CraftComponentSimpleText from "../../src/components/CraftComponentSimpleText.vue";
@@ -9,11 +9,11 @@ import CraftNodeEditor from "../../src/components/CraftNodeEditor.vue";
 import CraftNodeViewer from "../../src/components/CraftNodeViewer.vue";
 import { CraftNodeResolverMap } from "../../src/lib/CraftNodeResolver";
 import { defaultResolvers } from "../../src/resolvers/default";
-import { useEditor } from "../../src/store/editor";
 
 describe("CraftFrame", () => {
+  let stores: ReturnType<typeof freshStores>;
   beforeEach(() => {
-    setActivePinia(createPinia());
+    stores = freshStores();
   });
 
   const createWrapper = (props = {}, slots = {}) => {
@@ -32,13 +32,14 @@ describe("CraftFrame", () => {
           CraftComponentSimpleText,
           Indicator,
         },
+        provide: stores.provide,
       },
       slots,
     });
   };
 
   it("renders CraftNodeViewer for each node in the editor", async () => {
-    const editor = useEditor();
+    const editor = stores.editor;
     editor.setNodes([
       {
         uuid: "1",
@@ -63,7 +64,7 @@ describe("CraftFrame", () => {
   });
 
   it("creates nodes from default slot when editor has no nodes", async () => {
-    const editor = useEditor();
+    const editor = stores.editor;
     const wrapper = createWrapper(
       {},
       {
@@ -83,7 +84,7 @@ describe("CraftFrame", () => {
   });
 
   it("does not create nodes from slot when editor already has nodes", async () => {
-    const editor = useEditor();
+    const editor = stores.editor;
     editor.setNodes([
       {
         uuid: "1",
@@ -112,7 +113,7 @@ describe("CraftFrame", () => {
   });
 
   it("renders Indicator when not viewOnly and editor is enabled", async () => {
-    const editor = useEditor();
+    const editor = stores.editor;
     editor.enable();
 
     const wrapper = createWrapper();
@@ -122,7 +123,7 @@ describe("CraftFrame", () => {
   });
 
   it("does not render Indicator when viewOnly", async () => {
-    const editor = useEditor();
+    const editor = stores.editor;
     editor.enable();
 
     const wrapper = createWrapper({ viewOnly: true });
@@ -132,7 +133,7 @@ describe("CraftFrame", () => {
   });
 
   it("does not render Indicator when editor is disabled", async () => {
-    const editor = useEditor();
+    const editor = stores.editor;
     editor.disable();
 
     const wrapper = createWrapper();

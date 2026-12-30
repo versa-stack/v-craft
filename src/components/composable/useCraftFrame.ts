@@ -1,10 +1,10 @@
-import { storeToRefs } from "pinia";
 import {
   ComputedRef,
   inject,
   onMounted,
   provide,
   ref,
+  toRefs,
   useSlots,
   watch,
 } from "vue";
@@ -19,7 +19,7 @@ export const useCraftFrame = <T extends FormKitSchemaDefinition = FormKitSchemaD
   resolverMap?: CraftNodeResolverMap<T>
 ) => {
   const editor = useEditor();
-  const { hasNodes } = storeToRefs(editor);
+  const { hasNodes } = toRefs(editor);
   const resolver = resolverMap
     ? ref(new CraftNodeResolver(resolverMap))
     : inject<ComputedRef<CraftNodeResolver<T>>>("resolver");

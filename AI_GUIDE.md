@@ -4,7 +4,7 @@ This document is specifically for AI/LLM assistants to understand how to use `@v
 
 ## What Is It?
 
-A Vue 3 drag-and-drop page editor kit. It renders a tree of `CraftNode` instances in an editable iframe. Users drag components from a palette (defined by **Blueprints**) into a canvas. The state is managed by a Pinia store.
+A Vue 3 drag-and-drop page editor kit. It renders a tree of `CraftNode` instances in an editable iframe. Users drag components from a palette (defined by **Blueprints**) into a canvas. The state lives in a framework-free store; a thin Vue layer makes it reactive.
 
 ---
 
@@ -191,7 +191,7 @@ const vnodes = renderCraftNodesToVNodes(nodes, { resolverMap })
 
 ## Data Binding (nodeDataMap)
 
-Bind dynamic data to nodes via the Pinia store or the `nodeDataMap` prop:
+Bind dynamic data to nodes via the editor store or the `nodeDataMap` prop:
 
 ```typescript
 type CraftNodeDatasource = {
@@ -284,7 +284,7 @@ Define per-node rules in the resolver map:
 |------|---------|
 | `src/lib/craftNode.ts` | `CraftNode` type, `buildCraftNodeTree`, all drag/drop rule helpers |
 | `src/lib/CraftNodeResolver.ts` | `CraftNodeResolver` class, `CraftNodeComponentMap` type |
-| `src/store/editor.ts` | Pinia store — node map, selection, drag state, slot-aware `appendNodeTo`/`prependNodeTo` |
+| `src/store/editor.ts` | editor store (Vue layer over `@versa-stack/craft-core`) — node map, selection, drag state, slot-aware `appendNodeTo`/`prependNodeTo` |
 | `src/lib/dragCraftNode/drop.ts` | Drop event logic — determines slot from existing node slots |
 | `src/components/CraftNodeEditor.vue` | Renders editable node tree; `availableSlots` computed from resolver or node state |
 | `src/components/CraftContainerExample.vue` | Reference 2-slot component (`header` + `body`) |

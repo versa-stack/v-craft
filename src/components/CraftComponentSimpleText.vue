@@ -24,8 +24,7 @@
 </template>
 
 <script lang="ts" setup>
-import { ref, computed, watch, nextTick } from "vue";
-import { storeToRefs } from "pinia";
+import { ref, computed, watch, nextTick, toRefs } from "vue";
 import { useCraftNode } from "./composable/useCraftNode";
 import { useEditor } from "../store/editor";
 
@@ -54,7 +53,7 @@ const getEditor = () => {
 }
 
 const editor = getEditor();
-const enabled = editor ? storeToRefs(editor).enabled : ref(false);
+const enabled = editor ? toRefs(editor).enabled : ref(false);
 
 const isEditing = ref(false);
 const textareaRef = ref<HTMLTextAreaElement | null>(null);

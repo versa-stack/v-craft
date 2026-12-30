@@ -1,479 +1,79 @@
 import { FormKitSchemaDefinition } from "@formkit/core";
-import { defineStore } from "pinia";
-import { v4 as uuidv4 } from "uuid";
-import { markRaw } from "vue";
 import {
-  CraftLinkResolver,
-  CraftNode,
-  craftNodeCanBeChildOf,
-  craftNodeCanBeSiblingOf,
-  CraftNodeDatasource,
-  CraftNodeLookup,
-  initializeSlotsFromResolver,
-  isVisible,
-  resolveNodeName,
-} from "@versa-stack/craft-core";
-import CraftNodeResolver from "../lib/CraftNodeResolver";
+  App,
+  Component,
+  getCurrentInstance,
+  hasInjectionContext,
+  inject,
+  reactive,
+  type InjectionKey,
+} from "vue";
+import { createEditorStore, type EditorStore } from "@versa-stack/craft-core";
+import { injectedApp, registerApp } from "./app";
+
+export type { EditorState } from "@versa-stack/craft-core";
+
+type VCraftEditorStore = EditorStore<FormKitSchemaDefinition, Component>;
 
 export type EditorStoreInstanceType = ReturnType<typeof useEditor>;
 
-export interface EditorState {
-  nodeMap: Map<string, CraftNode>;
-  rootNodes: string[];
-  selectedUuid: string | null;
-  draggedNode: CraftNode | null;
-  enabled: boolean;
-  nodeRefsRecord: Record<string, HTMLElement>;
-  resolver: CraftNodeResolver<FormKitSchemaDefinition> | null;
-  eventsContext: Record<string, unknown>;
-  nodeDataMap: Record<string, CraftNodeDatasource | null>;
-  draggingDisabled: boolean;
-  /** Live runtime props written by event handlers or captured from value-bearing nodes, by uuid. */
-  nodeRuntimeProps: Record<string, Record<string, unknown>>;
-  /** Page-scoped bag shared across event handlers, e.g. a pending flag. */
-  pageState: Record<string, unknown>;
-  linkResolver: CraftLinkResolver | null;
-  /** Resolved subtree per linked instance uuid; null is a broken link. Never part of nodeMap or nodeTree. */
-  linkedTrees: Record<string, CraftNode | null>;
+export const VCraftEditorStoreKey: InjectionKey<VCraftEditorStore> = Symbol(
+  "v-craft-editor-store",
+);
+
+const appStores = new WeakMap<App, VCraftEditorStore>();
+let defaultStore: VCraftEditorStore | null = null;
+
+/**
+ * A fresh editor store — provide it under {@link VCraftEditorStoreKey} to give
+ * a subtree its own editor state, e.g. two editors on one page.
+ */
+export const createVCraftEditorStore = (): VCraftEditorStore => {
+  const store = reactive(
+    createEditorStore<FormKitSchemaDefinition, Component>(),
+  ) as VCraftEditorStore;
+  // A destructured action would write the raw store, invisible to Vue; bound
+  // to the proxy its writes stay reactive and reach replaced actions.
+  for (const key of Object.keys(store) as (keyof VCraftEditorStore)[]) {
+    const value = store[key];
+    if (typeof value === "function") {
+      (store as Record<string, unknown>)[key] = value.bind(store);
+    }
+  }
+  return store;
+};
+
+/**
+ * The editor store as a reactive object: same members as before, writable
+ * state and replaceable actions. Injected when a tree provides
+ * `VCraftEditorStoreKey`, otherwise scoped to the Vue app — two apps (or
+ * server requests) never share an instance. Outside any app — tests and
+ * plain scripts — one default instance serves every call.
+ */
+export function useEditor(app?: App): VCraftEditorStore {
+  if (hasInjectionContext()) {
+    const provided = inject(VCraftEditorStoreKey, null);
+    if (provided) {
+      return provided;
+    }
+  }
+
+  const resolvedApp =
+    app ??
+    getCurrentInstance()?.appContext.app ??
+    (hasInjectionContext() ? (injectedApp() ?? undefined) : undefined);
+  if (resolvedApp) {
+    registerApp(resolvedApp);
+    let store = appStores.get(resolvedApp);
+    if (!store) {
+      store = createVCraftEditorStore();
+      appStores.set(resolvedApp, store);
+    }
+    return store;
+  }
+
+  if (!defaultStore) {
+    defaultStore = createVCraftEditorStore();
+  }
+  return defaultStore;
 }
-
-export const useEditor = defineStore("editor", {
-  state: (): EditorState => ({
-    nodeMap: new Map(),
-    rootNodes: [],
-    selectedUuid: null,
-    draggedNode: null,
-    enabled: false,
-    nodeRefsRecord: {},
-    resolver: null,
-    eventsContext: {},
-    nodeDataMap: {},
-    draggingDisabled: false,
-    nodeRuntimeProps: {},
-    pageState: {},
-    linkResolver: null,
-    linkedTrees: {},
-  }),
-
-  actions: {
-    clear() {
-      this.nodeMap.clear();
-      this.rootNodes = [];
-      this.selectedUuid = null;
-      this.draggedNode = null;
-      this.nodeRefsRecord = {};
-      this.draggingDisabled = false;
-    },
-
-    enable() {
-      this.enabled = true;
-    },
-
-    disable() {
-      this.enabled = false;
-    },
-
-    disableDragging() {
-      this.draggingDisabled = true;
-    },
-    enableDragging() {
-      this.draggingDisabled = false;
-    },
-
-    setResolver(resolver: CraftNodeResolver<FormKitSchemaDefinition>) {
-      this.resolver = resolver;
-    },
-
-    setLinkResolver(resolveLink: CraftLinkResolver | null) {
-      this.linkResolver = resolveLink ? markRaw(resolveLink) : null;
-    },
-
-    async resolveLinkedNode(craftNode: CraftNode) {
-      if (!craftNode.link || !this.linkResolver) return;
-      const resolved = await this.linkResolver(craftNode.link).catch(() => null);
-      this.linkedTrees[craftNode.uuid] = resolved ? markRaw(resolved) : null;
-    },
-
-    setNodeRef(craftNode: CraftNode, ref: HTMLElement) {
-      this.nodeRefsRecord[craftNode.uuid] = ref;
-    },
-
-    toggleNodeVisibility(craftNode: CraftNode) {
-      const node = this.nodeMap.get(craftNode.uuid);
-      if (node) {
-        node.visible = !isVisible(node);
-        if (node.slots) {
-          const setVisibility = (n: CraftNode) => {
-            n.visible = node.visible;
-            if (n.slots) {
-              Object.values(n.slots).forEach((slotChildren) => {
-                slotChildren.forEach((child) => setVisibility(child));
-              });
-            }
-            this.nodeMap.set(n.uuid, n);
-            return n;
-          };
-          Object.values(node.slots).forEach((slotChildren) => {
-            slotChildren.forEach((child) => setVisibility(child));
-          });
-        }
-        this.nodeMap.set(node.uuid, node);
-      }
-    },
-
-    setNodeData(uuid: string, data: CraftNodeDatasource | null) {
-      this.nodeDataMap[uuid] = data;
-    },
-
-    updateNodeProps(nodeUuid: string, newProps: Record<string, unknown>) {
-      const node = this.nodeMap.get(nodeUuid);
-      if (node) {
-        Object.assign(node.props, newProps);
-      }
-    },
-
-    updateNodeSlotsPropsPropsMap(
-      nodeUuid: string,
-      slotsPropsPropsMap: Record<string, Record<string, unknown>>,
-    ) {
-      const node = this.nodeMap.get(nodeUuid);
-      if (node) {
-        node.slotsPropsPropsMap = slotsPropsPropsMap;
-      }
-    },
-
-    setNodes(nodes: CraftNode[]) {
-      this.clear();
-      this.rootNodes = [];
-
-      const addNode = (node: CraftNode) => {
-        if (node.link) {
-          const { uuid, parentUuid, link, label } = node;
-          this.nodeMap.set(uuid, { uuid, parentUuid, link, label, slots: {} } as CraftNode);
-          if (!parentUuid) this.rootNodes.push(uuid);
-          return;
-        }
-
-        if (this.resolver && node.componentName === "CraftCanvas") {
-          initializeSlotsFromResolver(node, this.resolver);
-        }
-
-        const initializedSlots: Record<string, CraftNode[]> = node.slots
-          ? {}
-          : { default: [] };
-        if (node.slots) {
-          Object.keys(node.slots).forEach((slotName) => {
-            initializedSlots[slotName] = [];
-          });
-        }
-
-        this.nodeMap.set(node.uuid, { ...node, slots: initializedSlots });
-        if (!node.parentUuid) {
-          this.rootNodes.push(node.uuid);
-        }
-
-        if (node.slots) {
-          Object.entries(node.slots).forEach(([slotName, slotChildren]) => {
-            slotChildren.forEach((child) => {
-              child.parentUuid = node.uuid;
-              addNode(child);
-              if (!this.nodeMap.get(node.uuid)!.slots[slotName]) {
-                this.nodeMap.get(node.uuid)!.slots[slotName] = [];
-              }
-              this.nodeMap.get(node.uuid)!.slots[slotName].push(
-                child.link ? this.nodeMap.get(child.uuid)! : child,
-              );
-            });
-          });
-        }
-      };
-
-      nodes.forEach(addNode);
-    },
-
-    addNodeRecursively(node: CraftNode, parentUuid: string | null = null) {
-      const uuid = node.uuid || uuidv4();
-      const newNode = { ...node, uuid, parentUuid };
-      this.nodeMap.set(uuid, markRaw(newNode));
-
-      if (!parentUuid) {
-        this.rootNodes.push(uuid);
-      }
-
-      if (node.slots) {
-        Object.values(node.slots).forEach((slotChildren) => {
-          slotChildren.forEach((child) => this.addNodeRecursively(child, uuid));
-        });
-      }
-    },
-
-    selectNode(craftNode: CraftNode | null) {
-      this.selectedUuid = craftNode?.uuid ?? null;
-    },
-
-    dragNode(craftNode: CraftNode | null) {
-      this.draggedNode = craftNode;
-    },
-
-    removeNode(craftNode: CraftNode) {
-      this.emancipateNode(craftNode);
-      if (craftNode.uuid === this.selectedUuid) {
-        this.selectedUuid = null;
-      }
-
-      const removeDescendants = (node: CraftNode) => {
-        if (node.slots) {
-          Object.values(node.slots).forEach((slotChildren) => {
-            slotChildren.forEach((child) => {
-              this.nodeMap.delete(child.uuid);
-              delete this.nodeRefsRecord[child.uuid];
-              removeDescendants(child);
-            });
-          });
-        }
-      };
-
-      removeDescendants(craftNode);
-      this.nodeMap.delete(craftNode.uuid);
-      delete this.nodeRefsRecord[craftNode.uuid];
-
-      if (!craftNode.parentUuid) {
-        this.rootNodes = this.rootNodes.filter(
-          (uuid) => uuid !== craftNode.uuid,
-        );
-      }
-    },
-
-    emancipateNode(craftNode: CraftNode) {
-      const parentUuid = craftNode.parentUuid;
-      if (!parentUuid) return craftNode;
-
-      const parent = this.nodeMap.get(parentUuid);
-      if (parent && parent.slots) {
-        Object.entries(parent.slots).forEach(([slotName, slotChildren]) => {
-          parent.slots[slotName] = slotChildren.filter(
-            (child) => child.uuid !== craftNode.uuid,
-          );
-        });
-      }
-
-      craftNode.parentUuid = null;
-      if (this.nodeMap.get(craftNode.uuid) === craftNode) {
-        this.nodeMap.delete(craftNode.uuid);
-      }
-      return craftNode;
-    },
-
-    addNodeAndChildrenToMap(node: CraftNode) {
-      this.nodeMap.set(node.uuid, node);
-      if (node.slots) {
-        Object.values(node.slots).forEach((slotChildren) => {
-          slotChildren.forEach((child) => this.addNodeAndChildrenToMap(child));
-        });
-      }
-    },
-
-    appendNodeTo(
-      node: CraftNode,
-      targetNode: CraftNode,
-      slotName: string = "default",
-    ) {
-      if (!this.resolver) throw new Error("Resolver is not set.");
-
-      const lookup: CraftNodeLookup = (uuid) => this.nodeMap.get(uuid);
-      if (!craftNodeCanBeChildOf(lookup, node, targetNode, this.resolver)) {
-        throw new Error(
-          `${resolveNodeName(
-            node,
-          )} is not allowed to be a child of ${resolveNodeName(targetNode)}.`,
-        );
-      }
-
-      node = this.emancipateNode(node);
-      node.parentUuid = targetNode.uuid;
-
-      const targetParent = this.nodeMap.get(targetNode.uuid);
-
-      if (targetParent) {
-        if (!targetParent.slots) {
-          targetParent.slots = {};
-        }
-        if (!targetParent.slots[slotName]) {
-          targetParent.slots[slotName] = [];
-        }
-        targetParent.slots[slotName].push(node);
-        this.nodeMap.set(targetParent.uuid, targetParent);
-      }
-
-      this.addNodeAndChildrenToMap(node);
-    },
-
-    prependNodeTo(
-      node: CraftNode,
-      targetNode: CraftNode,
-      slotName: string = "default",
-    ) {
-      if (!this.resolver) throw new Error("Resolver is not set");
-
-      const lookup: CraftNodeLookup = (uuid) => this.nodeMap.get(uuid);
-      if (!craftNodeCanBeChildOf(lookup, node, targetNode, this.resolver)) {
-        throw new Error(
-          `${resolveNodeName(
-            node,
-          )} is not allowed to be a child of ${resolveNodeName(targetNode)}.`,
-        );
-      }
-
-      node = this.emancipateNode(node);
-      node.parentUuid = targetNode.uuid;
-
-      const targetParent = this.nodeMap.get(targetNode.uuid);
-
-      if (targetParent) {
-        if (!targetParent.slots) {
-          targetParent.slots = {};
-        }
-        if (!targetParent.slots[slotName]) {
-          targetParent.slots[slotName] = [];
-        }
-        targetParent.slots[slotName].unshift(node);
-        this.nodeMap.set(targetParent.uuid, targetParent);
-      }
-
-      this.addNodeAndChildrenToMap(node);
-    },
-
-    insertNodeBefore(
-      node: CraftNode,
-      targetNode: CraftNode,
-      slotName?: string,
-    ) {
-      if (!this.resolver) throw new Error("Resolver is not set");
-
-      const lookup: CraftNodeLookup = (uuid) => this.nodeMap.get(uuid);
-      if (!craftNodeCanBeSiblingOf(lookup, node, targetNode, this.resolver)) {
-        throw new Error("Can not be the sibling of the target node.");
-      }
-
-      node = this.emancipateNode(node);
-
-      const parentUuid = targetNode.parentUuid;
-
-      if (!parentUuid) throw new Error("Target node has no parent.");
-
-      const parent = this.nodeMap.get(parentUuid);
-
-      if (parent && parent.slots) {
-        const targetSlotName =
-          slotName ||
-          Object.keys(parent.slots).find((key) =>
-            parent.slots[key].some((n) => n.uuid === targetNode.uuid),
-          );
-
-        if (targetSlotName && parent.slots[targetSlotName]) {
-          const index = parent.slots[targetSlotName].findIndex(
-            (n) => n.uuid === targetNode.uuid,
-          );
-
-          if (index !== -1) {
-            parent.slots[targetSlotName].splice(index, 0, node);
-            node.parentUuid = parentUuid;
-            this.nodeMap.set(parent.uuid, parent);
-            this.addNodeAndChildrenToMap(node);
-          }
-        }
-      }
-    },
-
-    insertNodeAfter(node: CraftNode, targetNode: CraftNode, slotName?: string) {
-      if (!this.resolver) throw new Error("Resolver is not set");
-
-      const lookup: CraftNodeLookup = (uuid) => this.nodeMap.get(uuid);
-      if (!craftNodeCanBeSiblingOf(lookup, node, targetNode, this.resolver)) {
-        throw new Error("Can not be the sibling of the target node.");
-      }
-
-      node = this.emancipateNode(node);
-
-      const parentUuid = targetNode.parentUuid;
-
-      if (!parentUuid) throw new Error("Target node has no parent.");
-
-      const parent = this.nodeMap.get(parentUuid);
-
-      if (parent && parent.slots) {
-        const targetSlotName =
-          slotName ||
-          Object.keys(parent.slots).find((key) =>
-            parent.slots[key].some((n) => n.uuid === targetNode.uuid),
-          );
-
-        if (targetSlotName && parent.slots[targetSlotName]) {
-          const index = parent.slots[targetSlotName].findIndex(
-            (n) => n.uuid === targetNode.uuid,
-          );
-
-          if (index !== -1) {
-            parent.slots[targetSlotName].splice(index + 1, 0, node);
-            node.parentUuid = parentUuid;
-            this.nodeMap.set(parent.uuid, parent);
-            this.addNodeAndChildrenToMap(node);
-          }
-        }
-      }
-    },
-
-    setEventsContext(context: Record<string, unknown>) {
-      this.eventsContext = context;
-    },
-
-    setNodeRuntimeProps(uuid: string, patch: Record<string, unknown>) {
-      this.nodeRuntimeProps[uuid] = { ...(this.nodeRuntimeProps[uuid] || {}), ...patch };
-    },
-  },
-
-  getters: {
-    hasNodes: (state) => state.nodeMap.size > 0,
-    selectedNode: (state): CraftNode | null => {
-      return state.selectedUuid
-        ? state.nodeMap.get(state.selectedUuid) || null
-        : null;
-    },
-    selectedRef: (state) =>
-      state.selectedUuid ? state.nodeRefsRecord[state.selectedUuid] : null,
-    getRef: (state) => (uuid: string) => state.nodeRefsRecord[uuid],
-    allNodes: (state): CraftNode[] => {
-      return Array.from(state.nodeMap.values());
-    },
-    getDraggedNode: (state) => state.draggedNode,
-    nodeTree: (state): CraftNode[] => {
-      const buildTree = (nodeUuid: string): CraftNode => {
-        const node = state.nodeMap.get(nodeUuid);
-        if (!node) {
-          throw new Error(`Node with UUID ${nodeUuid} not found`);
-        }
-
-        if (node.link) {
-          const { uuid, parentUuid, link, label } = node;
-          return { uuid, parentUuid, link, label } as CraftNode;
-        }
-
-        const slots: Record<string, CraftNode[]> = {};
-        if (node.slots) {
-          Object.entries(node.slots).forEach(([slotName, slotChildren]) => {
-            slots[slotName] = slotChildren.map((child) =>
-              buildTree(child.uuid),
-            );
-          });
-        }
-
-        return {
-          ...node,
-          slots,
-        };
-      };
-
-      return state.rootNodes.map((rootUuid) => buildTree(rootUuid));
-    },
-  },
-});
