@@ -260,6 +260,21 @@ export function plainTextToRichText(text: string, tag?: string): RichTextDocumen
   return { type: "doc", content };
 }
 
+/**
+ * The language a plain text shows: the node's, else the site's, else the
+ * fallback, as far as `translations` holds a text for it. Undefined means the
+ * node's `content` is shown. Editing goes to the same place.
+ */
+export function shownTextLocale(
+  props: Record<string, unknown> | null | undefined,
+  site?: RichTextContext | null,
+): string | undefined {
+  const translations = asRecord(props?.translations);
+  return [props?.locale ?? site?.locale, props?.fallbackLocale ?? site?.fallbackLocale].find(
+    (key): key is string => typeof key === "string" && !!key && typeof translations?.[key] === "string",
+  );
+}
+
 /** Merges an outer rich text context with a nearer one; every defined field of `override` wins. */
 export function mergeRichTextContext(
   base?: RichTextContext | null,

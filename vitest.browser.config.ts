@@ -25,6 +25,24 @@ const openAndType: BrowserCommand<[inIframe: boolean, how: string, text: string,
   await frame.locator(".tiptap.ProseMirror-focused").waitFor();
 };
 
+/** Replaces a plain text with real key events, on the canvas or in the inspector's content field. */
+const retype: BrowserCommand<[inIframe: boolean, where: string, text: string]> = async (
+  context,
+  inIframe,
+  where,
+  text,
+) => {
+  const canvas = inIframe ? context.iframe.frameLocator("iframe") : context.iframe;
+  const block = canvas.locator('[data-craft-uuid="plain"]');
+  if (where === "canvas") await block.dblclick();
+  else await block.click();
+  const field =
+    where === "canvas" ? block.locator("textarea") : context.iframe.locator('[name="content"]');
+  await field.press("Control+a");
+  await context.page.keyboard.type(text, { delay: 20 });
+  if (where === "canvas") await field.press("Enter");
+};
+
 export default defineConfig({
   plugins: [vue()],
   resolve: {
@@ -41,7 +59,7 @@ export default defineConfig({
       screenshotFailures: false,
       provider: playwright(),
       instances: [{ browser: "chromium" }],
-      commands: { openAndType },
+      commands: { openAndType, retype },
     },
   },
 });

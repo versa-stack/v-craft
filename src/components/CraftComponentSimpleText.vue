@@ -14,8 +14,8 @@
       v-if="isEditing"
       ref="textareaRef"
       class="editable-text__textarea"
-      :value="text"
-      @input="adjustTextareaHeight"
+      :value="draft"
+      @input="onInput"
       @blur="finishEditing"
       @keyup.enter.exact="finishEditing"
       @keyup.esc="cancelEditing"
@@ -28,6 +28,7 @@ import { ref, computed, inject, watch, nextTick, toRefs } from "vue";
 import type { CraftNode } from "../lib/craftNode";
 import { useCraftNode } from "./composable/useCraftNode";
 import { useEditor } from "../store/editor";
+import { shownTextLocale } from "../lib/richText";
 import { vCraftRichTextKey } from "./richTextContext";
 
 interface Props {
@@ -66,15 +67,13 @@ const enabled = editor ? toRefs(editor).enabled : ref(false);
 const isEditing = ref(false);
 const textareaRef = ref<HTMLTextAreaElement | null>(null);
 const originalValue = ref("");
+// What is typed. A re-render writes the bound value back into the textarea.
+const draft = ref("");
 const { craftNode } = useCraftNode();
 
 // The language and fallback resolve as for rich text: the node's, else the site's.
 const site = inject(vCraftRichTextKey, undefined);
-const shownLocale = computed(() =>
-  [props.locale ?? site?.value.locale, props.fallbackLocale ?? site?.value.fallbackLocale].find(
-    (key): key is string => !!key && typeof props.translations?.[key] === "string",
-  ),
-);
+const shownLocale = computed(() => shownTextLocale(props, site?.value));
 const text = computed(() => props.translations?.[shownLocale.value ?? ""] ?? props.content);
 
 const editorEnabled = computed(() => !!editor && enabled.value);
@@ -86,6 +85,7 @@ const handleDoubleClick = () => {
 
 const startEditing = () => {
   originalValue.value = text.value;
+  draft.value = text.value;
   isEditing.value = true;
   editor?.disableDragging();
   nextTick(() => {
@@ -101,6 +101,11 @@ const adjustTextareaHeight = () => {
     textareaRef.value.style.height = "auto";
     textareaRef.value.style.height = `${textareaRef.value.scrollHeight}px`;
   }
+};
+
+const onInput = (event: Event) => {
+  draft.value = (event.target as HTMLTextAreaElement).value;
+  adjustTextareaHeight();
 };
 
 const finishEditing = async () => {
