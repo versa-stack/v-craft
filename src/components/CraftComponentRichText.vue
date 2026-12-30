@@ -157,13 +157,13 @@ function finishEditing() {
       [editingLocale]: content,
     };
     if (node) {
-      editor?.nodeMap.set(node.uuid, { ...node, props: { ...node.props, translations: nodeTranslations } });
+      editor?.replaceNode(node.uuid, { ...node, props: { ...node.props, translations: nodeTranslations } });
     }
     emit("update:translations", { ...props.translations, ...nodeTranslations });
     return;
   }
   if (node) {
-    editor?.nodeMap.set(node.uuid, { ...node, props: { ...node.props, content } });
+    editor?.replaceNode(node.uuid, { ...node, props: { ...node.props, content } });
   }
   emit("update:content", content);
 }

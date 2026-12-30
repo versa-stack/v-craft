@@ -48,7 +48,7 @@ export const createVCraftEditorStore = (): VCraftEditorStore => {
         }
 
         const converted = convertSimpleTextNodeToRichText(node);
-        this.replaceNode(converted);
+        this.replaceNode(nodeUuid, converted);
         return converted;
       },
     }),

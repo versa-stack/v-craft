@@ -51,7 +51,13 @@ function mountCanvas(
     props: { content: document, ...props },
     slots: {},
   };
-  editor.nodeMap.set(node.uuid, node);
+  const parent: CraftNode = {
+    uuid: "parent",
+    componentName: "CraftCanvas",
+    props: {},
+    slots: { default: [node] },
+  };
+  editor.setNodes([parent]);
   const resolver = ref(new CraftNodeResolver(defaultResolvers));
   const canvas = mount(CraftNodeEditor, {
     attachTo: window.document.body,
@@ -66,6 +72,7 @@ function mountCanvas(
     canvas,
     editor,
     node,
+    parent,
     richText: canvas.getComponent(CraftComponentRichText),
   };
 }
@@ -190,6 +197,46 @@ describe("CraftComponentRichText", () => {
     );
     expect(canvas.get(".tiptap p").text()).toBe("");
     expect(loadRichTextEditor).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    {
+      field: "default content",
+      props: undefined,
+      expected: { content: plainTextToRichText("Original revised") },
+    },
+    {
+      field: "localized translation",
+      props: { locale: "fr", translations: { fr: plainTextToRichText("Bonjour") } },
+      expected: {
+        content,
+        translations: { fr: plainTextToRichText("Bonjour revised") },
+      },
+    },
+  ])("notifies subscribers and replaces the parent slot after saving $field", async ({ props, expected }) => {
+    const { canvas, richText, editor, node, parent } = mountCanvas(true, content, props);
+    await richText.trigger("dblclick");
+    await vi.waitFor(() => expect(canvas.find(".tiptap").exists()).toBe(true));
+    const field = canvas.get(".tiptap");
+    (field.element as HTMLElement & { editor: Editor }).editor.commands.insertContent(" revised");
+
+    const originalSlotNode = editor.nodeMap.get(parent.uuid)?.slots.default[0];
+    const subscriber = vi.fn(() => ({
+      treeNode: editor.nodeTree[0].slots.default[0],
+      slotNode: editor.nodeMap.get(parent.uuid)?.slots.default[0],
+      mappedNode: editor.nodeMap.get(node.uuid),
+    }));
+    const unsubscribe = editor.subscribe(subscriber);
+    try {
+      await field.trigger("keydown", { key: "Escape" });
+      const snapshot = subscriber.mock.results.at(-1)?.value;
+      expect(snapshot?.treeNode.props).toMatchObject(expected);
+      expect(snapshot?.slotNode).not.toBe(originalSlotNode);
+      expect(snapshot?.slotNode).toBe(snapshot?.mappedNode);
+      expect(editor.nodeMap.get(parent.uuid)?.slots.default[0]).toBe(snapshot?.mappedNode);
+    } finally {
+      unsubscribe();
+    }
   });
 
   it("edits fallback text into the requested locale without modifying the base or fallback", async () => {
