@@ -20,6 +20,8 @@ export default defineConfig({
     vue(),
     dts({
       insertTypesEntry: true,
+      // Without it the source alias ends up in the published declarations.
+      aliasesExclude: [/^@versa-stack\/craft-core/],
       include: ["src/**/*.ts", "src/**/*.vue"],
       outDir: "dist/types",
       // Consumers resolve @versa-stack/craft-core through its published
