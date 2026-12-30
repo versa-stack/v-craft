@@ -249,7 +249,13 @@ const TokenTextStyle = TextStyle.extend({
 });
 
 const extensions = [
-  StarterKit.configure({
+  StarterKit.extend({
+    addExtensions() {
+      return this.parent?.().map((extension) => extension.name === "listItem"
+        ? extension.extend({ content: "block+" })
+        : extension) ?? [];
+    },
+  }).configure({
     blockquote: false,
     code: false,
     codeBlock: false,

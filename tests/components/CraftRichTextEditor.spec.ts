@@ -104,6 +104,42 @@ describe("CraftRichTextEditor", () => {
     ] }] }] });
   });
 
+  it("preserves a heading-first list item through editing and reopening", async () => {
+    const document: RichTextDocument = {
+      type: "doc",
+      content: [{
+        type: "bulletList",
+        content: [{
+          type: "listItem",
+          content: [
+            { type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: "List heading" }] },
+            { type: "paragraph", content: [{ type: "text", text: "List text" }] },
+          ],
+        }],
+      }],
+    };
+    expect(isRichTextDocument(document)).toBe(true);
+    const { editor, emitted, wrapper } = await mountEditor(document);
+    expect(wrapper.get(".tiptap li > h2:first-child").text()).toBe("List heading");
+    expect(wrapper.get(".tiptap li > p").text()).toBe("List text");
+
+    editor().commands.insertContent(" revised");
+    const saved = emitted();
+    expect(saved?.content?.[0]).toMatchObject({
+      type: "bulletList",
+      content: [{
+        type: "listItem",
+        content: [
+          { type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: "List heading" }] },
+          { type: "paragraph", content: [{ type: "text", text: "List text revised" }] },
+        ],
+      }],
+    });
+    const reopened = await mountEditor(saved);
+    expect(reopened.wrapper.get(".tiptap li > h2:first-child").text()).toBe("List heading");
+    expect(reopened.wrapper.get(".tiptap li > p").text()).toBe("List text revised");
+  });
+
   it("applies supported links, rejects other URLs, and removes links", async () => {
     const { editor, wrapper, toolbar, selectText, emitted } = await mountEditor();
     await selectText();
