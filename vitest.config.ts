@@ -20,7 +20,6 @@ export default defineConfig({
         '*.config.{js,ts}',
         '**/node_modules/**',
         '**/dist/**',
-        ''
       ],
     },
   },

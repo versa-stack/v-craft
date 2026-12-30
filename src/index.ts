@@ -9,6 +9,7 @@ export * from "./lib/CraftNodeResolver";
 export * from "./lib/mapData";
 export * from "./lib/model";
 export * from "./lib/renderCraftNodes";
+export * from "./lib/richText";
 export * from "./resolvers/default";
 export {
   createVCraftEditorStore,
