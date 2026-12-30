@@ -13,5 +13,15 @@ export const defaultBlueprints = {
         componentName: "p",
       },
     },
+    CraftComponentRichText: {
+      label: "Rich text",
+      componentName: "CraftComponentRichText",
+      props: {
+        content: {
+          type: "doc",
+          content: [{ type: "paragraph", content: [{ type: "text", text: "Double-click to edit rich text." }] }],
+        },
+      },
+    },
   },
 };

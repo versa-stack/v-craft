@@ -42,6 +42,7 @@ export type RichTextTokenResolver = (kind: RichTextTokenKind, token: string) => 
 export type RichTextRenderOptions = {
   /** Resolves theme tokens to CSS values. Supply only trusted host configuration. */
   resolveToken?: RichTextTokenResolver;
+  interactiveLinks?: boolean;
 };
 
 const blockTypes = ["paragraph", "heading", "bulletList", "orderedList"];
@@ -181,8 +182,12 @@ function renderMarks(
         break;
       case "link":
         if (!linked && isSafeRichTextHref(attrs?.href)) {
-          const external = attrs.target === "_blank" ? { target: "_blank", rel: "noopener noreferrer" } : {};
-          child = h("a", { href: attrs.href, ...external }, [child]);
+          if (options.interactiveLinks === false) {
+            child = h("span", { class: "v-craft-rich-text-link", style: { textDecoration: "underline" } }, [child]);
+          } else {
+            const external = attrs.target === "_blank" ? { target: "_blank", rel: "noopener noreferrer" } : {};
+            child = h("a", { href: attrs.href, ...external }, [child]);
+          }
           linked = true;
         }
         break;

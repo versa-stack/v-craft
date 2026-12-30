@@ -1,5 +1,6 @@
 import { CraftNode } from "../lib/craftNode";
 import CraftCanvas from "./CraftCanvas.vue";
+import CraftComponentRichText from "./CraftComponentRichText.vue";
 import CraftComponentSimpleText from "./CraftComponentSimpleText.vue";
 import CraftEditor from "./CraftEditor.vue";
 import CraftEditorBlueprint from "./CraftEditorBlueprint.vue";
@@ -17,6 +18,7 @@ import CraftFrame from "./CraftFrame.vue";
 import CraftNodeEditor from "./CraftNodeEditor.vue";
 import CraftNodeViewer from "./CraftNodeViewer.vue";
 import CraftRichTextViewer from "./CraftRichTextViewer.vue";
+import { CraftRichTextEditor } from "./lazyRichTextEditor";
 import CraftLinkedNode from "./CraftLinkedNode.vue";
 import CraftIframe from "./CraftIframe.vue";
 import CraftStaticRenderer from "./CraftStaticRenderer.vue";
@@ -25,6 +27,7 @@ import * as Utils from "./utils";
 
 export {
   CraftCanvas,
+  CraftComponentRichText,
   CraftComponentSimpleText,
   CraftEditor,
   CraftEditorBlueprint,
@@ -43,6 +46,7 @@ export {
   CraftLinkedNode,
   CraftNodeEditor,
   CraftNodeViewer,
+  CraftRichTextEditor,
   CraftRichTextViewer,
   CraftStaticRenderer,
   Utils,

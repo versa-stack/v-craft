@@ -46,6 +46,8 @@ export default defineConfig({
         "pinia",
         "uuid",
         "jsonpath-plus",
+        /^@tiptap\//,
+        /^prosemirror-/,
       ],
       output: {
         // One file per source module, so a consumer that only renders pages
