@@ -13,7 +13,6 @@ import { CraftNode } from "../../src/lib/craftNode";
 import CraftNodeResolver, {
   CraftNodeResolverMap,
 } from "../../src/lib/CraftNodeResolver";
-import { useEditor } from "../../src/store/editor";
 
 const resolverMap: CraftNodeResolverMap<any> = {
   CraftCanvas: { componentName: "CraftCanvas" },
@@ -159,7 +158,7 @@ describe("node data context mapping", () => {
   });
 
   it("resolves node data through the live editor (CraftNodeViewer preview path)", () => {
-    const editor = useEditor();
+    const editor = stores.editor;
     const textNode = makeTextNode("$.title");
     const wrapperNode: CraftNode = {
       uuid: uuidv4(),

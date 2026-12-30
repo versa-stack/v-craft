@@ -1,15 +1,25 @@
-import { useEditor, VCraftEditorStoreKey } from "../src/store/editor";
-import { useIndicator, VCraftIndicatorStoreKey } from "../src/store/indicator";
+import {
+  createVCraftEditorStore,
+  useEditor,
+  VCraftEditorStoreKey,
+} from "../src/store/editor";
+import {
+  createVCraftIndicatorStore,
+  useIndicator,
+  VCraftIndicatorStoreKey,
+} from "../src/store/indicator";
 
 /**
- * The default editor and indicator stores, reset, plus a `provide` object a
- * mounted tree can receive so the test and the components share them.
+ * Fresh editor and indicator stores — never the default ones a stray
+ * `useEditor()`/`useIndicator()` outside setup would find — plus a `provide`
+ * object a mounted tree can receive so the test and the components share them.
  */
 export const freshStores = () => {
-  const editor = useEditor();
-  editor.$reset();
-  const indicator = useIndicator();
-  indicator.$reset();
+  const editor = createVCraftEditorStore();
+  const indicator = createVCraftIndicatorStore();
+  if (editor === useEditor() || indicator === useIndicator()) {
+    throw new Error("freshStores must not return the default stores");
+  }
   return {
     editor,
     indicator,

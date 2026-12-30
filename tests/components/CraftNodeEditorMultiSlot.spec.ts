@@ -11,7 +11,6 @@ import CraftNodeResolver, {
   CraftNodeResolverMap,
 } from "../../src/lib/CraftNodeResolver";
 import CraftComponentSimpleText from "../../src/components/CraftComponentSimpleText.vue";
-import { useEditor } from "../../src/store/editor";
 
 const TwoSlotComponent = defineComponent({
   name: "TwoSlotComponent",
@@ -109,7 +108,7 @@ const mountViewer = (craftNode: CraftNode, resolver: any, components: Record<str
 describe("CraftNodeEditor - multi-slot components", () => {
   beforeEach(() => {
     stores = freshStores();
-    const editor = useEditor();
+    const editor = stores.editor;
     editor.enable();
   });
 
@@ -210,7 +209,7 @@ describe("CraftNodeEditor - multi-slot components", () => {
 describe("CraftNodeViewer - multi-slot components", () => {
   beforeEach(() => {
     stores = freshStores();
-    const editor = useEditor();
+    const editor = stores.editor;
     editor.enable();
   });
 

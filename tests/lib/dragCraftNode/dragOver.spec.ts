@@ -5,8 +5,8 @@ import { freshStores } from "../../helpers";
 import { CraftNode } from "../../../src/lib/craftNode";
 import CraftNodeResolver from "../../../src/lib/CraftNodeResolver";
 import dragOver from "../../../src/lib/dragCraftNode/dragOver";
-import { useEditor } from "../../../src/store/editor";
-import { useIndicator } from "../../../src/store/indicator";
+import type { useEditor } from "../../../src/store/editor";
+import type { useIndicator } from "../../../src/store/indicator";
 import { defaultResolvers } from "../../../src/resolvers/default";
 
 describe("dragCraftNode/dragOver", () => {

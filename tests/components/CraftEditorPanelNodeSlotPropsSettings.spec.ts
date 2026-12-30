@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import CraftEditorPanelNodeSlotPropsSettings from "../../src/components/CraftEditorPanelNodeSlotPropsSettings.vue";
 import CraftNodeResolver from "../../src/lib/CraftNodeResolver";
 import { CraftNode } from "../../src/lib/craftNode";
-import { useEditor } from "../../src/store/editor";
+import type { useEditor } from "../../src/store/editor";
 
 const resolver = computed(
   () =>
@@ -42,7 +42,7 @@ describe("CraftEditorPanelNodeSlotPropsSettings", () => {
 
   beforeEach(() => {
     stores = freshStores();
-    editor = useEditor();
+    editor = stores.editor;
 
     textNode = {
       uuid: uuidv4(),

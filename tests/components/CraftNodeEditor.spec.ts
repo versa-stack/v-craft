@@ -14,7 +14,6 @@ import CraftNodeResolver, {
   CraftNodeResolverMap,
 } from "../../src/lib/CraftNodeResolver";
 import { defaultResolvers } from "../../src/resolvers/default";
-import { useEditor } from "../../src/store/editor";
 
 const createSimpleText = (
   content: string = "Hello World",
@@ -109,7 +108,7 @@ describe("CraftNodeEditor", () => {
 
   it("renders the correct component tree based on craftNode", async () => {
     const craftNode = ref(createCanvas([createSimpleText()]));
-    const editor = useEditor();
+    const editor = stores.editor;
     editor.enable();
 
     const resolver = ref(
@@ -166,7 +165,7 @@ describe("CraftNodeEditor", () => {
   });
 
   it("sets the CraftNode to selected when clicked.", async () => {
-    const editor = useEditor();
+    const editor = stores.editor;
     editor.enable();
     await nextTick();
 
@@ -245,7 +244,7 @@ describe("CraftNodeEditor", () => {
 
   it("renders slot templates for canvas nodes with empty slots", () => {
     const craftNode = ref(createCanvas([]));
-    const editor = useEditor();
+    const editor = stores.editor;
     editor.enable();
 
     const resolver = ref(
@@ -285,7 +284,7 @@ describe("CraftNodeEditor", () => {
       },
       uuid: uuidv4(),
     });
-    const editor = useEditor();
+    const editor = stores.editor;
     editor.enable();
 
     const resolver = ref(
@@ -328,7 +327,7 @@ describe("CraftNodeEditor", () => {
       slots: {
       },
     });
-    const editor = useEditor();
+    const editor = stores.editor;
     editor.enable();
 
     const resolver = ref(
@@ -463,7 +462,7 @@ describe("CraftNodeEditor", () => {
   });
 
   it("renders child nodes inside an async parent component", async () => {
-    const editor = useEditor();
+    const editor = stores.editor;
     editor.enable();
 
     const AsyncParent = defineComponent({
@@ -708,7 +707,7 @@ describe("CraftNodeEditor", () => {
       });
 
     it("captures a native input's typed value and exposes it to another node's click handler via ctx.nodeValues, resolving the target through ctx.getNode", async () => {
-      const editor = useEditor();
+      const editor = stores.editor;
       editor.enable();
 
       const inputNode = { uuid: uuidv4(), componentName: "input", props: {}, slots: {} };
@@ -752,7 +751,7 @@ describe("CraftNodeEditor", () => {
     });
 
     it("shares ctx.state across separately mounted nodes", async () => {
-      const editor = useEditor();
+      const editor = stores.editor;
       editor.enable();
 
       const counterNode = createSimpleText("0", "span");

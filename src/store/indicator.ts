@@ -22,7 +22,11 @@ export const VCraftIndicatorStoreKey: InjectionKey<IndicatorStore> = Symbol(
 const appStores = new WeakMap<App, IndicatorStore>();
 let defaultStore: IndicatorStore | null = null;
 
-const create = (): IndicatorStore =>
+/**
+ * A fresh indicator store — provide it under {@link VCraftIndicatorStoreKey}
+ * to give a subtree its own drop-indicator state.
+ */
+export const createVCraftIndicatorStore = (): IndicatorStore =>
   reactive(createIndicatorStore()) as IndicatorStore;
 
 /**
@@ -42,14 +46,14 @@ export function useIndicator(app?: App): IndicatorStore {
   if (resolvedApp) {
     let store = appStores.get(resolvedApp);
     if (!store) {
-      store = create();
+      store = createVCraftIndicatorStore();
       appStores.set(resolvedApp, store);
     }
     return store;
   }
 
   if (!defaultStore) {
-    defaultStore = create();
+    defaultStore = createVCraftIndicatorStore();
   }
   return defaultStore;
 }

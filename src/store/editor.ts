@@ -26,7 +26,11 @@ export const VCraftEditorStoreKey: InjectionKey<VCraftEditorStore> = Symbol(
 const appStores = new WeakMap<App, VCraftEditorStore>();
 let defaultStore: VCraftEditorStore | null = null;
 
-const create = (): VCraftEditorStore =>
+/**
+ * A fresh editor store — provide it under {@link VCraftEditorStoreKey} to give
+ * a subtree its own editor state, e.g. two editors on one page.
+ */
+export const createVCraftEditorStore = (): VCraftEditorStore =>
   reactive(
     createEditorStore<FormKitSchemaDefinition, Component>(),
   ) as VCraftEditorStore;
@@ -50,14 +54,14 @@ export function useEditor(app?: App): VCraftEditorStore {
   if (resolvedApp) {
     let store = appStores.get(resolvedApp);
     if (!store) {
-      store = create();
+      store = createVCraftEditorStore();
       appStores.set(resolvedApp, store);
     }
     return store;
   }
 
   if (!defaultStore) {
-    defaultStore = create();
+    defaultStore = createVCraftEditorStore();
   }
   return defaultStore;
 }

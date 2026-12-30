@@ -3,11 +3,11 @@ import { v4 as uuidv4 } from "uuid";
 import { beforeEach, describe, expect, it } from "vitest";
 import { CraftNodeResolver } from "../../src";
 import { CraftNode } from "../../src/lib/craftNode";
-import { useEditor } from "../../src/store/editor";
 
 describe("useEditor", () => {
+  let stores: ReturnType<typeof freshStores>;
   beforeEach(() => {
-    freshStores();
+    stores = freshStores();
   });
 
   const createTestNode = (
@@ -22,7 +22,7 @@ describe("useEditor", () => {
   });
 
   it("should initialize with empty state", () => {
-    const store = useEditor();
+    const store = stores.editor;
     expect(store.nodeMap.size).toBe(0);
     expect(store.rootNodes).toEqual([]);
     expect(store.selectedUuid).toBeNull();
@@ -34,7 +34,7 @@ describe("useEditor", () => {
   });
 
   it("should set and clear nodes", () => {
-    const store = useEditor();
+    const store = stores.editor;
     const rootNode = createTestNode({ componentName: "CraftCanvas" });
     const childNode = createTestNode({ parentUuid: rootNode.uuid });
     rootNode.slots = { default: [childNode] };
@@ -49,7 +49,7 @@ describe("useEditor", () => {
   });
 
   it("should toggle node visibility", () => {
-    const store = useEditor();
+    const store = stores.editor;
     const testNode = createTestNode();
 
     store.setNodes([testNode]);
@@ -60,7 +60,7 @@ describe("useEditor", () => {
   });
 
   it("should update node props", () => {
-    const store = useEditor();
+    const store = stores.editor;
     const testNode = createTestNode({ props: { foo: "bar" } });
 
     store.setNodes([testNode]);
@@ -71,7 +71,7 @@ describe("useEditor", () => {
   });
 
   it("should select and drag nodes", () => {
-    const store = useEditor();
+    const store = stores.editor;
     const testNode = createTestNode();
 
     store.selectNode(testNode);
@@ -82,7 +82,7 @@ describe("useEditor", () => {
   });
 
   it("should remove nodes", () => {
-    const store = useEditor();
+    const store = stores.editor;
     const parentNode = createTestNode({ componentName: "CraftCanvas" });
     const childNode = createTestNode({ parentUuid: parentNode.uuid });
     parentNode.slots = { default: [childNode] };
@@ -95,7 +95,7 @@ describe("useEditor", () => {
   });
 
   it("should append nodes", () => {
-    const store = useEditor();
+    const store = stores.editor;
     const resolver = new CraftNodeResolver<any>();
     store.setResolver(resolver);
 
@@ -111,7 +111,7 @@ describe("useEditor", () => {
   });
 
   it("should prepend nodes", () => {
-    const store = useEditor();
+    const store = stores.editor;
     const resolver = new CraftNodeResolver<any>();
     store.setResolver(resolver);
 
@@ -131,7 +131,7 @@ describe("useEditor", () => {
   });
 
   it("should insert nodes before and after", () => {
-    const store = useEditor();
+    const store = stores.editor;
     const resolver = new CraftNodeResolver<any>();
     store.setResolver(resolver);
 
@@ -156,14 +156,14 @@ describe("useEditor", () => {
   });
 
   it("should handle events context", () => {
-    const store = useEditor();
+    const store = stores.editor;
     const context = { foo: "bar" };
     store.setEventsContext(context);
     expect(store.eventsContext).toEqual(context);
   });
 
   it("should return correct getters", () => {
-    const store = useEditor();
+    const store = stores.editor;
     const rootNode = createTestNode({ componentName: "CraftCanvas" });
     const childNode = createTestNode({ parentUuid: rootNode.uuid });
     rootNode.slots = { default: [childNode] };
@@ -179,7 +179,7 @@ describe("useEditor", () => {
   });
 
   it("should ensure nodeTree always represents the actual state of nodeMap", () => {
-    const store = useEditor();
+    const store = stores.editor;
     const resolver = new CraftNodeResolver<any>();
     store.setResolver(resolver);
 
@@ -231,7 +231,7 @@ describe("useEditor", () => {
   });
 
   it("should add new nodes to nodeMap when appending", () => {
-    const store = useEditor();
+    const store = stores.editor;
     const resolver = new CraftNodeResolver<any>();
     store.setResolver(resolver);
 
@@ -248,7 +248,7 @@ describe("useEditor", () => {
   });
 
   it("should add new nodes to nodeMap when prepending", () => {
-    const store = useEditor();
+    const store = stores.editor;
     const resolver = new CraftNodeResolver<any>();
     store.setResolver(resolver);
 
@@ -265,7 +265,7 @@ describe("useEditor", () => {
   });
 
   it("should add new nodes to nodeMap when inserting before", () => {
-    const store = useEditor();
+    const store = stores.editor;
     const resolver = new CraftNodeResolver<any>();
     store.setResolver(resolver);
 
@@ -282,7 +282,7 @@ describe("useEditor", () => {
   });
 
   it("should add new nodes to nodeMap when inserting after", () => {
-    const store = useEditor();
+    const store = stores.editor;
     const resolver = new CraftNodeResolver<any>();
     store.setResolver(resolver);
 
@@ -299,7 +299,7 @@ describe("useEditor", () => {
   });
 
   it("should initialize slots from resolver when setNodes is called with canvas nodes", () => {
-    const store = useEditor();
+    const store = stores.editor;
     const resolver = new CraftNodeResolver<any>({
       MultiSlotComponent: {
         componentName: "MultiSlotComponent",
@@ -325,13 +325,13 @@ describe("useEditor", () => {
 
   describe("setNodeRuntimeProps", () => {
     it("creates a runtime props entry for a uuid with no prior entry", () => {
-      const store = useEditor();
+      const store = stores.editor;
       store.setNodeRuntimeProps("node-1", { value: "typed" });
       expect(store.nodeRuntimeProps["node-1"]).toEqual({ value: "typed" });
     });
 
     it("merges into an existing entry instead of replacing it", () => {
-      const store = useEditor();
+      const store = stores.editor;
       store.setNodeRuntimeProps("node-1", { value: "typed" });
       store.setNodeRuntimeProps("node-1", { disabled: true });
       expect(store.nodeRuntimeProps["node-1"]).toEqual({
@@ -341,14 +341,14 @@ describe("useEditor", () => {
     });
 
     it("overwrites only the keys provided in the patch", () => {
-      const store = useEditor();
+      const store = stores.editor;
       store.setNodeRuntimeProps("node-1", { value: "first" });
       store.setNodeRuntimeProps("node-1", { value: "second" });
       expect(store.nodeRuntimeProps["node-1"]).toEqual({ value: "second" });
     });
 
     it("keeps separate uuids independent", () => {
-      const store = useEditor();
+      const store = stores.editor;
       store.setNodeRuntimeProps("node-1", { value: "a" });
       store.setNodeRuntimeProps("node-2", { value: "b" });
       expect(store.nodeRuntimeProps["node-1"]).toEqual({ value: "a" });

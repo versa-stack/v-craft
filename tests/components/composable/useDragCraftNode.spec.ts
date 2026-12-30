@@ -5,7 +5,7 @@ import { freshStores } from "../../helpers";
 import { CraftNode } from "../../../src/lib/craftNode";
 import CraftNodeResolver from "../../../src/lib/CraftNodeResolver";
 import useDragCraftNode from "../../../src/components/composable/useDragCraftNode";
-import { useEditor } from "../../../src/store/editor";
+import type { useEditor } from "../../../src/store/editor";
 import { defaultResolvers } from "../../../src/resolvers/default";
 
 describe("useDragCraftNode", () => {

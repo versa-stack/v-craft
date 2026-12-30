@@ -13,7 +13,6 @@ import CraftNodeResolver, {
   CraftNodeResolverMap,
 } from "../../src/lib/CraftNodeResolver";
 import { defaultResolvers } from "../../src/resolvers/default";
-import { useEditor } from "../../src/store/editor";
 
 const createSimpleText = (
   content: string = "Hello World",
@@ -152,7 +151,7 @@ describe("CraftNodeViewer", () => {
 
   it("renders the correct component tree based on craftNode", async () => {
     const craftNode = ref(createCanvas([createSimpleText()]));
-    const editor = useEditor();
+    const editor = stores.editor;
     editor.enable();
 
     const resolver = ref(
@@ -428,7 +427,7 @@ describe("CraftNodeViewer", () => {
       });
 
     it("captures a native input's typed value and exposes it to another node's click handler via ctx.nodeValues, resolving the target through ctx.getNode", async () => {
-      const editor = useEditor();
+      const editor = stores.editor;
 
       const inputNode = { uuid: uuidv4(), componentName: "input", props: {}, slots: {} };
       const outputNode = createSimpleText("before", "span");
@@ -471,7 +470,7 @@ describe("CraftNodeViewer", () => {
     });
 
     it("shares ctx.state across separately mounted nodes", async () => {
-      const editor = useEditor();
+      const editor = stores.editor;
 
       const counterNode = createSimpleText("0", "span");
       const makeIncrementNode = () => ({

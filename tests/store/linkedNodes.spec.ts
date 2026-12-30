@@ -8,7 +8,6 @@ import CraftNodeViewer from "../../src/components/CraftNodeViewer.vue";
 import { CraftNode, craftNodeCanBeChildOf } from "../../src/lib/craftNode";
 import CraftNodeResolver from "../../src/lib/CraftNodeResolver";
 import { defaultResolvers } from "../../src/resolvers/default";
-import { useEditor } from "../../src/store/editor";
 
 const text = (uuid: string, content = "hi"): CraftNode => ({
   uuid,
@@ -39,7 +38,7 @@ describe("linked nodes", () => {
   beforeEach(() => { stores = freshStores(); });
 
   it("serializes an instance as {uuid, link, label} with no children", () => {
-    const editor = useEditor();
+    const editor = stores.editor;
     editor.setResolver(resolver());
     editor.setNodes([page()]);
     const inst = editor.nodeTree[0].slots.default[0];
@@ -48,20 +47,20 @@ describe("linked nodes", () => {
   });
 
   it("refuses a drop onto an instance or a descendant of one", () => {
-    const editor = useEditor();
+    const editor = stores.editor;
     const r = resolver();
     editor.setResolver(r);
     editor.setNodes([page()]);
     const inst = editor.nodeMap.get("inst")!;
     const descendant = { ...canvas("d", []), parentUuid: "inst" };
     const blueprint = text("new");
-    expect(craftNodeCanBeChildOf(blueprint, inst, r)).toBe(false);
-    expect(craftNodeCanBeChildOf(blueprint, descendant, r)).toBe(false);
-    expect(craftNodeCanBeChildOf(blueprint, editor.nodeMap.get("root")!, r)).toBe(true);
+    expect(craftNodeCanBeChildOf(editor, blueprint, inst, r)).toBe(false);
+    expect(craftNodeCanBeChildOf(editor, blueprint, descendant, r)).toBe(false);
+    expect(craftNodeCanBeChildOf(editor, blueprint, editor.nodeMap.get("root")!, r)).toBe(true);
   });
 
   it("deleting the instance removes only the instance node", () => {
-    const editor = useEditor();
+    const editor = stores.editor;
     editor.setResolver(resolver());
     editor.setNodes([page()]);
     editor.removeNode(editor.nodeMap.get("inst")!);
@@ -69,7 +68,7 @@ describe("linked nodes", () => {
   });
 
   const mountInstance = (resolveLink: (l: any) => Promise<CraftNode | null>) => {
-    const editor = useEditor();
+    const editor = stores.editor;
     const r = resolver();
     editor.setResolver(r);
     editor.setLinkResolver(resolveLink);
