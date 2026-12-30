@@ -22,3 +22,20 @@ export default defineComponent({
   },
 });
 </script>
+
+<style>
+.v-craft-rich-text :where(ol, ul) {
+  padding-inline-start: 1.5em;
+}
+
+.v-craft-rich-text :where(ol) { list-style-type: decimal; }
+.v-craft-rich-text :where(ul) { list-style-type: disc; }
+.v-craft-rich-text :where(a) { text-decoration: underline; }
+.v-craft-rich-text :where(h1, h2, h3, h4, h5, h6) { font-weight: bold; }
+.v-craft-rich-text :where(h1) { font-size: 2em; }
+.v-craft-rich-text :where(h2) { font-size: 1.5em; }
+.v-craft-rich-text :where(h3) { font-size: 1.25em; }
+.v-craft-rich-text :where(h4) { font-size: 1.125em; }
+.v-craft-rich-text :where(h5) { font-size: 1em; }
+.v-craft-rich-text :where(h6) { font-size: 0.875em; }
+</style>

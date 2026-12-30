@@ -11,6 +11,16 @@ A component in v-craft is a **regular Vue.js component** that can be dragged, dr
 
 **Important**: Your Vue components **don't need any special wrapping** - they work exactly like normal Vue components!
 
+## Inline rich text
+
+The default blueprints include **Rich text** alongside plain **Text**. In the canvas, double-click a rich text node to edit it. Select text to reveal the floating toolbar for bold, italic, underline, headings, lists, alignment, links, and theme colors, fonts, and sizes. You can also enter a custom hex color. Click **Done**, press **Escape**, or move focus outside the editor to save the changes.
+
+For a custom resolver, register `CraftComponentRichText` under the same component name in the editor canvas. Configure the available theme choices with `colorTokens`, `fontFamilyTokens`, and `fontSizeTokens` (arrays of token names) and, optionally, a trusted `resolveToken(kind, token)` function. Otherwise, the editor and viewer use CSS variables named `--color-*`, `--font-*`, and `--text-*`. Changes are saved as a `RichTextDocument` in the node’s `props.content`, and the component emits `update:content` when the edit is saved.
+
+For a custom editing surface, use the lazy `CraftRichTextEditor` export. Mount it only during editing, pass the same content and theme props, listen to `update:content` for draft JSON, and unmount it on `done`.
+
+Viewer-only apps can use named imports of `CraftComponentRichText` in a `CraftNodeViewer` resolver, or use [`CraftRichTextViewer`](./viewer.md#rich-text-viewer) directly. These viewer paths don't bundle TipTap or ProseMirror. Avoid importing the full `VCraft` plugin or dual-mode `CraftFrame` on pages that must exclude all editor chunks.
+
 ## Understanding CraftCanvas: Container Magic
 
 **CraftCanvas is NOT for wrapping your Vue components** - it's only used in **blueprints** for components that should accept child components.

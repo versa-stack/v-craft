@@ -1,0 +1,485 @@
+<template>
+  <div
+    ref="root"
+    class="v-craft-rich-text-edit"
+    @click.stop
+    @focusout="handleFocusOut"
+    @keydown.esc.stop.prevent="finish"
+  >
+    <EditorContent :editor="editor" />
+    <div
+      v-if="anchor"
+      ref="toolbar"
+      class="v-craft-rich-text-toolbar"
+      :style="anchor"
+      role="group"
+      aria-label="Rich text formatting"
+    >
+      <button
+        v-for="button in markButtons"
+        :key="button.mark"
+        type="button"
+        :aria-label="button.label"
+        :aria-pressed="isActive(button.mark)"
+        @mousedown.prevent
+        @click="toggleMark(button.mark)"
+      >
+        {{ button.text }}
+      </button>
+      <select
+        aria-label="Block format"
+        value=""
+        @change="setBlock"
+      >
+        <option
+          value=""
+          disabled
+          selected
+        >
+          Block
+        </option>
+        <option value="0">
+          Paragraph
+        </option>
+        <option
+          v-for="level in headingLevels"
+          :key="level"
+          :value="level"
+        >
+          Heading {{ level }}
+        </option>
+      </select>
+      <select
+        aria-label="Text alignment"
+        value=""
+        @change="setAlignment"
+      >
+        <option
+          value=""
+          disabled
+          selected
+        >
+          Align
+        </option>
+        <option
+          v-for="alignment in alignments"
+          :key="alignment"
+          :value="alignment"
+        >
+          {{ alignment }}
+        </option>
+      </select>
+      <select
+        v-for="control in styleControls"
+        :key="control.kind"
+        :aria-label="control.label"
+        value=""
+        @change="setStyle(control.kind, takeOption($event) || null)"
+      >
+        <option
+          value=""
+          disabled
+          selected
+        >
+          {{ control.label }}
+        </option>
+        <option value=" ">
+          Default
+        </option>
+        <option
+          v-for="token in control.tokens"
+          :key="token"
+          :value="token"
+        >
+          {{ token }}
+        </option>
+      </select>
+      <form
+        class="v-craft-rich-text-fields"
+        @submit.stop.prevent="applyColor"
+      >
+        <input
+          v-model="customColor"
+          aria-label="Custom hex color"
+          placeholder="#aabbcc"
+        >
+        <button type="submit">
+          Apply color
+        </button>
+      </form>
+      <form
+        class="v-craft-rich-text-fields"
+        @submit.stop.prevent="applyLink"
+      >
+        <input
+          v-model="href"
+          aria-label="Link URL"
+          placeholder="Link URL"
+        >
+        <label><input
+          v-model="openInNewTab"
+          type="checkbox"
+        > New tab</label>
+        <button type="submit">
+          Apply link
+        </button>
+        <button
+          type="button"
+          @mousedown.prevent
+          @click="unsetLink"
+        >
+          Remove link
+        </button>
+      </form>
+      <span
+        v-if="error"
+        role="alert"
+      >{{ error }}</span>
+      <button
+        type="button"
+        @mousedown.prevent
+        @click="finish"
+      >
+        Done
+      </button>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { getSchema, type JSONContent } from "@tiptap/core";
+import { TextAlign } from "@tiptap/extension-text-align";
+import { TextStyle } from "@tiptap/extension-text-style";
+import { StarterKit } from "@tiptap/starter-kit";
+import { EditorContent, useEditor } from "@tiptap/vue-3";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
+import {
+  createEmptyRichTextDocument,
+  isRichTextDocument,
+  isSafeRichTextHref,
+  isValidHexColor,
+  isValidThemeToken,
+  type RichTextDocument,
+  type RichTextTextAlign,
+  type RichTextTokenKind,
+  type RichTextTokenResolver,
+} from "../lib/richText";
+
+const props = withDefaults(defineProps<{
+  content?: RichTextDocument | null;
+  colorTokens?: readonly string[];
+  fontFamilyTokens?: readonly string[];
+  fontSizeTokens?: readonly string[];
+  resolveToken?: RichTextTokenResolver;
+}>(), {
+  content: null,
+  colorTokens: () => ["black", "red-600", "blue-600"],
+  fontFamilyTokens: () => ["sans", "serif", "mono"],
+  fontSizeTokens: () => ["sm", "base", "lg", "xl", "2xl"],
+  resolveToken: undefined,
+});
+
+const emit = defineEmits<{
+  "update:content": [value: RichTextDocument];
+  done: [];
+}>();
+
+const root = ref<HTMLElement>();
+const toolbar = ref<HTMLElement>();
+const anchor = ref<{ left: string; bottom: string }>();
+const revision = ref(0);
+const href = ref("");
+const openInNewTab = ref(false);
+const customColor = ref("");
+const error = ref("");
+let finished = false;
+
+const headingLevels = [1, 2, 3, 4, 5, 6] as const;
+const alignments: RichTextTextAlign[] = ["left", "center", "right", "justify"];
+const markButtons = [
+  { mark: "bold", label: "Bold", text: "B" },
+  { mark: "italic", label: "Italic", text: "I" },
+  { mark: "underline", label: "Underline", text: "U" },
+  { mark: "bulletList", label: "Bullet list", text: "• List" },
+  { mark: "orderedList", label: "Numbered list", text: "1. List" },
+] as const;
+type Format = (typeof markButtons)[number]["mark"];
+
+const styles = {
+  color: { property: "color", prefix: "color", attribute: "data-craft-color" },
+  fontFamily: { property: "font-family", prefix: "font", attribute: "data-craft-font" },
+  fontSize: { property: "font-size", prefix: "text", attribute: "data-craft-size" },
+};
+const styleControls = computed(() => ([
+  { kind: "color", label: "Theme color", tokens: props.colorTokens.filter(isValidThemeToken) },
+  { kind: "fontFamily", label: "Font family", tokens: props.fontFamilyTokens.filter(isValidThemeToken) },
+  { kind: "fontSize", label: "Font size", tokens: props.fontSizeTokens.filter(isValidThemeToken) },
+] as const));
+
+function isStyleValue(kind: RichTextTokenKind, value: unknown): value is string {
+  return isValidThemeToken(value) || (kind === "color" && isValidHexColor(value));
+}
+
+const TokenTextStyle = TextStyle.extend({
+  addAttributes() {
+    return Object.fromEntries((Object.keys(styles) as RichTextTokenKind[]).map((kind) => {
+      const { property, prefix, attribute } = styles[kind];
+      return [kind, {
+        default: null,
+        parseHTML: (element: HTMLElement) => {
+          const token = element.getAttribute(attribute);
+          return isStyleValue(kind, token) ? token : null;
+        },
+        renderHTML: (attrs: Record<string, unknown>) => {
+          const token = attrs[kind];
+          if (!isStyleValue(kind, token)) return {};
+          const value = isValidHexColor(token) ? token
+            : props.resolveToken ? props.resolveToken(kind, token) : `var(--${prefix}-${token})`;
+          return value ? { [attribute]: token, style: `${property}: ${value}` } : { [attribute]: token };
+        },
+      }];
+    }));
+  },
+  parseHTML() {
+    return [
+      ...Object.values(styles).map(({ attribute }) => ({ tag: `span[${attribute}]`, consuming: false })),
+      ...(this.parent?.() ?? []),
+    ];
+  },
+});
+
+const extensions = [
+  StarterKit.configure({
+    blockquote: false,
+    code: false,
+    codeBlock: false,
+    horizontalRule: false,
+    strike: false,
+    trailingNode: false,
+    link: {
+      openOnClick: false,
+      autolink: false,
+      linkOnPaste: false,
+      isAllowedUri: isSafeRichTextHref,
+      HTMLAttributes: { target: null, rel: "noopener noreferrer" },
+    },
+  }),
+  TextAlign.configure({ types: ["paragraph", "heading"], alignments }),
+  TokenTextStyle,
+];
+
+function storageJSON(node: JSONContent): JSONContent {
+  const result: JSONContent = { ...node };
+  if (node.type === "orderedList") {
+    const start = node.attrs?.start;
+    result.attrs = typeof start === "number" && Number.isInteger(start) && start >= 1 && start <= 2_147_483_647
+      ? { start }
+      : { start: 1 };
+  }
+  if (node.marks) {
+    result.marks = node.marks.map((mark) => mark.type === "link"
+      ? { type: "link", attrs: { href: mark.attrs?.href, target: mark.attrs?.target === "_blank" ? "_blank" : null } }
+      : mark);
+  }
+  if (node.content) result.content = node.content.map(storageJSON);
+  return result;
+}
+
+function initialContent(): JSONContent {
+  if (isRichTextDocument(props.content)) {
+    const content = storageJSON(props.content);
+    try {
+      getSchema(extensions).nodeFromJSON(content).check();
+      return content;
+    } catch {
+      // Part 1 accepts empty containers that the editing schema cannot mount.
+    }
+  }
+  return createEmptyRichTextDocument();
+}
+
+const editor = useEditor({
+  extensions,
+  autofocus: "end",
+  content: initialContent(),
+  editorProps: { attributes: { class: "v-craft-rich-text", "aria-label": "Rich text", role: "textbox", "aria-multiline": "true" } },
+  onTransaction: () => { revision.value++; },
+  onSelectionUpdate: ({ editor }) => {
+    const link = editor.getAttributes("link");
+    href.value = link.href ?? "";
+    openInNewTab.value = link.target === "_blank";
+    error.value = "";
+    positionToolbar();
+  },
+  onUpdate: ({ editor }) => {
+    const content = storageJSON(editor.getJSON());
+    if (isRichTextDocument(content)) emit("update:content", content);
+    else error.value = "This content exceeds the supported rich text nesting.";
+    positionToolbar();
+  },
+});
+
+function positionToolbar() {
+  if (!editor.value || !root.value || editor.value.state.selection.empty) {
+    anchor.value = undefined;
+    return;
+  }
+  const bounds = root.value.getBoundingClientRect();
+  const viewport = root.value.ownerDocument.documentElement;
+  const selection = editor.value.state.selection;
+  try {
+    const start = editor.value.view.coordsAtPos(selection.from);
+    const end = editor.value.view.coordsAtPos(selection.to);
+    const center = (start.left + end.right) / 2;
+    const top = Math.min(start.top, end.top);
+    const bottom = Math.max(start.bottom, end.bottom);
+    const height = toolbar.value?.offsetHeight ?? 0;
+    const gap = 6;
+    const below = top < height + gap && viewport.clientHeight - bottom > top;
+    anchor.value = {
+      left: `clamp(${gap - bounds.left}px, calc(${center - bounds.left}px - var(--toolbar-width) / 2), calc(100vw - ${bounds.left + gap}px - var(--toolbar-width)))`,
+      bottom: `${below ? bounds.bottom - bottom - height - gap : bounds.bottom - top + gap}px`,
+    };
+    if (!toolbar.value) void nextTick(() => { if (toolbar.value) positionToolbar(); });
+  } catch {
+    anchor.value = { left: "0px", bottom: "calc(100% + 6px)" };
+  }
+}
+
+function isActive(format: Format) {
+  return revision.value > 0 && !!editor.value?.isActive(format);
+}
+
+function toggleMark(format: Format) {
+  const chain = editor.value?.chain().focus(undefined, { scrollIntoView: false });
+  if (format === "bulletList") chain?.toggleBulletList().run();
+  else if (format === "orderedList") chain?.toggleOrderedList().run();
+  else chain?.toggleMark(format).run();
+}
+
+function takeOption(event: Event) {
+  const select = event.target as HTMLSelectElement;
+  const value = select.value;
+  select.selectedIndex = 0;
+  return value;
+}
+
+function setBlock(event: Event) {
+  const value = takeOption(event);
+  const level = headingLevels.find((level) => String(level) === value);
+  const chain = editor.value?.chain().focus(undefined, { scrollIntoView: false });
+  if (level) chain?.setHeading({ level }).run();
+  else chain?.setParagraph().run();
+}
+
+function setAlignment(event: Event) {
+  const value = takeOption(event);
+  if (alignments.some((alignment) => alignment === value)) {
+    editor.value?.chain().focus(undefined, { scrollIntoView: false }).setTextAlign(value).run();
+  }
+}
+
+function setStyle(kind: RichTextTokenKind, value: string | null) {
+  if (value === " ") value = null;
+  if (value === null || isStyleValue(kind, value)) {
+    error.value = "";
+    editor.value?.chain().focus(undefined, { scrollIntoView: false })
+      .setMark("textStyle", { [kind]: value }).removeEmptyTextStyle().run();
+  }
+}
+
+function applyColor() {
+  const value = customColor.value.trim();
+  if (isValidHexColor(value)) setStyle("color", value);
+  else error.value = "Enter a valid hex color.";
+}
+
+function applyLink() {
+  const url = href.value.trim();
+  if (!isSafeRichTextHref(url)) {
+    error.value = "Enter an HTTP, HTTPS, mailto, tel, or relative URL.";
+    return;
+  }
+  error.value = "";
+  editor.value?.chain().focus(undefined, { scrollIntoView: false })
+    .setLink({ href: url, target: openInNewTab.value ? "_blank" : null }).run();
+}
+
+function unsetLink() {
+  editor.value?.chain().focus(undefined, { scrollIntoView: false }).unsetLink().run();
+  href.value = "";
+  openInNewTab.value = false;
+  error.value = "";
+}
+
+function finish() {
+  if (finished) return;
+  finished = true;
+  emit("done");
+}
+
+function handleFocusOut(event: FocusEvent) {
+  if (event.relatedTarget && !root.value?.contains(event.relatedTarget as Node)) finish();
+}
+
+function handlePointerDown(event: PointerEvent) {
+  if (!root.value?.contains(event.target as Node)) finish();
+}
+
+let ownerDocument: Document | undefined;
+onMounted(() => {
+  ownerDocument = root.value?.ownerDocument;
+  ownerDocument?.addEventListener("pointerdown", handlePointerDown, true);
+  if (ownerDocument?.defaultView?.frameElement) ownerDocument.defaultView.addEventListener("blur", finish);
+});
+onBeforeUnmount(() => {
+  ownerDocument?.removeEventListener("pointerdown", handlePointerDown, true);
+  ownerDocument?.defaultView?.removeEventListener("blur", finish);
+});
+</script>
+
+<style scoped>
+.v-craft-rich-text-edit {
+  position: relative;
+}
+
+.v-craft-rich-text-toolbar {
+  --toolbar-width: min(26rem, calc(100vw - 12px));
+  position: absolute;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  width: var(--toolbar-width);
+  padding: 0.35rem;
+  border: 1px solid #888;
+  border-radius: 0.35rem;
+  color: #171717;
+  background: white;
+  font: 0.8rem/1.3 system-ui, sans-serif;
+  box-shadow: 0 0.25rem 0.75rem #0003;
+}
+
+.v-craft-rich-text-toolbar :is(button, select, input:not([type="checkbox"])) {
+  padding: 0.15rem 0.3rem;
+  border: 1px solid #aaa;
+  border-radius: 0.2rem;
+  background: #f8f8f8;
+}
+
+.v-craft-rich-text-toolbar button[aria-pressed="true"] {
+  background: #dbeafe;
+}
+
+.v-craft-rich-text-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.v-craft-rich-text-fields input:not([type="checkbox"]) {
+  width: 8rem;
+}
+</style>

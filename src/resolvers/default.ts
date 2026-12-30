@@ -1,4 +1,7 @@
 export const defaultResolvers = {
+  CraftComponentRichText: {
+    componentName: "CraftComponentRichText",
+  },
   CraftComponentSimpleText: {
     componentName: "CraftComponentSimpleText",
     eventsSchema: {

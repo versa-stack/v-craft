@@ -101,6 +101,8 @@ import CraftLinkedNode from "./CraftLinkedNode.vue";
 import { useResolveCraftNode } from "./composable/useResolveCraftNode";
 import { CraftNodePropsContext } from "./composable/useResolveCraftNodeProps";
 import { generateColorFromUUID } from "./utils";
+import { loadRichTextEditor } from "./lazyRichTextEditor";
+import { richTextEditorKey } from "./richTextEditorContext";
 
 defineOptions({
   name: "CraftNodeEditor",
@@ -113,6 +115,7 @@ const props = defineProps<{
 
 const { craftNode } = toRefs(props);
 const { editor, visible } = useCraftNodeWrapper(craftNode);
+provide(richTextEditorKey, { currentUuid: () => craftNode.value.uuid, load: loadRichTextEditor });
 const { resolvedNode, resolver, componentToRender, props: nodeProps } =
   useResolveCraftNode(craftNode, () => props.context || {});
 

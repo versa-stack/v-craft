@@ -12,22 +12,39 @@ mkdirSync(cache, { recursive: true });
 const out = mkdtempSync(path.join(cache, "v-craft-viewer-"));
 afterAll(() => rmSync(out, { recursive: true, force: true }));
 
-it("viewer imports leave out FormKit and the editor panels", async () => {
+async function bundle(name: string, imports: string) {
+  const entry = path.join(out, `${name}.js`);
+  writeFileSync(entry, `import { ${imports} } from "./dist/v-craft.es.js";
+console.log(${imports});`);
+  const result = await build({
+    configFile: false, logLevel: "silent",
+    build: { write: false, minify: false, sourcemap: true, lib: { entry, formats: ["es"], fileName: name },
+      rollupOptions: { external: [/^vue/, /^pinia/, /^lodash-es/, /^uuid/, /^jsonpath-plus/, /^@formkit/, /^@tiptap\//, /^prosemirror-/] } },
+  });
+  if (!Array.isArray(result)) throw new Error("Expected Vite library output");
+  return result.flatMap((format) => format.output.filter((file) => file.type === "chunk"));
+}
+
+const editorPackages = /@tiptap|prosemirror/i;
+
+it("viewer imports leave out FormKit, editor panels, and all rich text editor chunks", async () => {
   await build({ root, logLevel: "silent", build: { outDir: path.join(out, "dist") } });
   writeFileSync(path.join(out, "package.json"), JSON.stringify(
     { name: "@versa-stack/v-craft", type: "module", sideEffects: ["*.css", "*.scss"], module: "./dist/v-craft.es.js" }));
-  const entry = path.join(out, "entry.js");
-  writeFileSync(entry, `import { CraftCanvas, CraftComponentSimpleText, CraftNodeResolver, CraftNodeViewer, CraftRichTextViewer, CraftStaticRenderer, defaultResolvers, renderRichText, useEditor } from "./dist/v-craft.es.js";
-console.log(CraftCanvas, CraftComponentSimpleText, CraftNodeResolver, CraftNodeViewer, CraftRichTextViewer, CraftStaticRenderer, defaultResolvers, renderRichText, useEditor);`);
-  const result: any = await build({
-    configFile: false, logLevel: "silent",
-    build: { write: false, minify: false, sourcemap: true, lib: { entry, formats: ["es"], fileName: "viewer" },
-      rollupOptions: { external: [/^vue/, /^pinia/, /^lodash-es/, /^uuid/, /^jsonpath-plus/, /^@formkit/] } },
-  });
-  const code: string = result[0].output[0].code;
+  const viewer = await bundle("viewer", "CraftCanvas, CraftComponentRichText, CraftComponentSimpleText, CraftNodeResolver, CraftNodeViewer, CraftRichTextViewer, CraftStaticRenderer, defaultResolvers, renderRichText, useEditor");
+  const code = viewer.map((chunk) => chunk.code).join("\n");
   expect(code).toContain("CraftNodeViewer");
   expect(code).toContain("CraftRichTextViewer");
-  expect(code + result[0].output[0].map.sources.join("\n")).not.toMatch(/@tiptap|prosemirror/i);
+  expect(code).toContain("CraftComponentRichText");
+  expect(code + viewer.flatMap((chunk) => chunk.map?.sources ?? []).join("\n")).not.toMatch(editorPackages);
+  expect(code).not.toContain("CraftRichTextEditor");
   expect(code).not.toContain("@formkit");
   expect(code).not.toContain("CraftEditorPanel");
+
+  const editor = await bundle("editor", "CraftComponentRichText, CraftNodeEditor, CraftRichTextEditor");
+  expect(editor.find((chunk) => chunk.isEntry)?.code).not.toMatch(editorPackages);
+  const tiptapChunks = editor.filter((chunk) => editorPackages.test(chunk.code));
+  expect(tiptapChunks).toHaveLength(1);
+  expect(tiptapChunks[0].isDynamicEntry).toBe(true);
+  expect(editor.flatMap((chunk) => chunk.dynamicImports)).toContain(tiptapChunks[0].fileName);
 }, 120_000);
