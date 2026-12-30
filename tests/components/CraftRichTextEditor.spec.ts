@@ -508,3 +508,34 @@ describe("CraftRichTextEditor", () => {
     }
   });
 });
+
+describe("language select", () => {
+  it("shows the edited language and emits update:locale on change", async () => {
+    const wrapper = mount(CraftRichTextEditor, {
+      props: {
+        content,
+        locale: "de",
+        languageOptions: [
+          { value: "", label: "Default" },
+          { value: "de", label: "de (no text)" },
+          { value: "en", label: "en" },
+        ],
+      },
+    });
+    await nextTick();
+    const select = wrapper.get('select[aria-label="Language"]');
+    expect((select.element as HTMLSelectElement).value).toBe("de");
+    await select.setValue("en");
+    expect(wrapper.emitted("update:locale")).toEqual([["en"]]);
+    await select.setValue("");
+    expect(wrapper.emitted("update:locale")?.at(-1)).toEqual([null]);
+  });
+
+  it("hides the language select with fewer than two options", async () => {
+    const wrapper = mount(CraftRichTextEditor, {
+      props: { content, languageOptions: [{ value: "", label: "Default" }] },
+    });
+    await nextTick();
+    expect(wrapper.find('select[aria-label="Language"]').exists()).toBe(false);
+  });
+});

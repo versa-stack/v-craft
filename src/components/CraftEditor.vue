@@ -26,18 +26,24 @@
 </template>
 
 <script lang="ts" setup generic="T extends FormKitSchemaDefinition">
-import { provide, ref, toRefs, watch } from "vue";
+import { computed, inject, provide, ref, toRefs, watch } from "vue";
 import { type CraftFrameIFrameProps } from "../lib/model";
 import { type CraftNode } from "../lib/craftNode";
 import CraftNodeResolver from "../lib/CraftNodeResolver";
 import { CraftEditorConfig } from "../lib/model";
+import {
+  mergeRichTextContext,
+  type RichTextContext,
+} from "../lib/richText";
 import { useEditor } from "../store/editor";
 import { useIndicator } from "../store/indicator";
+import { vCraftRichTextKey } from "./richTextContext";
 import { FormKitSchemaDefinition } from '@formkit/core';
 
 const props = defineProps<{
   config: CraftEditorConfig<T>;
   iframe?: CraftFrameIFrameProps;
+  richText?: RichTextContext;
 }>();
 
 const emit = defineEmits<{
@@ -66,4 +72,10 @@ const resolver = ref(
 );
 
 provide("resolver", resolver);
+
+const outerRichText = inject(vCraftRichTextKey, undefined);
+provide(
+  vCraftRichTextKey,
+  computed(() => mergeRichTextContext(outerRichText?.value, props.richText)),
+);
 </script>

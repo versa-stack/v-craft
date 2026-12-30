@@ -51,12 +51,17 @@
   generic="T extends FormKitSchemaDefinition = FormKitSchemaDefinition"
 >
 import { FormKitSchemaDefinition } from "@formkit/core";
-import { toRefs } from "vue";
+import { computed, inject, provide, toRefs } from "vue";
 import { CraftNodeResolverMap } from "../lib/CraftNodeResolver";
 import { type CraftFrameIFrameProps } from "../lib/model";
+import {
+  mergeRichTextContext,
+  type RichTextContext,
+} from "../lib/richText";
 import Indicator from "./CraftDropIndicator.vue";
 import CraftIframe from "./CraftIframe.vue";
 import { useCraftFrame } from "./composable/useCraftFrame";
+import { vCraftRichTextKey } from "./richTextContext";
 
 defineOptions({
   name: "CraftFrame",
@@ -67,12 +72,20 @@ const props = withDefaults(
     iframe?: CraftFrameIFrameProps;
     resolverMap?: CraftNodeResolverMap<T>;
     viewOnly?: boolean;
+    richText?: RichTextContext;
   }>(),
   {
     iframe: undefined,
     resolverMap: undefined,
     viewOnly: false,
+    richText: undefined,
   },
+);
+
+const outerRichText = inject(vCraftRichTextKey, undefined);
+provide(
+  vCraftRichTextKey,
+  computed(() => mergeRichTextContext(outerRichText?.value, props.richText)),
 );
 
 const { iframe } = toRefs(props);

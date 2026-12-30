@@ -114,6 +114,25 @@ describe("useEditor", () => {
     expect(store.convertSimpleTextToRichText(other.uuid)).toBeNull();
   });
 
+  it("converts a rich text node back to simple text", () => {
+    const store = stores.editor;
+    const child = createTestNode({
+      componentName: "CraftComponentSimpleText",
+      props: { content: "Hello", componentName: "p" },
+    });
+    store.setNodes([createTestNode({ slots: { default: [child] } })]);
+    store.convertSimpleTextToRichText(child.uuid);
+    const plain = store.convertRichTextToSimpleText(child.uuid);
+
+    expect(plain).toMatchObject({
+      uuid: child.uuid,
+      componentName: "CraftComponentSimpleText",
+      props: { content: "Hello", componentName: "p" },
+    });
+    expect(store.convertRichTextToSimpleText("missing")).toBeNull();
+    expect(store.convertRichTextToSimpleText(child.uuid)).toBeNull();
+  });
+
   it("should remove nodes", () => {
     const store = stores.editor;
     const parentNode = createTestNode({ componentName: "CraftCanvas" });

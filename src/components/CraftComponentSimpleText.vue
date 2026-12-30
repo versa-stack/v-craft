@@ -9,13 +9,13 @@
     }"
     @dblclick="handleDoubleClick"
   >
-    {{ isEditing ? "" : content }}
+    {{ isEditing ? "" : text }}
     <textarea
       v-if="isEditing"
       ref="textareaRef"
       class="editable-text__textarea"
-      :value="content"
-      @input="adjustTextareaHeight"
+      :value="draft"
+      @input="onInput"
       @blur="finishEditing"
       @keyup.enter.exact="finishEditing"
       @keyup.esc="cancelEditing"
@@ -24,20 +24,29 @@
 </template>
 
 <script lang="ts" setup>
-import { ref, computed, watch, nextTick, toRefs } from "vue";
+import { ref, computed, inject, watch, nextTick, toRefs } from "vue";
+import type { CraftNode } from "../lib/craftNode";
 import { useCraftNode } from "./composable/useCraftNode";
 import { useEditor } from "../store/editor";
+import { shownTextLocale } from "../lib/richText";
+import { vCraftRichTextKey } from "./richTextContext";
 
 interface Props {
   content?: string;
   placeholder?: string;
   componentName?: string;
+  translations?: Record<string, string>;
+  locale?: string | null;
+  fallbackLocale?: string | null;
 }
 
 const props = withDefaults(defineProps<Props>(), {
   content: "Lorem ipsum dolor sit amet...",
   placeholder: "",
   componentName: "div",
+  translations: undefined,
+  locale: null,
+  fallbackLocale: null,
 });
 
 const emit = defineEmits<{
@@ -58,7 +67,14 @@ const enabled = editor ? toRefs(editor).enabled : ref(false);
 const isEditing = ref(false);
 const textareaRef = ref<HTMLTextAreaElement | null>(null);
 const originalValue = ref("");
+// What is typed. A re-render writes the bound value back into the textarea.
+const draft = ref("");
 const { craftNode } = useCraftNode();
+
+// The language and fallback resolve as for rich text: the node's, else the site's.
+const site = inject(vCraftRichTextKey, undefined);
+const shownLocale = computed(() => shownTextLocale(props, site?.value));
+const text = computed(() => props.translations?.[shownLocale.value ?? ""] ?? props.content);
 
 const editorEnabled = computed(() => !!editor && enabled.value);
 const canEdit = computed(() => editorEnabled.value && !isEditing.value);
@@ -68,7 +84,8 @@ const handleDoubleClick = () => {
 };
 
 const startEditing = () => {
-  originalValue.value = props.content;
+  originalValue.value = text.value;
+  draft.value = text.value;
   isEditing.value = true;
   editor?.disableDragging();
   nextTick(() => {
@@ -86,6 +103,11 @@ const adjustTextareaHeight = () => {
   }
 };
 
+const onInput = (event: Event) => {
+  draft.value = (event.target as HTMLTextAreaElement).value;
+  adjustTextareaHeight();
+};
+
 const finishEditing = async () => {
   editor?.enableDragging();
   if (!isEditing.value) return;
@@ -93,23 +115,29 @@ const finishEditing = async () => {
   isEditing.value = false;
   const newValue = textareaRef.value?.value.trim() ?? "";
 
-  if (newValue !== props.content && craftNode.value?.uuid) {
-    editor?.nodeMap.set(craftNode.value.uuid, {
-      ...craftNode.value,
-      props: {
-        ...craftNode.value.props,
-        content: newValue,
-      },
-    });
+  const uuid = craftNode.value?.uuid;
+  if (newValue === text.value || !uuid) return;
+  const node: CraftNode | undefined = editor?.nodeMap.get(uuid) ?? craftNode.value;
+  if (!node) return;
+  const locale = shownLocale.value;
+  editor?.replaceNode(uuid, {
+    ...node,
+    props: {
+      ...node.props,
+      ...(locale
+        ? { translations: { ...props.translations, [locale]: newValue } }
+        : { content: newValue }),
+    },
+  });
+  if (locale) return;
 
-    await nextTick();
-    emit("update:content", newValue);
-  }
+  await nextTick();
+  emit("update:content", newValue);
 };
 
 const cancelEditing = () => {
   isEditing.value = false;
-  emit("update:content", originalValue.value);
+  if (!shownLocale.value) emit("update:content", originalValue.value);
 };
 
 if (editor) {

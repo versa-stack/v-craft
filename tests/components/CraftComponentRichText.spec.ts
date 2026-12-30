@@ -2,16 +2,18 @@ import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import type { Editor } from "@tiptap/core";
 import { freshStores } from "../helpers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createSSRApp, h, ref } from "vue";
+import { computed, createSSRApp, h, ref } from "vue";
 import { renderToString } from "vue/server-renderer";
 import CraftComponentRichText from "../../src/components/CraftComponentRichText.vue";
 import CraftNodeEditor from "../../src/components/CraftNodeEditor.vue";
 import { loadRichTextEditor } from "../../src/components/lazyRichTextEditor";
+import { vCraftRichTextKey } from "../../src/components/richTextContext";
 import CraftNodeResolver from "../../src/lib/CraftNodeResolver";
 import type { CraftNode } from "../../src/lib/craftNode";
 import {
   createEmptyRichTextDocument,
   plainTextToRichText,
+  type RichTextContext,
   type RichTextDocument,
 } from "../../src/lib/richText";
 import { defaultResolvers } from "../../src/resolvers/default";
@@ -41,6 +43,7 @@ function mountCanvas(
   enabled: boolean,
   document = content,
   props?: Record<string, unknown>,
+  richText?: RichTextContext,
 ) {
   const stores = freshStores();
   const editor = stores.editor;
@@ -65,7 +68,11 @@ function mountCanvas(
     global: {
       components: { CraftComponentRichText },
       stubs: ["CraftNodeViewer"],
-      provide: { ...stores.provide, resolver },
+      provide: {
+        ...stores.provide,
+        resolver,
+        ...(richText ? { [vCraftRichTextKey]: computed(() => richText) } : {}),
+      },
     },
   });
   return {
@@ -134,6 +141,20 @@ describe("CraftComponentRichText", () => {
     }
   });
 
+  it("renders the site language on the server from the plugin context", async () => {
+    const app = createSSRApp({
+      render: () =>
+        h(CraftComponentRichText, {
+          content,
+          translations: { de: plainTextToRichText("Hallo") },
+        }),
+    });
+    app.provide(vCraftRichTextKey, computed(() => ({ locale: "de" })));
+    const html = await renderToString(app);
+    expect(html).toContain("<p>Hallo</p>");
+    expect(html).not.toContain("Original");
+  });
+
   it.each(["Enter", " "])(
     "opens with %j and restores focus on Escape",
     async (key) => {
@@ -149,7 +170,7 @@ describe("CraftComponentRichText", () => {
           canvas.get(".tiptap").element,
         ),
       );
-      expect(richText.attributes("tabindex")).toBeUndefined();
+      expect(richText.attributes("tabindex")).toBe("-1");
       expect(richText.attributes("role")).toBeUndefined();
       expect(richText.attributes("aria-label")).toBeUndefined();
       await canvas.get(".tiptap").trigger("keydown", { key: "Escape" });
@@ -343,5 +364,146 @@ describe("CraftComponentRichText", () => {
     );
     expect(richText.get(".v-craft-rich-text").text()).toBe("Original");
     expect(editor.draggingDisabled).toBe(false);
+  });
+
+  it("stores characters typed without a pause after the first opening", async () => {
+    const actual = await vi.importActual<
+      typeof import("../../src/components/lazyRichTextEditor")
+    >("../../src/components/lazyRichTextEditor");
+    vi.mocked(loadRichTextEditor).mockImplementationOnce(
+      () =>
+        new Promise((resolve) =>
+          setTimeout(() => resolve(actual.loadRichTextEditor()), 30),
+        ),
+    );
+    const { canvas, richText, editor, node } = mountCanvas(true);
+    (richText.element as HTMLElement).focus();
+    await richText.trigger("keydown", { key: "Enter" });
+    for (const key of ["h", "i"]) {
+      await richText.trigger("keydown", { key });
+    }
+    await vi.waitFor(() =>
+      expect(canvas.find(".tiptap").exists()).toBe(true),
+    );
+    await vi.waitFor(() =>
+      expect(canvas.get(".tiptap").text()).toBe("Originalhi"),
+    );
+    await canvas.get(".tiptap").trigger("keydown", { key: "Escape" });
+    expect(editor.nodeMap.get(node.uuid)?.props.content).toMatchObject({
+      content: [{ content: [{ text: "Originalhi" }] }],
+    });
+  });
+
+  it("stores characters typed without a pause after a later opening", async () => {
+    const { canvas, richText, editor, node } = mountCanvas(true);
+    (richText.element as HTMLElement).focus();
+    await richText.trigger("keydown", { key: "Enter" });
+    await vi.waitFor(() =>
+      expect(canvas.find(".tiptap").exists()).toBe(true),
+    );
+    await canvas.get(".tiptap").trigger("keydown", { key: "Escape" });
+    await vi.waitFor(() =>
+      expect(window.document.activeElement).toBe(richText.element),
+    );
+
+    await richText.trigger("keydown", { key: "Enter" });
+    await richText.trigger("keydown", { key: "x" });
+    await vi.waitFor(() =>
+      expect(canvas.get(".tiptap").text()).toBe("Originalx"),
+    );
+    await canvas.get(".tiptap").trigger("keydown", { key: "Escape" });
+    expect(editor.nodeMap.get(node.uuid)?.props.content).toMatchObject({
+      content: [{ content: [{ text: "Originalx" }] }],
+    });
+  });
+
+  it("renders the site language from the context without storing it on the node", async () => {
+    const translations = { de: plainTextToRichText("Hallo"), en: plainTextToRichText("Hello") };
+    const { richText, editor, node } = mountCanvas(
+      false,
+      content,
+      { translations },
+      { locale: "de", fallbackLocale: "en", messages: { edit: "Bearbeiten" } },
+    );
+    expect(richText.get(".v-craft-rich-text p").text()).toBe("Hallo");
+    const stored = editor.nodeMap.get(node.uuid)?.props;
+    expect(stored).not.toHaveProperty("locale");
+    expect(stored).not.toHaveProperty("fallbackLocale");
+    expect(stored).not.toHaveProperty("messages");
+  });
+
+  it("lets a node property win over the context", async () => {
+    const translations = { de: plainTextToRichText("Hallo"), en: plainTextToRichText("Hello") };
+    const { richText } = mountCanvas(
+      false,
+      content,
+      { translations, locale: "en" },
+      { locale: "de" },
+    );
+    expect(richText.get(".v-craft-rich-text p").text()).toBe("Hello");
+  });
+
+  it("offers theme tokens and interface texts from the context", async () => {
+    const { canvas, richText } = mountCanvas(
+      true,
+      content,
+      undefined,
+      { colorTokens: ["brand"], messages: { textbox: "Texte enrichi", edit: "Modifier le texte" } },
+    );
+    expect(richText.attributes("aria-label")).toBe("Modifier le texte");
+    await richText.trigger("dblclick");
+    await vi.waitFor(() => expect(canvas.find(".tiptap").exists()).toBe(true));
+    expect(canvas.get(".tiptap").attributes("aria-label")).toBe("Texte enrichi");
+    const field = canvas.get(".tiptap");
+    (field.element as HTMLElement & { editor: Editor }).editor.commands.setTextSelection({ from: 1, to: 9 });
+    const colorSelect = () => canvas.find('select[aria-label="Theme color"]');
+    await vi.waitFor(() => expect(colorSelect().exists()).toBe(true));
+    expect(colorSelect().findAll("option").map((o) => o.attributes("value"))).toEqual(["", " ", "brand"]);
+  });
+
+  it("shows the edited language and marks languages without a text", async () => {
+    const translations = { en: plainTextToRichText("Hello") };
+    const { canvas, richText } = mountCanvas(
+      true,
+      content,
+      { translations },
+      { locale: "de", fallbackLocale: "en", languages: ["de", "en", "fr"] },
+    );
+    await richText.trigger("dblclick");
+    await vi.waitFor(() =>
+      expect(canvas.find('select[aria-label="Language"]').exists()).toBe(true),
+    );
+    const select = canvas.get('select[aria-label="Language"]');
+    expect((select.element as HTMLSelectElement).value).toBe("de");
+    expect(select.findAll("option").map((o) => o.text())).toEqual([
+      "Default",
+      "de (no text)",
+      "en",
+      "fr (no text)",
+    ]);
+  });
+
+  it("switches the edited language and stores each draft under its locale", async () => {
+    const en = plainTextToRichText("Hello");
+    const { canvas, richText, editor, node } = mountCanvas(
+      true,
+      content,
+      { translations: { en } },
+      { locale: "de", fallbackLocale: "en", languages: ["de", "en"] },
+    );
+    await richText.trigger("dblclick");
+    await vi.waitFor(() => expect(canvas.find(".tiptap").exists()).toBe(true));
+    const field = canvas.get(".tiptap");
+    expect(field.text()).toBe("Hello");
+    (field.element as HTMLElement & { editor: Editor }).editor.commands.insertContent("!");
+    await canvas.get('select[aria-label="Language"]').setValue("en");
+    expect(canvas.get(".tiptap").text()).toBe("Hello");
+    (field.element as HTMLElement & { editor: Editor }).editor.commands.insertContent("?");
+    await field.trigger("keydown", { key: "Escape" });
+
+    const stored = editor.nodeMap.get(node.uuid)?.props;
+    expect(stored.translations.de).toMatchObject(plainTextToRichText("Hello!"));
+    expect(stored.translations.en).toMatchObject(plainTextToRichText("Hello?"));
+    expect(richText.emitted("update:translations")).toBeTruthy();
   });
 });
