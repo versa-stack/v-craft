@@ -1,6 +1,6 @@
 <template>
   <component
-    :is="componentToRender"
+    :is="typeof componentToRender === 'string' ? bindableElement(componentToRender) : componentToRender"
     v-if="componentToRender"
     v-bind="attrs"
   >
@@ -21,6 +21,7 @@
 import { computed, useAttrs, useSlots } from "vue";
 import { useResolveCraftNode } from "./composable/useResolveCraftNode";
 import { CraftNode } from "../lib/craftNode";
+import { bindableElement } from "../lib/bindProps";
 
 defineOptions({
   name: "CraftCanvas",

@@ -3,6 +3,7 @@ import { h, VNode } from "vue";
 import { CraftNode, CraftNodeDatasource, isVisible } from "./craftNode";
 import type { CraftNodeEventsDispatch } from "../components/composable/useCraftNodeEvents";
 import CraftNodeResolver, { CraftNodeResolverMap } from "./CraftNodeResolver";
+import { bindableElement, bindProps } from "./bindProps";
 
 export interface RenderOptions<
   T extends FormKitSchemaDefinition = FormKitSchemaDefinition,
@@ -72,12 +73,12 @@ export function renderCraftNodeToVNode<
 
   const resolved = resolver.resolveNode(node);
   const componentName = resolved?.componentName || node.componentName;
-  const component = componentRegistry?.[componentName] || componentName;
+  const component = componentRegistry?.[componentName] || bindableElement(componentName);
 
-  const props = {
+  const props = bindProps(component, {
     ...(resolved?.defaultProps || {}),
     ...node.props,
-  };
+  });
 
   const eventHandlers = eventsContext
     ? buildEventHandlers(node, eventsContext)

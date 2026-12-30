@@ -7,7 +7,7 @@
         resolvedNode
     "
     ref="nodeRef"
-    v-bind="finalProps"
+    v-bind="bindNodeProps(componentToRender, finalProps)"
     v-on="finalEventHandlers"
   >
     <template
@@ -57,6 +57,7 @@ import { useCraftNodeEvents } from "./composable/useCraftNodeEvents";
 import { useResolveCraftNode } from "./composable/useResolveCraftNode";
 import { CraftNodePropsContext } from "./composable/useResolveCraftNodeProps";
 import CraftNodeStatic from "./CraftNodeStatic.vue";
+import { bindNodeProps } from "../lib/bindProps";
 import { capturedFor } from "../lib/capturedValues";
 
 defineOptions({
