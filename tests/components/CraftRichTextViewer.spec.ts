@@ -100,6 +100,36 @@ describe("CraftRichTextViewer", () => {
     }
   });
 
+  it("preserves only representable ordered list starts in SSR and the client", async () => {
+    const content: RichTextDocument = {
+      type: "doc",
+      content: [2_147_483_647, 2_147_483_648].map((start) => ({
+        type: "orderedList",
+        attrs: { start },
+        content: [{ type: "listItem", content: [{ type: "paragraph", content: [text("Item")] }] }],
+      })),
+    };
+    const props = { content };
+    const server = await renderToString(h(CraftRichTextViewer, props));
+    const client = mount(CraftRichTextViewer, { props });
+    expect(client.element.outerHTML).toBe(server);
+    const [valid, invalid] = client.findAll("ol");
+    expect(valid.attributes("start")).toBe("2147483647");
+    expect(invalid.attributes("start")).toBeUndefined();
+  });
+
+  it("uses the same LF line endings in SSR and the client", async () => {
+    const content: RichTextDocument = {
+      type: "doc",
+      content: [{ type: "paragraph", content: [text("First\r\nSecond\rThird\nFourth")] }],
+    };
+    const props = { content };
+    const server = await renderToString(h(CraftRichTextViewer, props));
+    const client = mount(CraftRichTextViewer, { props });
+    expect(client.element.outerHTML).toBe(server);
+    expect(client.get("p").element.textContent).toBe("First\nSecond\nThird\nFourth");
+  });
+
   it("uses the host theme resolver only for valid tokens, not custom hex colors", () => {
     const client = mount(CraftRichTextViewer, {
       props: {

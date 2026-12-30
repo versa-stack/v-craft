@@ -54,6 +54,17 @@ describe("rich text validation", () => {
     })).toBe(true);
   });
 
+  it("validates ordered list starts against the signed 32-bit limit", () => {
+    const orderedList = (start: number) => ({
+      type: "doc",
+      content: [{
+        type: "orderedList", attrs: { start }, content: [{ type: "listItem", content: [{ type: "paragraph" }] }],
+      }],
+    });
+    expect(isRichTextDocument(orderedList(2_147_483_647))).toBe(true);
+    expect(isRichTextDocument(orderedList(2_147_483_648))).toBe(false);
+  });
+
   it("rejects malformed documents and out-of-schema nodes and marks", () => {
     for (const value of [
       null, [], { type: "paragraph" }, { type: "doc", content: {} },
@@ -82,4 +93,11 @@ it("renders without a DOM and returns no children for an invalid root", async ()
   expect(renderRichText(null)).toEqual([]);
   const content = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "<Hello>" }] }] };
   expect(await renderToString(h("div", renderRichText(content)))).toBe("<div><p>&lt;Hello&gt;</p></div>");
+});
+
+it("renders CRLF and CR as LF without changing the stored text", async () => {
+  const node = { type: "text", text: "First\r\nSecond\rThird\nFourth" };
+  const content = { type: "doc", content: [{ type: "paragraph", content: [node] }] };
+  expect(await renderToString(h("div", renderRichText(content)))).toBe("<div><p>First\nSecond\nThird\nFourth</p></div>");
+  expect(node.text).toBe("First\r\nSecond\rThird\nFourth");
 });

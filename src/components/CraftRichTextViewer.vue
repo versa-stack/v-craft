@@ -2,6 +2,10 @@
 import { defineComponent, h, type PropType } from "vue";
 import { renderRichText, type RichTextDocument, type RichTextTokenResolver } from "../lib/richText";
 
+/**
+ * Renders stored rich text on the server and client.
+ * Supply the wrapper `tag` and theme `resolveToken` only from trusted host configuration, not stored content.
+ */
 export default defineComponent({
   name: "CraftRichTextViewer",
   props: {

@@ -39,7 +39,10 @@ export type RichTextDocument = { type: "doc"; content?: RichTextBlockNode[] };
 export type RichTextNode = RichTextDocument | RichTextBlockNode | RichTextListItem | RichTextInlineNode;
 export type RichTextTokenKind = "color" | "fontFamily" | "fontSize";
 export type RichTextTokenResolver = (kind: RichTextTokenKind, token: string) => string | undefined;
-export type RichTextRenderOptions = { resolveToken?: RichTextTokenResolver };
+export type RichTextRenderOptions = {
+  /** Resolves theme tokens to CSS values. Supply only trusted host configuration. */
+  resolveToken?: RichTextTokenResolver;
+};
 
 const blockTypes = ["paragraph", "heading", "bulletList", "orderedList"];
 const inlineTypes = ["text", "hardBreak"];
@@ -80,7 +83,7 @@ function isHeadingLevel(value: unknown): value is 1 | 2 | 3 | 4 | 5 | 6 {
 }
 
 function isListStart(value: unknown): value is number {
-  return typeof value === "number" && Number.isSafeInteger(value) && value > 0;
+  return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 2_147_483_647;
 }
 
 function isTextAlign(value: unknown): value is RichTextTextAlign {
@@ -212,7 +215,9 @@ function renderNodes(
     const attrs = asRecord(node.attrs);
     switch (node.type) {
       case "text":
-        if (typeof node.text === "string") children.push(renderMarks(node.text, node.marks, options));
+        if (typeof node.text === "string") {
+          children.push(renderMarks(node.text.replace(/\r\n?/g, "\n"), node.marks, options));
+        }
         break;
       case "hardBreak":
         children.push(renderMarks(h("br"), node.marks, options));
@@ -240,6 +245,7 @@ function renderNodes(
   return children;
 }
 
+/** Renders allowlisted nodes and marks from a stored TipTap document as Vue children. */
 export function renderRichText(value: unknown, options: RichTextRenderOptions = {}): RichTextChild[] {
   const doc = asRecord(value);
   return doc?.type === "doc" ? renderNodes(doc.content, blockTypes, options) : [];
