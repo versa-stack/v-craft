@@ -1,6 +1,6 @@
 import { mount } from "@vue/test-utils";
 import { describe, expect, it } from "vitest";
-import { h } from "vue";
+import { defineComponent, h } from "vue";
 import { renderToString } from "vue/server-renderer";
 import CraftRichTextViewer from "../../src/components/CraftRichTextViewer.vue";
 import { isRichTextDocument, type RichTextDocument } from "../../src/lib/richText";
@@ -128,6 +128,23 @@ describe("CraftRichTextViewer", () => {
     const client = mount(CraftRichTextViewer, { props });
     expect(client.element.outerHTML).toBe(server);
     expect(client.get("p").element.textContent).toBe("First\nSecond\nThird\nFourth");
+  });
+
+  it("truncates a 5,000-level nested list identically in SSR and the client", async () => {
+    let blocks: RichTextDocument["content"] = [
+      { type: "paragraph", content: [text("Innermost item")] },
+    ];
+    for (let level = 0; level < 5000; level++) {
+      blocks = [{ type: "bulletList", content: [{ type: "listItem", content: blocks }] }];
+    }
+    const content: RichTextDocument = { type: "doc", content: blocks };
+    const props = { content };
+    const server = await renderToString(h(CraftRichTextViewer, props));
+    const Host = defineComponent(() => () => h(CraftRichTextViewer, props));
+    const client = mount(Host);
+    expect(client.element.outerHTML).toBe(server);
+    expect(client.findAll("ul")).toHaveLength(32);
+    expect(client.text()).not.toContain("Innermost item");
   });
 
   it("uses the host theme resolver only for valid tokens, not custom hex colors", () => {
