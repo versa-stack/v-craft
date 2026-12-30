@@ -1,7 +1,10 @@
 <template>
   <div
+    ref="wrapperRef"
     :class="{ 'v-craft-editable-rich-text': canEdit && !editingComponent }"
+    :tabindex="canEdit && !editingComponent ? 0 : undefined"
     @dblclick="startEditing"
+    @keydown.self="handleKeyStart"
   >
     <component
       :is="editingComponent"
@@ -18,12 +21,12 @@
     <span
       v-if="loadError"
       role="alert"
-    >The rich text editor could not load. Double-click to retry.</span>
+    >The rich text editor could not load. Double-click to retry, or press Enter or Space.</span>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, inject, onBeforeUnmount, ref, shallowRef, watch, type Ref } from "vue";
+import { computed, inject, nextTick, onBeforeUnmount, ref, shallowRef, watch, type Ref } from "vue";
 import type { CraftNode } from "../lib/craftNode";
 import type { RichTextDocument, RichTextTokenResolver } from "../lib/richText";
 import { useEditor } from "../store/editor";
@@ -55,15 +58,22 @@ function getEditor() {
   }
 }
 
-const editorContext = inject(richTextEditorKey);
+const editorContext = inject(richTextEditorKey, undefined);
 const editor = editorContext ? getEditor() : null;
 const craftNode = inject<Ref<CraftNode> | undefined>("craftNode", undefined);
 const canEdit = computed(() => editor?.enabled && editorContext?.currentUuid() === craftNode?.value.uuid);
+const wrapperRef = ref<HTMLElement>();
 const editingComponent = shallowRef<Awaited<ReturnType<typeof loadRichTextEditor>>>();
 const loadError = ref(false);
 let draft: RichTextDocument | undefined;
 let pending = false;
 let disposed = false;
+
+function handleKeyStart(event: KeyboardEvent) {
+  if (!canEdit.value || editingComponent.value || (event.key !== "Enter" && event.key !== " ")) return;
+  event.preventDefault();
+  void startEditing();
+}
 
 async function startEditing() {
   if (!editor || !editorContext || !canEdit.value || editingComponent.value || pending) return;
@@ -87,6 +97,13 @@ function finishEditing() {
   if (!editingComponent.value) return;
   editingComponent.value = undefined;
   editor?.enableDragging();
+  void nextTick(() => {
+    const wrapper = wrapperRef.value;
+    const document = wrapper?.ownerDocument;
+    if (canEdit.value && document?.hasFocus() && document.activeElement === document.body) {
+      wrapper?.focus();
+    }
+  });
   if (!draft) return;
   const content = draft;
   draft = undefined;

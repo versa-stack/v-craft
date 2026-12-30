@@ -2,7 +2,8 @@ import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import type { Editor } from "@tiptap/core";
 import { createPinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ref } from "vue";
+import { createSSRApp, h, ref } from "vue";
+import { renderToString } from "vue/server-renderer";
 import CraftComponentRichText from "../../src/components/CraftComponentRichText.vue";
 import CraftNodeEditor from "../../src/components/CraftNodeEditor.vue";
 import { loadRichTextEditor } from "../../src/components/lazyRichTextEditor";
@@ -33,6 +34,7 @@ function mountCanvas(enabled: boolean, document = content) {
   editor.nodeMap.set(node.uuid, node);
   const resolver = ref(new CraftNodeResolver(defaultResolvers));
   const canvas = mount(CraftNodeEditor, {
+    attachTo: window.document.body,
     props: { craftNode: node },
     global: {
       plugins: [pinia],
@@ -49,10 +51,35 @@ describe("CraftComponentRichText", () => {
     const { richText, editor } = mountCanvas(false);
     for (const wrapper of [viewer, richText]) {
       expect(wrapper.get(".v-craft-rich-text p").text()).toBe("Original");
+      expect(wrapper.attributes("tabindex")).toBeUndefined();
       await wrapper.trigger("dblclick");
     }
     expect(loadRichTextEditor).not.toHaveBeenCalled();
     expect(editor.draggingDisabled).toBe(false);
+  });
+
+  it("renders standalone on the server without injection warnings", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    try {
+      const html = await renderToString(createSSRApp({ render: () => h(CraftComponentRichText, { content }) }));
+      expect(html).toContain("<p>Original</p>");
+      expect(warn).not.toHaveBeenCalled();
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it.each(["Enter", " "])("opens with %j and restores focus on Escape", async (key) => {
+    const { canvas, richText } = mountCanvas(true);
+    expect(richText.attributes("tabindex")).toBe("0");
+    (richText.element as HTMLElement).focus();
+    expect(window.document.activeElement).toBe(richText.element);
+    await richText.trigger("keydown", { key });
+    await vi.waitFor(() => expect(window.document.activeElement).toBe(canvas.get(".tiptap").element));
+    expect(richText.attributes("tabindex")).toBeUndefined();
+    await canvas.get(".tiptap").trigger("keydown", { key: "Escape" });
+    await vi.waitFor(() => expect(window.document.activeElement).toBe(richText.element));
+    expect(richText.attributes("tabindex")).toBe("0");
   });
 
   it("loads on double click, edits in place, and saves when editing ends", async () => {

@@ -6,7 +6,26 @@
     @focusout="handleFocusOut"
     @keydown.esc.stop.prevent="finish"
   >
-    <EditorContent :editor="editor" />
+    <EditorContent
+      v-if="editableContent"
+      :editor="editor"
+    />
+    <template v-else>
+      <CraftRichTextViewer
+        :content="content"
+        :resolve-token="resolveToken"
+      />
+      <p role="alert">
+        This rich text could not be opened for editing. The stored content has not changed.
+      </p>
+      <button
+        ref="closeButton"
+        type="button"
+        @click="finish"
+      >
+        Done
+      </button>
+    </template>
     <div
       v-if="anchor"
       ref="toolbar"
@@ -164,6 +183,7 @@ import {
   type RichTextTokenKind,
   type RichTextTokenResolver,
 } from "../lib/richText";
+import CraftRichTextViewer from "./CraftRichTextViewer.vue";
 
 const props = withDefaults(defineProps<{
   content?: RichTextDocument | null;
@@ -186,6 +206,7 @@ const emit = defineEmits<{
 
 const root = ref<HTMLElement>();
 const toolbar = ref<HTMLElement>();
+const closeButton = ref<HTMLButtonElement>();
 const anchor = ref<{ left: string; bottom: string }>();
 const revision = ref(0);
 const href = ref("");
@@ -291,23 +312,36 @@ function storageJSON(node: JSONContent): JSONContent {
   return result;
 }
 
-function initialContent(): JSONContent {
-  if (isRichTextDocument(props.content)) {
-    const content = storageJSON(props.content);
-    try {
-      getSchema(extensions).nodeFromJSON(content).check();
-      return content;
-    } catch {
-      // Part 1 accepts empty containers that the editing schema cannot mount.
-    }
+function normalizeEditorNode(node: JSONContent): JSONContent[] {
+  if (node.type === "text" && !node.text) return [];
+  if (!node.content && node.type !== "listItem" && node.type !== "bulletList" && node.type !== "orderedList") return [node];
+  const content = node.content?.flatMap(normalizeEditorNode) ?? [];
+  if ((node.type === "bulletList" || node.type === "orderedList") && !content.length) return [];
+  if (node.type === "listItem" && content[0]?.type !== "paragraph" && content[0]?.type !== "heading") {
+    content.unshift({ type: "paragraph" });
   }
-  return createEmptyRichTextDocument();
+  return [{ ...node, content }];
 }
 
+function initialContent(): JSONContent | null {
+  if (!isRichTextDocument(props.content)) return createEmptyRichTextDocument();
+  try {
+    const content = props.content.content?.flatMap(normalizeEditorNode);
+    if (!content?.length) return createEmptyRichTextDocument();
+    const normalized = storageJSON({ ...props.content, content });
+    getSchema(extensions).nodeFromJSON(normalized).check();
+    return normalized;
+  } catch {
+    return null;
+  }
+}
+
+const editableContent = initialContent();
 const editor = useEditor({
   extensions,
-  autofocus: "end",
-  content: initialContent(),
+  editable: editableContent !== null,
+  autofocus: editableContent ? "end" : false,
+  content: editableContent ?? createEmptyRichTextDocument(),
   editorProps: { attributes: { class: "v-craft-rich-text", "aria-label": "Rich text", role: "textbox", "aria-multiline": "true" } },
   onTransaction: () => { revision.value++; },
   onSelectionUpdate: ({ editor }) => {
@@ -318,6 +352,7 @@ const editor = useEditor({
     positionToolbar();
   },
   onUpdate: ({ editor }) => {
+    if (!editableContent) return;
     const content = storageJSON(editor.getJSON());
     if (isRichTextDocument(content)) emit("update:content", content);
     else error.value = "This content exceeds the supported rich text nesting.";
@@ -434,6 +469,7 @@ function handlePointerDown(event: PointerEvent) {
 
 let ownerDocument: Document | undefined;
 onMounted(() => {
+  closeButton.value?.focus();
   ownerDocument = root.value?.ownerDocument;
   ownerDocument?.addEventListener("pointerdown", handlePointerDown, true);
   if (ownerDocument?.defaultView?.frameElement) ownerDocument.defaultView.addEventListener("blur", finish);
@@ -462,20 +498,23 @@ onBeforeUnmount(() => {
   border: 1px solid #888;
   border-radius: 0.35rem;
   color: #171717;
-  background: white;
+  background: #fff;
+  color-scheme: light;
   font: 0.8rem/1.3 system-ui, sans-serif;
   box-shadow: 0 0.25rem 0.75rem #0003;
 }
 
 .v-craft-rich-text-toolbar :is(button, select, input:not([type="checkbox"])) {
   padding: 0.15rem 0.3rem;
-  border: 1px solid #aaa;
+  border: 1px solid #767676;
   border-radius: 0.2rem;
   background: #f8f8f8;
 }
 
 .v-craft-rich-text-toolbar button[aria-pressed="true"] {
-  background: #dbeafe;
+  border-color: #111;
+  background: #111;
+  color: #fff;
 }
 
 .v-craft-rich-text-fields {

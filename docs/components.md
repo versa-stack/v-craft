@@ -13,7 +13,7 @@ A component in v-craft is a **regular Vue.js component** that can be dragged, dr
 
 ## Inline rich text
 
-The default blueprints include **Rich text** alongside plain **Text**. In the canvas, double-click a rich text node to edit it. Select text to reveal the floating toolbar for bold, italic, underline, headings, lists, alignment, links, and theme colors, fonts, and sizes. You can also enter a custom hex color. Click **Done**, press **Escape**, or move focus outside the editor to save the changes.
+The default blueprints include **Rich text** alongside plain **Text**. In the canvas, double-click a rich text node or focus it with **Tab** and press **Enter** or **Space** to edit. Select text to reveal the floating toolbar for bold, italic, underline, headings, lists, alignment, links, and theme colors, fonts, and sizes. You can also enter a custom hex color. Click **Done**, press **Escape**, or move focus outside the editor to save the changes.
 
 For a custom resolver, register `CraftComponentRichText` under the same component name in the editor canvas. Configure the available theme choices with `colorTokens`, `fontFamilyTokens`, and `fontSizeTokens` (arrays of token names) and, optionally, a trusted `resolveToken(kind, token)` function. Otherwise, the editor and viewer use CSS variables named `--color-*`, `--font-*`, and `--text-*`. Changes are saved as a `RichTextDocument` in the node’s `props.content`, and the component emits `update:content` when the edit is saved.
 

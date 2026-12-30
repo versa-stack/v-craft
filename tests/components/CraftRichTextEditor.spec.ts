@@ -3,6 +3,7 @@ import type { Editor } from "@tiptap/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { nextTick } from "vue";
 import CraftRichTextEditor from "../../src/components/CraftRichTextEditor.vue";
+import editorSource from "../../src/components/CraftRichTextEditor.vue?raw";
 import CraftRichTextViewer from "../../src/components/CraftRichTextViewer.vue";
 import { isRichTextDocument, type RichTextDocument } from "../../src/lib/richText";
 
@@ -39,7 +40,32 @@ async function mountEditor(document: RichTextDocument | null = content) {
   return { wrapper, editor, toolbar, select, button, emitted, selectText };
 }
 
+function contrast(colorA: string, colorB: string) {
+  const luminance = (color: string) => {
+    const hex = color.slice(1);
+    const channels = hex.length === 3 ? [...hex].map((channel) => channel.repeat(2)) : hex.match(/.{2}/g) ?? [];
+    return channels.map((channel) => parseInt(channel, 16) / 255)
+      .map((channel) => channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4)
+      .reduce((sum, channel, i) => sum + channel * [0.2126, 0.7152, 0.0722][i], 0);
+  };
+  const [dark, light] = [luminance(colorA), luminance(colorB)].sort((a, b) => a - b);
+  return (light + 0.05) / (dark + 0.05);
+}
+
 describe("CraftRichTextEditor", () => {
+  it("keeps toolbar control borders and pressed states distinguishable", () => {
+    const stylesheet = new CSSStyleSheet();
+    stylesheet.replaceSync(editorSource.split("<style scoped>")[1].split("</style>")[0]);
+    const rules = Array.from(stylesheet.cssRules) as CSSStyleRule[];
+    const toolbar = rules.find((rule) => rule.selectorText === ".v-craft-rich-text-toolbar")!.style;
+    const control = rules.find((rule) => rule.selectorText.includes(":is(button, select"))!.style;
+    const pressed = rules.find((rule) => rule.selectorText.includes('[aria-pressed="true"]'))!.style;
+    expect(contrast(control.borderColor, toolbar.backgroundColor)).toBeGreaterThanOrEqual(3);
+    expect(contrast(control.borderColor, control.backgroundColor)).toBeGreaterThanOrEqual(3);
+    expect(contrast(pressed.backgroundColor, control.backgroundColor)).toBeGreaterThanOrEqual(3);
+    expect(contrast(pressed.color, pressed.backgroundColor)).toBeGreaterThanOrEqual(4.5);
+  });
+
   it("anchors the toolbar above the selection and hides it on collapse", async () => {
     const { wrapper, editor, toolbar, selectText } = await mountEditor();
     expect(wrapper.find('[role="group"]').exists()).toBe(false);
@@ -162,6 +188,65 @@ describe("CraftRichTextEditor", () => {
     const reopened = await mountEditor(saved);
     expect(reopened.wrapper.get(".tiptap li > h2:first-child").text()).toBe("List heading");
     expect(reopened.wrapper.get(".tiptap li > p").text()).toBe("List text revised");
+  });
+
+  it.each(["bulletList", "orderedList"] as const)("preserves a nested %s that starts a stored list item", async (type) => {
+    const nestedTag = type === "bulletList" ? "ul" : "ol";
+    const { editor, emitted, wrapper } = await mountEditor({
+      type: "doc",
+      content: [{
+        type: "bulletList",
+        content: [{
+          type: "listItem",
+          content: [{
+            type,
+            ...(type === "orderedList" ? { attrs: { start: 3 } } : {}),
+            content: [{
+              type: "listItem",
+              content: [{ type: "paragraph", content: [{ type: "text", text: "Nested text" }] }],
+            }],
+          }],
+        }],
+      }],
+    });
+    expect(wrapper.get(".tiptap ul > li > p:first-child").text()).toBe("");
+    const nestedList = `.tiptap ul > li > ${nestedTag}`;
+    if (type === "orderedList") expect(wrapper.get(nestedList).attributes("start")).toBe("3");
+    expect(wrapper.get(`${nestedList} > li`).text()).toBe("Nested text");
+
+    editor().commands.insertContent(" revised");
+    const reopened = await mountEditor(emitted());
+    expect(reopened.wrapper.get(`${nestedList} > li`).text()).toBe("Nested text revised");
+  });
+
+  it("keeps paragraph text when a stored document also contains an empty list", async () => {
+    const { editor, emitted, wrapper } = await mountEditor({
+      type: "doc",
+      content: [
+        { type: "paragraph", content: [{ type: "text", text: "Keep this text" }] },
+        { type: "bulletList", content: [] },
+      ],
+    });
+    expect(wrapper.get(".tiptap p").text()).toBe("Keep this text");
+    expect(wrapper.find(".tiptap ul").exists()).toBe(false);
+    editor().commands.insertContent(" revised");
+    expect(emitted()).toMatchObject({
+      content: [{ type: "paragraph", content: [{ text: "Keep this text revised" }] }],
+    });
+  });
+
+  it("shows the stored content read-only when the editor rejects its marks", async () => {
+    const { wrapper } = await mountEditor({
+      type: "doc",
+      content: [{
+        type: "paragraph",
+        content: [{ type: "text", text: "Keep this text", marks: [{ type: "bold" }, { type: "bold" }] }],
+      }],
+    });
+    expect(wrapper.get('[role="alert"]').text()).toContain("The stored content has not changed.");
+    expect(wrapper.get(".v-craft-rich-text").text()).toBe("Keep this text");
+    expect(wrapper.find(".tiptap").exists()).toBe(false);
+    expect(wrapper.emitted("update:content")).toBeUndefined();
   });
 
   it("applies supported links, rejects other URLs, and removes links", async () => {
