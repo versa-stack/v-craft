@@ -236,6 +236,7 @@ export function plainTextToRichText(text: string, tag?: string): RichTextDocumen
 }
 
 export function convertSimpleTextNodeToRichText(node: CraftNode): CraftNode {
+  const { slotsPropsPropsMap, ...metadata } = node;
   const { componentName, content, translations, ...props } = node.props ?? {};
   const tag = typeof componentName === "string" ? componentName : undefined;
   const variants = asRecord(translations);
@@ -247,8 +248,16 @@ export function convertSimpleTextNodeToRichText(node: CraftNode): CraftNode {
     }
     props.translations = Object.fromEntries(localizedContent);
   }
+  const slotBindings = Object.fromEntries(Object.entries(slotsPropsPropsMap ?? {}).flatMap(([slot, fieldMap]) => {
+    const fields = Object.entries(fieldMap).filter(([path]) => {
+      const target = path.replace(/^\$\.?/, "").split(/\.|\[|\]/).find(Boolean);
+      return target !== "content" && target !== "componentName";
+    });
+    return fields.length ? [[slot, Object.fromEntries(fields)] as const] : [];
+  }));
   return {
-    ...node,
+    ...metadata,
+    ...(Object.keys(slotBindings).length ? { slotsPropsPropsMap: slotBindings } : {}),
     componentName: "CraftComponentRichText",
     props: { ...props, content: plainTextToRichText(typeof content === "string" ? content : "", tag) },
   };

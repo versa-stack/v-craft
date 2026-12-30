@@ -72,6 +72,22 @@ describe("plain text conversion", () => {
     };
     expect(convertSimpleTextNodeToRichText(node).props).toEqual({ content: createEmptyRichTextDocument() });
   });
+
+  it("drops bindings that target plain text props but preserves unrelated bindings", () => {
+    const node = {
+      uuid: "text", slots: {}, componentName: "CraftComponentSimpleText", props: { content: "Hello" },
+      slotsPropsPropsMap: {
+        data: { content: "$.title", "$.componentName": "$.tag", class: "$.content" },
+        default: { "content.content[0]": "$.paragraph" },
+      },
+    };
+    expect(convertSimpleTextNodeToRichText(node).slotsPropsPropsMap).toEqual({ data: { class: "$.content" } });
+    expect(node.slotsPropsPropsMap.data.content).toBe("$.title");
+    expect(convertSimpleTextNodeToRichText({
+      ...node,
+      slotsPropsPropsMap: { data: { "$.content": "$.title", componentName: "$.tag" } },
+    })).not.toHaveProperty("slotsPropsPropsMap");
+  });
 });
 
 it("resolves a valid locale, fallback locale, then base content", () => {
