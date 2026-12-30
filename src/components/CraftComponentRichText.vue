@@ -152,15 +152,14 @@ function finishEditing() {
   const uuid = craftNode?.value.uuid;
   const node = uuid ? editor?.nodeMap.get(uuid) ?? craftNode?.value : undefined;
   if (editingLocale) {
-    const translations: RichTextTranslations = {
-      ...props.translations,
+    const nodeTranslations: RichTextTranslations = {
       ...(node?.props?.translations as RichTextTranslations | undefined),
       [editingLocale]: content,
     };
     if (node) {
-      editor?.nodeMap.set(node.uuid, { ...node, props: { ...node.props, translations } });
+      editor?.nodeMap.set(node.uuid, { ...node, props: { ...node.props, translations: nodeTranslations } });
     }
-    emit("update:translations", translations);
+    emit("update:translations", { ...props.translations, ...nodeTranslations });
     return;
   }
   if (node) {

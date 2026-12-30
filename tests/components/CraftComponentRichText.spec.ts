@@ -182,6 +182,28 @@ describe("CraftComponentRichText", () => {
     expect(stored.it).toEqual(translations.it);
   });
 
+  it("emits slot-bound translations without storing the unedited variants on the node", async () => {
+    const it = plainTextToRichText("Ciao");
+    const fr = plainTextToRichText("Bonjour");
+    const es = plainTextToRichText("Hola");
+    const { canvas, richText, editor, node } = mountCanvas(true, content, { locale: "fr", translations: { it } });
+    await canvas.setProps({
+      craftNode: { ...node, slotsPropsPropsMap: { data: { translations: "$.variants" } } },
+      context: { data: { variants: { fr, es } } },
+    });
+    await richText.trigger("dblclick");
+    await vi.waitFor(() => expect(canvas.find(".tiptap").exists()).toBe(true));
+    const field = canvas.get(".tiptap");
+    expect(field.text()).toBe("Bonjour");
+    (field.element as HTMLElement & { editor: Editor }).editor.commands.insertContent(" à tous");
+    await field.trigger("keydown", { key: "Escape" });
+
+    const stored = editor.nodeMap.get(node.uuid)?.props.translations;
+    expect(stored.fr).toMatchObject(plainTextToRichText("Bonjour à tous"));
+    expect(stored).toEqual({ it, fr: stored.fr });
+    expect(richText.emitted("update:translations")).toEqual([[{ it, fr: stored.fr, es }]]);
+  });
+
   it.each([undefined, ""])("saves to the fallback locale when the requested locale is %j", async (locale) => {
     const fr = plainTextToRichText("Bonjour");
     const { canvas, richText, editor, node } = mountCanvas(true, content, {
