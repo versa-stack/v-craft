@@ -325,7 +325,8 @@ function normalizeEditorNode(node: JSONContent): JSONContent[] {
 }
 
 function initialContent(): JSONContent | null {
-  if (!isRichTextDocument(props.content)) return createEmptyRichTextDocument();
+  if (props.content == null) return createEmptyRichTextDocument();
+  if (!isRichTextDocument(props.content)) return null;
   try {
     const content = props.content.content?.flatMap(normalizeEditorNode);
     if (!content?.length) return createEmptyRichTextDocument();

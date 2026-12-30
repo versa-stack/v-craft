@@ -52,6 +52,8 @@ describe("CraftComponentRichText", () => {
     for (const wrapper of [viewer, richText]) {
       expect(wrapper.get(".v-craft-rich-text p").text()).toBe("Original");
       expect(wrapper.attributes("tabindex")).toBeUndefined();
+      expect(wrapper.attributes("role")).toBeUndefined();
+      expect(wrapper.attributes("aria-label")).toBeUndefined();
       await wrapper.trigger("dblclick");
     }
     expect(loadRichTextEditor).not.toHaveBeenCalled();
@@ -72,14 +74,20 @@ describe("CraftComponentRichText", () => {
   it.each(["Enter", " "])("opens with %j and restores focus on Escape", async (key) => {
     const { canvas, richText } = mountCanvas(true);
     expect(richText.attributes("tabindex")).toBe("0");
+    expect(richText.attributes("role")).toBe("button");
+    expect(richText.attributes("aria-label")).toBe("Edit rich text");
     (richText.element as HTMLElement).focus();
     expect(window.document.activeElement).toBe(richText.element);
     await richText.trigger("keydown", { key });
     await vi.waitFor(() => expect(window.document.activeElement).toBe(canvas.get(".tiptap").element));
     expect(richText.attributes("tabindex")).toBeUndefined();
+    expect(richText.attributes("role")).toBeUndefined();
+    expect(richText.attributes("aria-label")).toBeUndefined();
     await canvas.get(".tiptap").trigger("keydown", { key: "Escape" });
     await vi.waitFor(() => expect(window.document.activeElement).toBe(richText.element));
     expect(richText.attributes("tabindex")).toBe("0");
+    expect(richText.attributes("role")).toBe("button");
+    expect(richText.attributes("aria-label")).toBe("Edit rich text");
   });
 
   it("loads on double click, edits in place, and saves when editing ends", async () => {

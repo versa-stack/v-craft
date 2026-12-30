@@ -249,6 +249,24 @@ describe("CraftRichTextEditor", () => {
     expect(wrapper.emitted("update:content")).toBeUndefined();
   });
 
+  it("preserves renderable content read-only when a stored document fails validation", async () => {
+    const content = {
+      type: "doc",
+      content: [
+        { type: "paragraph", content: [{ type: "text", text: "Keep this text" }] },
+        { type: "unknownBlock" },
+      ],
+    };
+    expect(isRichTextDocument(content)).toBe(false);
+    const { wrapper } = await mountEditor(content as RichTextDocument);
+    expect(wrapper.get(".v-craft-rich-text p").text()).toBe("Keep this text");
+    expect(wrapper.get('[role="alert"]').text()).toContain("The stored content has not changed.");
+    expect(wrapper.find(".tiptap").exists()).toBe(false);
+    await wrapper.get("button").trigger("click");
+    expect(wrapper.emitted("done")).toHaveLength(1);
+    expect(wrapper.emitted("update:content")).toBeUndefined();
+  });
+
   it("prevents link navigation in the read-only fallback", async () => {
     const { wrapper } = await mountEditor({
       type: "doc",

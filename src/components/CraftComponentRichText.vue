@@ -1,8 +1,10 @@
 <template>
   <div
     ref="wrapperRef"
-    :class="{ 'v-craft-editable-rich-text': canEdit && !editingComponent }"
-    :tabindex="canEdit && !editingComponent ? 0 : undefined"
+    :class="{ 'v-craft-editable-rich-text': isEditTrigger }"
+    :tabindex="isEditTrigger ? 0 : undefined"
+    :role="isEditTrigger ? 'button' : undefined"
+    :aria-label="isEditTrigger ? 'Edit rich text' : undefined"
     @dblclick="startEditing"
     @keydown.self="handleKeyStart"
   >
@@ -64,13 +66,14 @@ const craftNode = inject<Ref<CraftNode> | undefined>("craftNode", undefined);
 const canEdit = computed(() => editor?.enabled && editorContext?.currentUuid() === craftNode?.value.uuid);
 const wrapperRef = ref<HTMLElement>();
 const editingComponent = shallowRef<Awaited<ReturnType<typeof loadRichTextEditor>>>();
+const isEditTrigger = computed(() => canEdit.value && !editingComponent.value);
 const loadError = ref(false);
 let draft: RichTextDocument | undefined;
 let pending = false;
 let disposed = false;
 
 function handleKeyStart(event: KeyboardEvent) {
-  if (!canEdit.value || editingComponent.value || (event.key !== "Enter" && event.key !== " ")) return;
+  if (!isEditTrigger.value || (event.key !== "Enter" && event.key !== " ")) return;
   event.preventDefault();
   void startEditing();
 }
