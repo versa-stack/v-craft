@@ -51,6 +51,8 @@
       <select
         aria-label="Block format"
         :value="toolbarValues.block"
+        @pointerdown="selectInteractionModality = 'pointer'"
+        @keydown="selectInteractionModality = 'keyboard'"
         @change="setBlock"
       >
         <option
@@ -74,6 +76,8 @@
       <select
         aria-label="Text alignment"
         :value="toolbarValues.alignment"
+        @pointerdown="selectInteractionModality = 'pointer'"
+        @keydown="selectInteractionModality = 'keyboard'"
         @change="setAlignment"
       >
         <option
@@ -96,7 +100,9 @@
         :key="control.kind"
         :aria-label="control.label"
         :value="toolbarValues[control.kind]"
-        @change="setStyle(control.kind, selectedOption($event))"
+        @pointerdown="selectInteractionModality = 'pointer'"
+        @keydown="selectInteractionModality = 'keyboard'"
+        @change="setStyleFromSelect(control.kind, $event)"
       >
         <option
           value=""
@@ -218,6 +224,7 @@ const customColor = ref("");
 const error = ref("");
 let finished = false;
 let toolbarRequested = false;
+let selectInteractionModality: "pointer" | "keyboard" | null = null;
 
 const headingLevels = [1, 2, 3, 4, 5, 6] as const;
 const alignments: RichTextTextAlign[] = ["left", "center", "right", "justify"];
@@ -457,11 +464,19 @@ function selectedOption(event: Event) {
   return (event.target as HTMLSelectElement).value;
 }
 
+function restoreFocusAfterSelect() {
+  if (selectInteractionModality === "pointer") {
+    selectInteractionModality = null;
+    editor.value?.commands.focus(undefined, { scrollIntoView: false });
+  }
+}
+
 function setBlock(event: Event) {
   const value = selectedOption(event);
   const level = headingLevels.find((level) => String(level) === value);
   if (level) editor.value?.commands.setHeading({ level });
   else if (value === "0") editor.value?.commands.setParagraph();
+  restoreFocusAfterSelect();
 }
 
 function setAlignment(event: Event) {
@@ -469,6 +484,12 @@ function setAlignment(event: Event) {
   if (alignments.some((alignment) => alignment === value)) {
     editor.value?.commands.setTextAlign(value);
   }
+  restoreFocusAfterSelect();
+}
+
+function setStyleFromSelect(kind: RichTextTokenKind, event: Event) {
+  setStyle(kind, selectedOption(event));
+  restoreFocusAfterSelect();
 }
 
 function setStyle(kind: RichTextTokenKind, value: string, focusEditor = false) {

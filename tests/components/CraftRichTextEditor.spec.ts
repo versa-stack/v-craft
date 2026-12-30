@@ -13,6 +13,14 @@ const content: RichTextDocument = {
   content: [{ type: "paragraph", content: [{ type: "text", text: "Select me" }] }],
 };
 
+const toolbarOptions = [
+  ["Block format", "1"],
+  ["Text alignment", "left"],
+  ["Theme color", "brand"],
+  ["Font family", "body"],
+  ["Font size", "big"],
+] as const;
+
 async function mountEditor(document: RichTextDocument | null = content, attachTo?: HTMLElement) {
   const wrapper = mount(CraftRichTextEditor, {
     attachTo,
@@ -250,22 +258,32 @@ describe("CraftRichTextEditor", () => {
     expect(color.element.value).toBe("accent");
   });
 
-  it.each([
-    ["Block format", "1"],
-    ["Text alignment", "left"],
-    ["Theme color", "brand"],
-    ["Font family", "body"],
-    ["Font size", "big"],
-  ])("keeps %s focused with its selected option after change", async (label, value) => {
+  it.each(toolbarOptions)("keeps %s focused with its selected option after keyboard change", async (label, value) => {
     const { wrapper, toolbar, selectText } = await mountEditor(content, window.document.body);
     await vi.waitFor(() => expect(window.document.activeElement).toBe(wrapper.get(".tiptap").element));
     await selectText();
     const select = toolbar().get<HTMLSelectElement>(`select[aria-label="${label}"]`);
+    await select.trigger("pointerdown");
     select.element.focus();
     expect(window.document.activeElement).toBe(select.element);
+    await select.trigger("keydown", { key: "ArrowDown" });
     await select.setValue(value);
     await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
     expect(window.document.activeElement).toBe(select.element);
+    expect(select.element.value).toBe(value);
+  });
+
+  it.each(toolbarOptions)("returns focus to the editor after a pointer pick on %s", async (label, value) => {
+    const { wrapper, toolbar, selectText } = await mountEditor(content, window.document.body);
+    const editor = wrapper.get(".ProseMirror").element;
+    await vi.waitFor(() => expect(window.document.activeElement).toBe(editor));
+    await selectText();
+    const select = toolbar().get<HTMLSelectElement>(`select[aria-label="${label}"]`);
+    await select.trigger("pointerdown");
+    select.element.focus();
+    expect(window.document.activeElement).toBe(select.element);
+    await select.setValue(value);
+    await vi.waitFor(() => expect(window.document.activeElement).toBe(editor));
     expect(select.element.value).toBe(value);
   });
 
