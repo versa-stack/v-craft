@@ -82,6 +82,11 @@ const labels = computed(() => ({ ...defaultRichTextMessages, ...props.messages }
 const resolvedContent = computed(() =>
   resolveRichTextContent(props.content, props.translations, props.locale, props.fallbackLocale),
 );
+const editTargetLocale = computed(() => {
+  if (props.locale) return props.locale;
+  const fallback = props.fallbackLocale;
+  return fallback && resolveRichTextContent(null, props.translations, fallback) ? fallback : undefined;
+});
 
 function getEditor() {
   try {
@@ -101,7 +106,7 @@ const editingComponent = shallowRef<Awaited<ReturnType<typeof loadRichTextEditor
 const isEditTrigger = computed(() => canEdit.value && !editingComponent.value);
 const loadError = ref(false);
 let draft: RichTextDocument | undefined;
-let editingLocale: string | null = null;
+let editingLocale: string | undefined;
 let pending = false;
 let disposed = false;
 
@@ -120,7 +125,7 @@ async function startEditing() {
     const component = await editorContext.load();
     if (!disposed && canEdit.value && editor.selectedUuid === selectedUuid) {
       editor.disableDragging();
-      editingLocale = props.locale;
+      editingLocale = editTargetLocale.value;
       editingComponent.value = component;
     }
   } catch {
@@ -164,7 +169,7 @@ function finishEditing() {
   emit("update:content", content);
 }
 
-watch(() => props.locale, finishEditing);
+watch([() => props.locale, editTargetLocale], finishEditing);
 
 watch(() => editor?.enabled, (enabled) => {
   if (!enabled) finishEditing();

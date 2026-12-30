@@ -182,6 +182,27 @@ describe("CraftComponentRichText", () => {
     expect(stored.it).toEqual(translations.it);
   });
 
+  it.each([undefined, ""])("saves to the fallback locale when the requested locale is %j", async (locale) => {
+    const fr = plainTextToRichText("Bonjour");
+    const { canvas, richText, editor, node } = mountCanvas(true, content, {
+      locale,
+      fallbackLocale: "fr",
+      translations: { fr },
+    });
+    await richText.trigger("dblclick");
+    await vi.waitFor(() => expect(canvas.find(".tiptap").exists()).toBe(true));
+    const field = canvas.get(".tiptap");
+    expect(field.text()).toBe("Bonjour");
+    (field.element as HTMLElement & { editor: Editor }).editor.commands.insertContent(" à tous");
+    await field.trigger("keydown", { key: "Escape" });
+
+    const stored = editor.nodeMap.get(node.uuid)?.props;
+    expect(stored.content).toEqual(content);
+    expect(stored.translations.fr).toMatchObject(plainTextToRichText("Bonjour à tous"));
+    expect(richText.emitted("update:translations")).toEqual([[stored.translations]]);
+    expect(richText.emitted("update:content")).toBeUndefined();
+  });
+
   it("uses the localized load error when the editor chunk fails", async () => {
     vi.mocked(loadRichTextEditor).mockRejectedValueOnce(new Error("Chunk failed"));
     const { richText } = mountCanvas(true, content, { messages: { loadError: "Impossible de charger l’éditeur" } });
