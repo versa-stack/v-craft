@@ -1,5 +1,5 @@
 /** Never bound: they parse markup, replace children or rewrite the scheme of a URL. */
-const REFUSED = ["innerhtml", "outerhtml", "textcontent", "srcdoc", "protocol"];
+const REFUSED = ["innerhtml", "outerhtml", "textcontent", "innertext", "srcdoc", "protocol"];
 /** `to`, `from`, `values` and `by` are what SVG animations write into a link. */
 const URL_PROPS = ["href", "src", "action", "formaction", "xlink:href", "poster", "data", "to", "from", "values", "by"];
 
@@ -27,6 +27,8 @@ const elementMayTake = (prop: string, value: unknown, element: string): boolean 
   const name = prop.toLowerCase();
   // `.` and `^` are Vue's prefixes to force a DOM property or an attribute.
   if (name.startsWith(".") || name.startsWith("^") || REFUSED.includes(name)) return false;
+  // `text` replaces the content of elements such as `a`; a component may read it from `$attrs`.
+  if (name === "text" && element) return false;
   // Stored content cannot hold a function, so a listener is the host's own.
   if (name.startsWith("on")) return typeof value === "function";
   if (!URL_PROPS.includes(name) || value == null) return true;
@@ -53,5 +55,11 @@ export const bindableProps = (
     ),
   );
 
-/** The element to create for a stored name: never one that runs its content. */
-export const bindableElement = (name: string): string => (name.toLowerCase() === "script" ? "div" : name);
+/** Elements that run code, restyle the page or change where it leads. */
+const REFUSED_ELEMENTS = ["script", "base", "meta", "link", "style"];
+
+/** The element to create for a stored name, or null if the name may not become one. */
+export const bindableElement = (name: unknown): string | null =>
+  typeof name === "string" && /^[a-z][a-z0-9-]*$/i.test(name) && !REFUSED_ELEMENTS.includes(name.toLowerCase())
+    ? name
+    : null;

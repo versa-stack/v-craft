@@ -2,7 +2,7 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { describe, expect, it } from "vitest";
 import { defineAsyncComponent, defineComponent, h } from "vue";
 import { bindableElement, bindableProps } from "@versa-stack/craft-core";
-import { bindNodeProps, bindProps } from "../../src/lib/bindProps";
+import { bindNodeProps, bindProps, renderable } from "../../src/lib/bindProps";
 
 describe("bindableProps", () => {
   it.each([
@@ -54,9 +54,20 @@ describe("bindableProps", () => {
     expect(Object.getPrototypeOf(bound)).toBe(Object.prototype);
   });
 
-  it("never creates a script element", () => {
-    expect(bindableElement("SCRIPT")).toBe("div");
-    expect(bindableElement("p")).toBe("p");
+  it.each(["p", "H1", "my-element", "svg", "foreignObject"])("creates a %s element", (name) => {
+    expect(bindableElement(name)).toBe(name);
+  });
+
+  it.each(["SCRIPT", "base", "meta", "link", "Style", "x:script", "svg:script", "a:SCRIPT", "a b", "1a", "", null, undefined, 1, {}])(
+    "creates no element for %j",
+    (name) => {
+      expect(bindableElement(name)).toBeNull();
+    },
+  );
+
+  it("leaves out what replaces an element's content", () => {
+    expect(bindableProps({ innerText: "x", text: "x" }, undefined, "a")).toEqual({});
+    expect(bindableProps({ text: "x" })).toEqual({ text: "x" });
   });
 });
 
@@ -70,10 +81,18 @@ describe("bindProps", () => {
   });
 
   it("renders again with the declared props once a lazy component has loaded", async () => {
-    const Card = defineComponent({ props: { data: String }, setup: (p) => () => h("p", p.data) });
+    const Card = defineComponent({ props: { data: { type: String, default: "" } }, setup: (p) => () => h("p", p.data) });
     const Lazy = defineAsyncComponent(() => Promise.resolve(Card));
     const wrapper = mount({ render: () => h(Lazy, bindNodeProps(Lazy, { data: "app:x" })) });
     await flushPromises();
     expect(wrapper.text()).toBe("app:x");
+  });
+});
+
+describe("renderable", () => {
+  it("keeps components and stands in for what is no name", () => {
+    const Card = defineComponent({ render: () => h("p") });
+    expect(renderable(Card)).toBe(Card);
+    for (const value of [null, undefined, 1]) expect(renderable(value)).not.toBe(value);
   });
 });

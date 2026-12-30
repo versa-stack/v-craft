@@ -1,9 +1,10 @@
 import { FormKitSchemaDefinition } from "@formkit/core";
-import { h, VNode } from "vue";
+import { Fragment, h, VNode } from "vue";
 import { CraftNode, CraftNodeDatasource, isVisible } from "./craftNode";
 import type { CraftNodeEventsDispatch } from "../components/composable/useCraftNodeEvents";
+import { bindableElement } from "@versa-stack/craft-core";
 import CraftNodeResolver, { CraftNodeResolverMap } from "./CraftNodeResolver";
-import { bindableElement, bindProps } from "./bindProps";
+import { bindProps } from "./bindProps";
 
 export interface RenderOptions<
   T extends FormKitSchemaDefinition = FormKitSchemaDefinition,
@@ -75,7 +76,7 @@ export function renderCraftNodeToVNode<
   const componentName = resolved?.componentName || node.componentName;
   const component = componentRegistry?.[componentName] || bindableElement(componentName);
 
-  const props = bindProps(component, {
+  const props = bindProps(component ?? "", {
     ...(resolved?.defaultProps || {}),
     ...node.props,
   });
@@ -118,6 +119,9 @@ export function renderCraftNodeToVNode<
       )
       .filter((v): v is VNode => v !== null);
   }
+
+  // A refused element name leaves only the children.
+  if (!component) return h(Fragment, { key: node.uuid }, children ?? []);
 
   return h(component, { key: node.uuid, ...props, ...eventHandlers }, children);
 }

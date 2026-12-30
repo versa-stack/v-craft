@@ -187,3 +187,60 @@ it.each(["static renderer", "viewer", "editor", "renderCraftNodesToVNodes"])("ke
   target.querySelector("button")!.click();
   expect(dispatch).toHaveBeenCalled();
 });
+
+// Element names are allowed by form, so a prefixed or unusual one is left out too.
+const names = (): CraftNode[] => {
+  const child = (uuid: string) => node(uuid, "span", { title: "child" });
+  const nameless = (uuid: string, name: unknown) => node(uuid, name as string, {}, [child(`${uuid}-child`)]);
+  const mapped = { slotsPropsPropsMap: { data: { componentName: "$.tag", content: "$.code" } } };
+  return [
+    node("svg", "svg", {}, [
+      { uuid: "text", componentName: "CraftComponentSimpleText", props: { componentName: "x:script", content: run }, slots: {} },
+      node("href", "x:script", { href: "/missing.js" }),
+      node("xlink", "svg:script", { "xlink:href": "https://example.invalid/missing.js" }),
+      node("upper", "a:SCRIPT", { href: "/missing.js" }),
+      node("list", "g", {}, [
+        { uuid: "data", componentName: "CraftComponentSimpleText", props: {}, slots: {}, ...mapped },
+      ]),
+    ]),
+    ...["base", "meta", "link", "style", "Script", "a b", "1a"].map((name, i) => nameless(`refused${i}`, name)),
+    nameless("null", null),
+    nameless("missing", undefined),
+    { uuid: "nulltext", componentName: "CraftComponentSimpleText", props: { componentName: null, content: "x" }, slots: {} },
+    node("text", "a", { innerText: "replaced", text: "replaced", title: "kept" }),
+  ];
+};
+const nameData = { list: { type: "single" as const, item: { tag: "x:script", code: run } } };
+const linked = (): CraftNode => ({ ...node("linked", "div"), link: { page: "p", node: "n" } });
+
+it.each(cases)("creates only allowed elements: $name, $frame", async ({ name, inIframe }) => {
+  canvas = name !== "renderCraftNodesToVNodes";
+  const framed = name === "viewer" || name === "editor";
+  const target = await newHost(inIframe && !framed);
+  const errors: unknown[] = [];
+  const failed = vi.spyOn(console, "error").mockImplementation((...args) => errors.push(args));
+  if (framed) {
+    const { editor, provide } = freshStores();
+    if (name === "editor") editor.enable();
+    editor.setNodes([...names(), linked()]);
+    editor.nodeDataMap.list = nameData.list;
+    editor.linkedTrees.linked = node("tree", "svg", {}, [node("inside", "x:script", { href: "/missing.js" })]);
+    mount({ render: () => h(CraftFrame, { resolverMap, viewOnly: name !== "editor", ...(inIframe ? { iframe: {} } : {}) }) }, target, provide);
+  } else if (name === "static renderer") {
+    mount({ render: () => h(CraftStaticRenderer, { nodes: names(), resolverMap, nodeDataMap: nameData }) }, target, freshStores().provide);
+  } else {
+    mount({ render: () => h("div", renderCraftNodesToVNodes(names(), { resolverMap, nodeDataMap: nameData })) }, target, {});
+  }
+  const page = () => (inIframe ? document.querySelector("iframe")!.contentDocument! : document);
+  // Each of the nine refused names above keeps its child.
+  await vi.waitFor(() => expect(page().querySelectorAll('[title="child"]')).toHaveLength(9));
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  failed.mockRestore();
+
+  expect((window as { ran?: number }).ran, "the page stays untouched").toBeUndefined();
+  expect((page().defaultView as { ran?: number }).ran, "the frame stays untouched").toBeUndefined();
+  const created = [...page().body.querySelectorAll("*")].map((el) => el.localName.toLowerCase());
+  expect(created.filter((tag) => ["script", "base", "meta", "link", "style"].includes(tag) || tag.includes(":"))).toEqual([]);
+  expect(page().body.textContent).not.toContain("replaced");
+  expect(errors).toEqual([]);
+});

@@ -1,6 +1,6 @@
 <template>
   <component
-    :is="componentToRender"
+    :is="renderable(componentToRender)"
     v-if="
       (craftNode.visible || craftNode.visible === undefined) &&
         resolver &&
@@ -57,7 +57,7 @@ import { useCraftNodeEvents } from "./composable/useCraftNodeEvents";
 import { useResolveCraftNode } from "./composable/useResolveCraftNode";
 import { CraftNodePropsContext } from "./composable/useResolveCraftNodeProps";
 import CraftNodeStatic from "./CraftNodeStatic.vue";
-import { bindNodeProps } from "../lib/bindProps";
+import { bindNodeProps, renderable } from "../lib/bindProps";
 import { capturedFor } from "../lib/capturedValues";
 
 defineOptions({

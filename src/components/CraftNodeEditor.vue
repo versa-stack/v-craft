@@ -8,7 +8,7 @@
       }),
       [`data-craft-uuid`]: craftNode.uuid,
     }"
-    :is="craftNode.link ? CraftLinkedNode : componentToRender"
+    :is="renderable(craftNode.link ? CraftLinkedNode : componentToRender)"
     v-if="visible && craftNode && (resolvedNode || craftNode.link)"
     ref="nodeRef"
     :class="{
@@ -100,7 +100,7 @@ import { useCraftNodeEvents } from "./composable/useCraftNodeEvents";
 import { useCraftNodeWrapper } from "./composable/useCraftNodeWrapper";
 import useDragCraftNode from "./composable/useDragCraftNode";
 import CraftLinkedNode from "./CraftLinkedNode.vue";
-import { bindNodeProps } from "../lib/bindProps";
+import { bindNodeProps, renderable } from "../lib/bindProps";
 import { useResolveCraftNode } from "./composable/useResolveCraftNode";
 import { CraftNodePropsContext } from "./composable/useResolveCraftNodeProps";
 import { generateColorFromUUID } from "./utils";
