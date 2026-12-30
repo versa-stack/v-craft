@@ -2,7 +2,7 @@
   <div
     ref="wrapperRef"
     :class="{ 'v-craft-editable-rich-text': isEditTrigger }"
-    :tabindex="isEditTrigger ? 0 : undefined"
+    :tabindex="tabIndex"
     :role="isEditTrigger ? 'button' : undefined"
     :aria-label="isEditTrigger ? labels.edit : undefined"
     @dblclick="startEditing"
@@ -142,6 +142,12 @@ const canEdit = computed(() => editorEnabled.value && editorContext?.currentUuid
 const wrapperRef = ref<HTMLElement>();
 const editingComponent = shallowRef<Awaited<ReturnType<typeof loadRichTextEditor>>>();
 const isEditTrigger = computed(() => canEdit.value && !editingComponent.value);
+// The block keeps the focus while the editor mounts: without a tabindex it
+// would drop to the body, and the keys typed until the editor takes it with it.
+const tabIndex = computed(() => {
+  if (!canEdit.value) return undefined;
+  return isEditTrigger.value ? 0 : -1;
+});
 const loadError = ref(false);
 const editingLocale = ref<string | undefined>();
 const drafts = new Map<string, RichTextDocument>();

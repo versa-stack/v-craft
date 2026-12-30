@@ -82,7 +82,6 @@ export const defaultRichTextMessages = {
   language: "Language",
   noText: "no text",
   defaultLanguage: "Default",
-  undo: "Undo",
   convertToRichText: "Convert to rich text",
   convertToPlainText: "Convert to plain text",
   formattingLostWarning: "All formatting will be lost.",
@@ -308,6 +307,7 @@ export function convertRichTextNodeToSimpleText(node: CraftNode): CraftNode {
   if (node.link || node.componentName !== "CraftComponentRichText") return node;
 
   const { content, translations, ...props } = node.props ?? {};
+  const opening = isRichTextDocument(content) ? content.content?.[0] : undefined;
   const variants = asRecord(translations);
   const plainTranslations: Record<string, string> = {};
   if (variants && (Object.getPrototypeOf(variants) === Object.prototype || Object.getPrototypeOf(variants) === null)) {
@@ -330,7 +330,7 @@ export function convertRichTextNodeToSimpleText(node: CraftNode): CraftNode {
       content: richTextDocumentToPlainText(
         isRichTextDocument(content) ? content : null,
       ),
-      componentName: "p",
+      componentName: opening?.type === "heading" ? `h${opening.attrs.level}` : "p",
     },
   };
 }

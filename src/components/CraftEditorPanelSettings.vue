@@ -12,8 +12,6 @@
     :handle-node-data-update="handleNodeDataUpdate"
     :can-convert-to-rich-text="canConvertToRichText"
     :convert-to-rich-text="convertToRichText"
-    :can-undo-rich-text-conversion="canUndoRichTextConversion"
-    :undo-rich-text-conversion="undoRichTextConversion"
     :can-convert-to-plain-text="canConvertToPlainText"
     :convert-to-plain-text="convertToPlainText"
     :labels="labels"
@@ -78,14 +76,6 @@
             @click="convertToRichText"
           >
             {{ labels.convertToRichText }}
-          </button>
-          <button
-            v-if="canUndoRichTextConversion"
-            class="formkit-input"
-            type="button"
-            @click="undoRichTextConversion"
-          >
-            {{ labels.undo }}
           </button>
           <template v-if="canConvertToPlainText">
             <button
@@ -172,16 +162,6 @@ const canConvertToRichText = computed(() =>
 const convertToRichText = () => {
   if (canConvertToRichText.value && selectedNode.value) {
     editor.convertSimpleTextToRichText(selectedNode.value.uuid);
-  }
-};
-
-const canUndoRichTextConversion = computed(
-  () => !!selectedNode.value && editor.richTextConversionOriginals.has(selectedNode.value.uuid),
-);
-
-const undoRichTextConversion = () => {
-  if (selectedNode.value) {
-    editor.undoRichTextConversion(selectedNode.value.uuid);
   }
 };
 

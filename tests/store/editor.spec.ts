@@ -114,24 +114,6 @@ describe("useEditor", () => {
     expect(store.convertSimpleTextToRichText(other.uuid)).toBeNull();
   });
 
-  it("undoes a conversion so the stored node equals the one before", () => {
-    const store = stores.editor;
-    const child = createTestNode({
-      componentName: "CraftComponentSimpleText",
-      props: { content: "Hello", componentName: "p" },
-    });
-    const root = createTestNode({ slots: { default: [child] } });
-    store.setNodes([root]);
-    const before = store.nodeMap.get(child.uuid);
-    store.convertSimpleTextToRichText(child.uuid);
-    expect(store.nodeMap.get(child.uuid)?.componentName).toBe("CraftComponentRichText");
-
-    expect(store.undoRichTextConversion(child.uuid)).toBe(true);
-    expect(store.nodeMap.get(child.uuid)).toEqual(before);
-    expect(store.nodeMap.get(child.uuid)).not.toBe(before);
-    expect(store.undoRichTextConversion(child.uuid)).toBe(false);
-  });
-
   it("converts a rich text node back to simple text", () => {
     const store = stores.editor;
     const child = createTestNode({
@@ -147,7 +129,6 @@ describe("useEditor", () => {
       componentName: "CraftComponentSimpleText",
       props: { content: "Hello", componentName: "p" },
     });
-    expect(store.undoRichTextConversion(child.uuid)).toBe(false);
     expect(store.convertRichTextToSimpleText("missing")).toBeNull();
     expect(store.convertRichTextToSimpleText(child.uuid)).toBeNull();
   });

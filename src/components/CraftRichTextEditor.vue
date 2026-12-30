@@ -280,6 +280,9 @@ const labels = computed(() => ({
 }));
 const inputAttributes = computed(() => ({
   class: "v-craft-rich-text",
+  // TipTap adds this rule to the page's own document only; inside the canvas
+  // iframe the editable would collapse the spaces the author types.
+  style: "white-space: pre-wrap",
   "aria-label": labels.value.textbox,
   role: "textbox",
   "aria-multiline": "true",

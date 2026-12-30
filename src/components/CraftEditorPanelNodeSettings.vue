@@ -14,7 +14,7 @@
           Properties
         </legend>
         <FormKit
-          :key="slotNode?.uuid"
+          :key="formKey(slotNode)"
           type="form"
           :value="model"
           :actions="false"
@@ -34,7 +34,7 @@
 >
 import { type FormKitSchemaDefinition } from "@formkit/core";
 import { FormKit, FormKitSchema } from "@formkit/vue";
-import { toRefs } from "vue";
+import { toRaw, toRefs } from "vue";
 import { CraftNode } from "../lib/craftNode";
 
 const props = withDefaults(
@@ -49,6 +49,18 @@ const props = withDefaults(
 );
 
 const { craftNode, schema } = toRefs(props);
+
+// A FormKit form reads `value` once, then holds its own copy. A node that was
+// replaced needs a new form, or the old one writes its values back onto it.
+const formKeys = new WeakMap<object, number>();
+let lastKey = 0;
+const formKey = (node?: CraftNode) => {
+  if (!node) return 0;
+  const raw = toRaw(node);
+  const key = formKeys.get(raw) ?? ++lastKey;
+  formKeys.set(raw, key);
+  return key;
+};
 
 const emit = defineEmits<{
   (e: "update:props", value: Record<string, unknown>): void;

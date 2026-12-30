@@ -39,13 +39,14 @@ const computedModel = computed(() =>
   modelRef.value ? { ...modelRef.value } : ({} as V)
 );
 
-const debouncedEmit = debounce((value: V) => {
-  emit("update", value);
+// The listener writes to the node shown now, so values typed for another one are dropped.
+const debouncedEmit = debounce((value: V, node?: CraftNode) => {
+  if (node === props.craftNode) emit("update", value);
 }, 50);
 
 const handleFormInput = (value: V) => {
   if (value !== undefined && value !== null) {
-    debouncedEmit(value);
+    debouncedEmit(value, props.craftNode);
   }
 };
 

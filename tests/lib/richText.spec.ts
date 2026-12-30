@@ -295,6 +295,16 @@ describe("plain text output", () => {
     });
   });
 
+  it.each([1, 3, 6])("gives a text that starts with heading %i its tag back", (level) => {
+    const node = {
+      uuid: "n",
+      slots: {},
+      componentName: "CraftComponentRichText",
+      props: { content: plainTextToRichText("Title", `h${level}`) },
+    };
+    expect(convertRichTextNodeToSimpleText(node).props.componentName).toBe(`h${level}`);
+  });
+
   it("leaves non-rich-text nodes unchanged", () => {
     const node = { uuid: "n", slots: {}, componentName: "CraftCanvas", props: {} };
     expect(convertRichTextNodeToSimpleText(node)).toBe(node);

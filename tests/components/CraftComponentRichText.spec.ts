@@ -170,7 +170,7 @@ describe("CraftComponentRichText", () => {
           canvas.get(".tiptap").element,
         ),
       );
-      expect(richText.attributes("tabindex")).toBeUndefined();
+      expect(richText.attributes("tabindex")).toBe("-1");
       expect(richText.attributes("role")).toBeUndefined();
       expect(richText.attributes("aria-label")).toBeUndefined();
       await canvas.get(".tiptap").trigger("keydown", { key: "Escape" });

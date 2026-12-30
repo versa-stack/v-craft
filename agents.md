@@ -46,6 +46,7 @@ npm run docs:preview       # Preview built docs
 ### Testing
 ```bash
 npm test                  # Run tests
+npm run test:browser      # Typing tests in Chromium (needs `npx playwright install chromium`)
 npm run test:coverage     # Run tests with coverage report
 ```
 
