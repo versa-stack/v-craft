@@ -1,7 +1,7 @@
 import { freshStores } from "../helpers";
 import { v4 as uuidv4 } from "uuid";
 import { beforeEach, describe, expect, it } from "vitest";
-import { createApp, defineComponent } from "vue";
+import { createApp, defineComponent, nextTick, ref, watchEffect } from "vue";
 import { CraftNodeResolver, createVCraftEditorStore } from "../../src";
 import { useEditor } from "../../src/store/editor";
 import { CraftNode } from "../../src/lib/craftNode";
@@ -13,7 +13,7 @@ describe("useEditor", () => {
   });
 
   const createTestNode = (
-    overrides: Partial<CraftNode<any>> = {}
+    overrides: Partial<CraftNode<any>> = {},
   ): CraftNode<any> => ({
     slots: {},
     componentName: "TestComponent",
@@ -147,13 +147,13 @@ describe("useEditor", () => {
 
     store.insertNodeBefore(newNode, child2);
     expect(
-      store.nodeMap.get(parentNode.uuid)?.slots.default.map((c) => c.uuid)
+      store.nodeMap.get(parentNode.uuid)?.slots.default.map((c) => c.uuid),
     ).toEqual([child1.uuid, newNode.uuid, child2.uuid]);
 
     const anotherNode = createTestNode();
     store.insertNodeAfter(anotherNode, child2);
     expect(
-      store.nodeMap.get(parentNode.uuid)?.slots.default.map((c) => c.uuid)
+      store.nodeMap.get(parentNode.uuid)?.slots.default.map((c) => c.uuid),
     ).toEqual([child1.uuid, newNode.uuid, child2.uuid, anotherNode.uuid]);
   });
 
@@ -198,7 +198,9 @@ describe("useEditor", () => {
       const flattenTree = (nodes: CraftNode<any>[]): string[] => {
         return nodes.flatMap((node) => [
           node.uuid,
-          ...Object.values(node.slots || {}).flat().flatMap((child) => flattenTree([child])),
+          ...Object.values(node.slots || {})
+            .flat()
+            .flatMap((child) => flattenTree([child])),
         ]);
       };
 
@@ -245,7 +247,7 @@ describe("useEditor", () => {
 
     expect(store.nodeMap.has(newChildNode.uuid)).toBe(true);
     expect(store.nodeMap.get(parentNode.uuid)?.slots.default).toContainEqual(
-      newChildNode
+      newChildNode,
     );
   });
 
@@ -262,7 +264,7 @@ describe("useEditor", () => {
 
     expect(store.nodeMap.has(newChildNode.uuid)).toBe(true);
     expect(store.nodeMap.get(parentNode.uuid)?.slots.default[0]).toEqual(
-      newChildNode
+      newChildNode,
     );
   });
 
@@ -280,7 +282,9 @@ describe("useEditor", () => {
     store.insertNodeBefore(newNode, existingChild);
 
     expect(store.nodeMap.has(newNode.uuid)).toBe(true);
-    expect(store.nodeMap.get(parentNode.uuid)?.slots.default[0]).toEqual(newNode);
+    expect(store.nodeMap.get(parentNode.uuid)?.slots.default[0]).toEqual(
+      newNode,
+    );
   });
 
   it("should add new nodes to nodeMap when inserting after", () => {
@@ -297,7 +301,9 @@ describe("useEditor", () => {
     store.insertNodeAfter(newNode, existingChild);
 
     expect(store.nodeMap.has(newNode.uuid)).toBe(true);
-    expect(store.nodeMap.get(parentNode.uuid)?.slots.default[1]).toEqual(newNode);
+    expect(store.nodeMap.get(parentNode.uuid)?.slots.default[1]).toEqual(
+      newNode,
+    );
   });
 
   it("should initialize slots from resolver when setNodes is called with canvas nodes", () => {
@@ -393,5 +399,19 @@ describe("app scoping", () => {
     const { app, store } = mountInApp();
     expect(app.runWithContext(() => useEditor())).toBe(store);
     app.unmount();
+  });
+});
+
+describe("destructured actions", () => {
+  it("run against the store and keep its writes reactive", async () => {
+    const store = createVCraftEditorStore();
+    const seen = ref<boolean>();
+    watchEffect(() => (seen.value = store.enabled));
+    const { enable } = store;
+
+    enable();
+    expect(store.enabled).toBe(true);
+    await nextTick();
+    expect(seen.value).toBe(true);
   });
 });

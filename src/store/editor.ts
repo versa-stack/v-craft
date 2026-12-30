@@ -8,10 +8,7 @@ import {
   reactive,
   type InjectionKey,
 } from "vue";
-import {
-  createEditorStore,
-  type EditorStore,
-} from "@versa-stack/craft-core";
+import { createEditorStore, type EditorStore } from "@versa-stack/craft-core";
 import { injectedApp, registerApp } from "./app";
 
 export type { EditorState } from "@versa-stack/craft-core";
@@ -31,10 +28,20 @@ let defaultStore: VCraftEditorStore | null = null;
  * A fresh editor store — provide it under {@link VCraftEditorStoreKey} to give
  * a subtree its own editor state, e.g. two editors on one page.
  */
-export const createVCraftEditorStore = (): VCraftEditorStore =>
-  reactive(
+export const createVCraftEditorStore = (): VCraftEditorStore => {
+  const store = reactive(
     createEditorStore<FormKitSchemaDefinition, Component>(),
   ) as VCraftEditorStore;
+  // A destructured action would write the raw store, invisible to Vue; bound
+  // to the proxy its writes stay reactive and reach replaced actions.
+  for (const key of Object.keys(store) as (keyof VCraftEditorStore)[]) {
+    const value = store[key];
+    if (typeof value === "function") {
+      (store as Record<string, unknown>)[key] = value.bind(store);
+    }
+  }
+  return store;
+};
 
 /**
  * The editor store as a reactive object: same members as before, writable
@@ -54,7 +61,7 @@ export function useEditor(app?: App): VCraftEditorStore {
   const resolvedApp =
     app ??
     getCurrentInstance()?.appContext.app ??
-    (hasInjectionContext() ? injectedApp() ?? undefined : undefined);
+    (hasInjectionContext() ? (injectedApp() ?? undefined) : undefined);
   if (resolvedApp) {
     registerApp(resolvedApp);
     let store = appStores.get(resolvedApp);

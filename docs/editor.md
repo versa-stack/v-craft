@@ -25,7 +25,6 @@ watch(() => editor.nodeTree, (nt) => {
 
 </script>
 
-
 ::: info Editor Demo
 Below you can see a working demo of the UI Editor.<br/>
 You can drag components from the `blueprints` panel onto the canvas or reaarange them via drag and drop within the canvas itself. <br/>
@@ -41,9 +40,9 @@ Double clicking any text will enter in place editing.
   <Editor />
 </DemoContainer>
 
-
 ::: details Show editor content
 <pre class="w-full overflow-auto">{{ nodeTreeJson }}</pre>
+
 :::
 
 ::: details Show code
@@ -78,9 +77,9 @@ Blueprints describe preset component trees that can be added to the page layout 
 
 ## Mapping Slot Context to Component Props
 
-Some components expose data through Vue [scoped slots](https://vuejs.org/guide/components/slots.html#scoped-slots) — for example a list component that hands each item's data to whatever is placed inside it. A **child** `CraftNode` placed in that slot can pull individual fields out of that data and map them into its *own* props, without the parent needing to know anything about which children are inside it.
+Some components expose data through Vue [scoped slots](https://vuejs.org/guide/components/slots.html#scoped-slots) — for example a list component that hands each item's data to whatever is placed inside it. A **child** `CraftNode` placed in that slot can pull individual fields out of that data and map them into its _own_ props, without the parent needing to know anything about which children are inside it.
 
-This mapping is driven by two optional fields, and they live in two different places — the producer side is a fixed property of the *component* (declared once by whoever writes the resolver), while the consumer side is per-*instance* data on the child `CraftNode` (configurable per placement, e.g. from the editor's "Props Mapping" panel):
+This mapping is driven by two optional fields, and they live in two different places — the producer side is a fixed property of the _component_ (declared once by whoever writes the resolver), while the consumer side is per-_instance_ data on the child `CraftNode` (configurable per placement, e.g. from the editor's "Props Mapping" panel):
 
 ```ts
 // Resolvers.ts — the producer side, keyed by component, not by instance.
@@ -104,7 +103,7 @@ export type CraftNode = {
 ```
 
 - **`slotsProps`** lives on the resolver entry for the component whose template renders a scoped slot — it declares, per slot name, which keys that slot exposes (e.g. `["item", "index"]`). It's an intrinsic fact about that component's implementation, so it's declared once in the resolver map rather than repeated on every blueprint/instance. This also whitelists what gets forwarded down the tree — only these keys are captured, everything else the component exposes is ignored.
-- **`slotsPropsPropsMap`** lives on the child `CraftNode` instance that wants to consume that data — each child configures its own mapping, independently of its siblings, and this *is* per-instance data (it's what the "Props Mapping" panel in the component inspector edits). Its outer key is the *context bucket name*, which is the slot name of the ancestor that produced the data (context accumulates as it flows down the tree, so a node can reach any ancestor's slot, not just its immediate parent). Its inner value maps `{ targetProp: fromPath }`, where `fromPath` is a [JSONPath](https://www.npmjs.com/package/jsonpath-plus) expression evaluated against the bucket's data — the same JSONPath convention used by [`mapData`](https://github.com/versa-stack/v-craft/blob/main/src/lib/mapData.ts) elsewhere in the library.
+- **`slotsPropsPropsMap`** lives on the child `CraftNode` instance that wants to consume that data — each child configures its own mapping, independently of its siblings, and this _is_ per-instance data (it's what the "Props Mapping" panel in the component inspector edits). Its outer key is the _context bucket name_, which is the slot name of the ancestor that produced the data (context accumulates as it flows down the tree, so a node can reach any ancestor's slot, not just its immediate parent). Its inner value maps `{ targetProp: fromPath }`, where `fromPath` is a [JSONPath](https://www.npmjs.com/package/jsonpath-plus) expression evaluated against the bucket's data — the same JSONPath convention used by [`mapData`](https://github.com/versa-stack/v-craft/blob/main/src/lib/mapData.ts) elsewhere in the library.
 
 ### Example
 
@@ -156,15 +155,15 @@ A `CraftNode` tree can then wire an `item.name` field straight into a `Text` nod
 
 Here `"default"` in `slotsPropsPropsMap` refers to the `default` slot's context bucket declared by the parent's `slotsProps`. The `Text` node's `label` prop is resolved from `$.item.name` against that bucket, so it renders `"Alice"` for the first item and `"Bob"` for the second — without the `Text` node ever being told about `List`.
 
-A configured mapping wins over whatever static value happens to sit in `props` for that same key — e.g. a blueprint's baked-in placeholder text shouldn't shadow a mapping you deliberately set up for that prop. Only props you *haven't* mapped stay under the sole control of `props`.
+A configured mapping wins over whatever static value happens to sit in `props` for that same key — e.g. a blueprint's baked-in placeholder text shouldn't shadow a mapping you deliberately set up for that prop. Only props you _haven't_ mapped stay under the sole control of `props`.
 
 ## Injecting Data into the Node Tree
 
-The section above covers *how* a node picks fields out of ambient data via JSONPath. This section covers *where* that data actually comes from — there are two independent producers, and they both feed the same `slotsPropsPropsMap` mapping mechanism, just under different context-bucket names.
+The section above covers _how_ a node picks fields out of ambient data via JSONPath. This section covers _where_ that data actually comes from — there are two independent producers, and they both feed the same `slotsPropsPropsMap` mapping mechanism, just under different context-bucket names.
 
 ### 1. Scoped slots (component-internal data)
 
-Covered above: a component's own template loops and exposes data via `<slot :item="x">`. The bucket name is whatever slot produced it (e.g. `"default"`), declared once via the resolver's `slotsProps`. This is the right fit when the repeated *shape* is baked into one Vue component (like `CraftListExample` in the demo above) — the component owns both the loop and the per-item markup.
+Covered above: a component's own template loops and exposes data via `<slot :item="x">`. The bucket name is whatever slot produced it (e.g. `"default"`), declared once via the resolver's `slotsProps`. This is the right fit when the repeated _shape_ is baked into one Vue component (like `CraftListExample` in the demo above) — the component owns both the loop and the per-item markup.
 
 ### 2. Node data (externally injected data)
 
@@ -173,17 +172,17 @@ The other producer is `CraftNodeDatasource`, attached to a specific node's `uuid
 ```ts
 // craftNode.ts
 export type CraftNodeDatasource = {
-  item?: Record<string, any>;   // used when type is "single"
+  item?: Record<string, any>; // used when type is "single"
   list?: Record<string, any>[]; // used when type is "list"
   type: "single" | "list";
-  slotName?: string;            // defaults to "default" when omitted
+  slotName?: string; // defaults to "default" when omitted
 };
 ```
 
-Unlike scoped slots, this doesn't require a dedicated looping component — it's meant for cases where the per-item *layout* is authored visually in the canvas (an arbitrary multi-node subtree: an image, a title, a price, laid out node-by-node) rather than baked into one component's template.
+Unlike scoped slots, this doesn't require a dedicated looping component — it's meant for cases where the per-item _layout_ is authored visually in the canvas (an arbitrary multi-node subtree: an image, a title, a price, laid out node-by-node) rather than baked into one component's template.
 
 - **`type: "single"`** attaches one data object to a node's children — no duplication, just makes the object's fields available for mapping.
-- **`type: "list"`** clones that node's children once per item in the array (the same fan-out behavior as before this feature existed) — but now each clone additionally gets its *own* item exposed for field-level mapping, instead of only the older wholesale prop-spread (see below).
+- **`type: "list"`** clones that node's children once per item in the array (the same fan-out behavior as before this feature existed) — but now each clone additionally gets its _own_ item exposed for field-level mapping, instead of only the older wholesale prop-spread (see below).
 
 Whichever node holds the datasource, its children (in `slotName`, or `"default"` if unset) can map fields out of it via the reserved **`"data"`** context bucket:
 
@@ -210,7 +209,7 @@ Whichever node holds the datasource, its children (in `slotName`, or `"default"`
 
 #### Backward-compatible wholesale spread
 
-Independently of field-level mapping, list/single datasources have always also spread the *entire* item object onto each clone's `props` wholesale (every key the item has, whether or not the child declares a matching prop). This still happens first and is unaffected by `slotsPropsPropsMap` — the two compose: the wholesale spread runs, then field mapping fills in (and, for keys it targets, overrides — see the precedence rule above) whatever it's configured for. If you don't need selective field mapping, wholesale spread alone may already be enough; `slotsPropsPropsMap` is for when you want a specific prop pulled from a specific path, e.g. `$.author.name` instead of the whole `item` object.
+Independently of field-level mapping, list/single datasources have always also spread the _entire_ item object onto each clone's `props` wholesale (every key the item has, whether or not the child declares a matching prop). This still happens first and is unaffected by `slotsPropsPropsMap` — the two compose: the wholesale spread runs, then field mapping fills in (and, for keys it targets, overrides — see the precedence rule above) whatever it's configured for. If you don't need selective field mapping, wholesale spread alone may already be enough; `slotsPropsPropsMap` is for when you want a specific prop pulled from a specific path, e.g. `$.author.name` instead of the whole `item` object.
 
 ### Where the data actually comes from
 
@@ -226,12 +225,12 @@ Independently of field-level mapping, list/single datasources have always also s
 
 ### Choosing a mechanism
 
-| | Scoped slots | Node data (single) | Node data (list) |
-|---|---|---|---|
-| Per-item layout lives in | one Vue component's template | an arbitrary canvas subtree | an arbitrary canvas subtree, cloned per item |
-| Duplicates CraftNode children? | no (Vue's own `v-for` handles it) | no | yes, once per item |
-| Declared via | resolver `slotsProps` | `nodeDataMap` (`type: "single"`) | `nodeDataMap` (`type: "list"`) |
-| Good fit for | reusable widgets (carousels, repeaters) you're building as components anyway | attaching a single record's fields to a hand-laid-out section | product grids / feeds where each card is authored visually, not as one component |
+|                                | Scoped slots                                                                 | Node data (single)                                            | Node data (list)                                                                 |
+| ------------------------------ | ---------------------------------------------------------------------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Per-item layout lives in       | one Vue component's template                                                 | an arbitrary canvas subtree                                   | an arbitrary canvas subtree, cloned per item                                     |
+| Duplicates CraftNode children? | no (Vue's own `v-for` handles it)                                            | no                                                            | yes, once per item                                                               |
+| Declared via                   | resolver `slotsProps`                                                        | `nodeDataMap` (`type: "single"`)                              | `nodeDataMap` (`type: "list"`)                                                   |
+| Good fit for                   | reusable widgets (carousels, repeaters) you're building as components anyway | attaching a single record's fields to a hand-laid-out section | product grids / feeds where each card is authored visually, not as one component |
 
 ## The editor store
 
@@ -240,14 +239,17 @@ Independently of field-level mapping, list/single datasources have always also s
 The first match wins:
 
 1. A store the tree provides under `VCraftEditorStoreKey`.
-2. The store of the current Vue app — in a component, in `app.runWithContext`, or as `useEditor(app)`.
+2. The store of the current Vue app — in a component, or as `useEditor(app)`. Inside `app.runWithContext` the app must be registered first, either by `app.use(VCraft)` or by one earlier `useEditor(app)` call; without it the context carries no app, the call falls to the default store, and two apps would share it.
 3. One default store for calls with no app — tests and plain scripts.
 
 Two apps, or two server requests, never share a store. Two `<CraftEditor>` instances on one page do share one; give each its own:
 
 ```vue
 <script setup>
-import { createVCraftEditorStore, VCraftEditorStoreKey } from "@versa-stack/v-craft";
+import {
+  createVCraftEditorStore,
+  VCraftEditorStoreKey,
+} from "@versa-stack/v-craft";
 import { provide } from "vue";
 
 provide(VCraftEditorStoreKey, createVCraftEditorStore());
@@ -259,12 +261,12 @@ provide(VCraftEditorStoreKey, createVCraftEditorStore());
 The tree helpers take the store as their first argument, because no `useEditor()` call can pick the right one in an event handler or timer:
 
 ```ts
-craftNodeInCanvas(editor, node)
-craftNodeInLink(editor, node)
-craftNodeIsDraggable(editor, node)
-craftNodeIsAncestorOf(editor, node, descendant)
-craftNodeCanBeChildOf(editor, node, target, resolver)
-craftNodeCanBeSiblingOf(editor, node, target, resolver)
+craftNodeInCanvas(editor, node);
+craftNodeInLink(editor, node);
+craftNodeIsDraggable(editor, node);
+craftNodeIsAncestorOf(editor, node, descendant);
+craftNodeCanBeChildOf(editor, node, target, resolver);
+craftNodeCanBeSiblingOf(editor, node, target, resolver);
 ```
 
 `editor.subscribe(listener)` runs the listener once after an action completes and returns the unsubscribe function; `editor.$reset()` restores the initial state. The framework-free factories behind both stores are `createEditorStore` and `createIndicatorStore` in `@versa-stack/craft-core`.

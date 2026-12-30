@@ -107,7 +107,9 @@ export function createEditorStore<T = unknown, C = unknown>() {
 
     async resolveLinkedNode(craftNode: CraftNode) {
       if (!craftNode.link || !this.linkResolver) return;
-      const resolved = await this.linkResolver(craftNode.link).catch(() => null);
+      const resolved = await this.linkResolver(craftNode.link).catch(
+        () => null,
+      );
       this.linkedTrees[craftNode.uuid] = resolved;
       notify();
     },
@@ -172,7 +174,13 @@ export function createEditorStore<T = unknown, C = unknown>() {
       const addNode = (node: CraftNode) => {
         if (node.link) {
           const { uuid, parentUuid, link, label } = node;
-          this.nodeMap.set(uuid, { uuid, parentUuid, link, label, slots: {} } as CraftNode);
+          this.nodeMap.set(uuid, {
+            uuid,
+            parentUuid,
+            link,
+            label,
+            slots: {},
+          } as CraftNode);
           if (!parentUuid) this.rootNodes.push(uuid);
           return;
         }
@@ -203,9 +211,11 @@ export function createEditorStore<T = unknown, C = unknown>() {
               if (!this.nodeMap.get(node.uuid)!.slots[slotName]) {
                 this.nodeMap.get(node.uuid)!.slots[slotName] = [];
               }
-              this.nodeMap.get(node.uuid)!.slots[slotName].push(
-                child.link ? this.nodeMap.get(child.uuid)! : child,
-              );
+              this.nodeMap
+                .get(node.uuid)!
+                .slots[slotName].push(
+                  child.link ? this.nodeMap.get(child.uuid)! : child,
+                );
             });
           });
         }
@@ -463,7 +473,10 @@ export function createEditorStore<T = unknown, C = unknown>() {
     },
 
     setNodeRuntimeProps(uuid: string, patch: Record<string, unknown>) {
-      this.nodeRuntimeProps[uuid] = { ...(this.nodeRuntimeProps[uuid] || {}), ...patch };
+      this.nodeRuntimeProps[uuid] = {
+        ...(this.nodeRuntimeProps[uuid] || {}),
+        ...patch,
+      };
       notify();
     },
 
@@ -531,7 +544,9 @@ export function createEditorStore<T = unknown, C = unknown>() {
         this: unknown,
         ...args: unknown[]
       ) {
-        return batch(() => action.apply(this, args));
+        // A destructured action carries no `this`; fall back to the store so
+        // `store.foo = fn` replacements still run through the same object.
+        return batch(() => action.apply(this ?? store, args));
       };
     }
   }

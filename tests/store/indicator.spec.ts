@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { createApp, defineComponent } from "vue";
+import { createApp, defineComponent, nextTick, ref, watchEffect } from "vue";
 import { freshStores } from "../helpers";
 import { createVCraftIndicatorStore } from "../../src";
 import { useIndicator } from "../../src/store/indicator";
@@ -97,7 +97,12 @@ describe("useIndicator", () => {
           value: () => ({ top: 100, left: 200, width: 300, height: 400 }),
         });
         Object.defineProperty(el, "style", {
-          value: { paddingTop: "10px", paddingLeft: "20px", paddingRight: "30px", paddingBottom: "40px" },
+          value: {
+            paddingTop: "10px",
+            paddingLeft: "20px",
+            paddingRight: "30px",
+            paddingBottom: "40px",
+          },
         });
         Object.defineProperty(window, "getComputedStyle", {
           value: () => ({
@@ -125,7 +130,12 @@ describe("useIndicator", () => {
           value: () => ({ top: 100, left: 200, width: 300, height: 400 }),
         });
         Object.defineProperty(el, "style", {
-          value: { paddingTop: "10px", paddingLeft: "20px", paddingRight: "30px", paddingBottom: "40px" },
+          value: {
+            paddingTop: "10px",
+            paddingLeft: "20px",
+            paddingRight: "30px",
+            paddingBottom: "40px",
+          },
         });
         Object.defineProperty(window, "getComputedStyle", {
           value: () => ({
@@ -218,5 +228,19 @@ describe("app scoping", () => {
     const { app, store } = mountInApp();
     expect(app.runWithContext(() => useIndicator())).toBe(store);
     app.unmount();
+  });
+});
+
+describe("destructured actions", () => {
+  it("run against the store and keep its writes reactive", async () => {
+    const store = createVCraftIndicatorStore();
+    const seen = ref<boolean>();
+    watchEffect(() => (seen.value = store.isShown));
+    const { show } = store;
+
+    show();
+    expect(store.isShown).toBe(true);
+    await nextTick();
+    expect(seen.value).toBe(true);
   });
 });

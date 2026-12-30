@@ -32,6 +32,25 @@ describe("createEditorStore", () => {
     expect(listener).not.toHaveBeenCalled();
   });
 
+  it("runs an action destructured from the store against that store", () => {
+    const store = createEditorStore();
+    store.setNodes([node("a")]);
+    const { selectNode } = store;
+
+    expect(() => selectNode(store.nodeMap.get("a")!)).not.toThrow();
+    expect(store.selectedUuid).toBe("a");
+  });
+
+  it("lets a destructured action reach a replaced action through the store", () => {
+    const store = createEditorStore();
+    const { setNodes } = store;
+    const replacement = vi.fn();
+    store.clear = replacement;
+
+    setNodes([node("a")]);
+    expect(replacement).toHaveBeenCalled();
+  });
+
   it("keeps separate instances isolated", () => {
     const a = createEditorStore();
     const b = createEditorStore();
@@ -93,6 +112,24 @@ describe("createEditorStore", () => {
 });
 
 describe("createIndicatorStore", () => {
+  it("runs an action destructured from the store against that store", () => {
+    const store = createIndicatorStore();
+    const { show } = store;
+
+    expect(() => show()).not.toThrow();
+    expect(store.isShown).toBe(true);
+  });
+
+  it("lets a destructured action reach a replaced action through the store", () => {
+    const store = createIndicatorStore();
+    const { pointBefore } = store;
+    const replacement = vi.fn();
+    store.show = replacement;
+
+    pointBefore(document.createElement("div"));
+    expect(replacement).toHaveBeenCalled();
+  });
+
   it("notifies a subscriber when an action changes state", () => {
     const store = createIndicatorStore();
     const listener = vi.fn();

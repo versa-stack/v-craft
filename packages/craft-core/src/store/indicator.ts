@@ -138,7 +138,9 @@ export function createIndicatorStore() {
         this: unknown,
         ...args: unknown[]
       ) {
-        return batch(() => action.apply(this, args));
+        // A destructured action carries no `this`; fall back to the store so
+        // `store.foo = fn` replacements still run through the same object.
+        return batch(() => action.apply(this ?? store, args));
       };
     }
   }

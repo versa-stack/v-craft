@@ -27,8 +27,18 @@ let defaultStore: IndicatorStore | null = null;
  * A fresh indicator store — provide it under {@link VCraftIndicatorStoreKey}
  * to give a subtree its own drop-indicator state.
  */
-export const createVCraftIndicatorStore = (): IndicatorStore =>
-  reactive(createIndicatorStore()) as IndicatorStore;
+export const createVCraftIndicatorStore = (): IndicatorStore => {
+  const store = reactive(createIndicatorStore()) as IndicatorStore;
+  // A destructured action would write the raw store, invisible to Vue; bound
+  // to the proxy its writes stay reactive and reach replaced actions.
+  for (const key of Object.keys(store) as (keyof IndicatorStore)[]) {
+    const value = store[key];
+    if (typeof value === "function") {
+      (store as Record<string, unknown>)[key] = value.bind(store);
+    }
+  }
+  return store;
+};
 
 /**
  * The drop-indicator store as a reactive object: injected when a tree
@@ -46,7 +56,7 @@ export function useIndicator(app?: App): IndicatorStore {
   const resolvedApp =
     app ??
     getCurrentInstance()?.appContext.app ??
-    (hasInjectionContext() ? injectedApp() ?? undefined : undefined);
+    (hasInjectionContext() ? (injectedApp() ?? undefined) : undefined);
   if (resolvedApp) {
     registerApp(resolvedApp);
     let store = appStores.get(resolvedApp);
