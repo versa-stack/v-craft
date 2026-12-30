@@ -104,6 +104,30 @@ describe("CraftRichTextEditor", () => {
     ] }] }] });
   });
 
+  it("does not nest a bulleted list when toggling a mixed selection to a numbered list", async () => {
+    const { button, editor, wrapper } = await mountEditor({
+      type: "doc",
+      content: [
+        {
+          type: "bulletList",
+          content: [{
+            type: "listItem",
+            content: [{ type: "paragraph", content: [{ type: "text", text: "List text" }] }],
+          }],
+        },
+        { type: "paragraph", content: [{ type: "text", text: "Following paragraph" }] },
+      ],
+    });
+    const { doc } = editor().state;
+    editor().commands.setTextSelection({ from: 3, to: doc.content.size - 1 });
+    await nextTick();
+    await button("Numbered list").trigger("click");
+
+    expect(wrapper.find(".tiptap ol > li > ul").exists()).toBe(false);
+    expect(wrapper.get(".tiptap").text()).toContain("List text");
+    expect(wrapper.get(".tiptap").text()).toContain("Following paragraph");
+  });
+
   it("preserves a heading-first list item through editing and reopening", async () => {
     const document: RichTextDocument = {
       type: "doc",

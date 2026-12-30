@@ -252,7 +252,7 @@ const extensions = [
   StarterKit.extend({
     addExtensions() {
       return this.parent?.().map((extension) => extension.name === "listItem"
-        ? extension.extend({ content: "block+" })
+        ? extension.extend({ content: "(paragraph | heading) block*" })
         : extension) ?? [];
     },
   }).configure({
