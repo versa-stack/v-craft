@@ -12,12 +12,13 @@ export default defineComponent({
     content: { type: Object as PropType<RichTextDocument | null>, default: null },
     tag: { type: String, default: "div" },
     resolveToken: { type: Function as PropType<RichTextTokenResolver>, default: undefined },
+    interactiveLinks: { type: Boolean, default: true },
   },
   setup(props) {
     return () => h(
       props.tag,
       { class: "v-craft-rich-text" },
-      renderRichText(props.content, { resolveToken: props.resolveToken }),
+      renderRichText(props.content, { resolveToken: props.resolveToken, interactiveLinks: props.interactiveLinks }),
     );
   },
 });

@@ -19,6 +19,7 @@
       v-else
       :content="content"
       :resolve-token="resolveToken"
+      :interactive-links="!editorEnabled"
     />
     <span
       v-if="loadError"
@@ -63,7 +64,8 @@ function getEditor() {
 const editorContext = inject(richTextEditorKey, undefined);
 const editor = editorContext ? getEditor() : null;
 const craftNode = inject<Ref<CraftNode> | undefined>("craftNode", undefined);
-const canEdit = computed(() => editor?.enabled && editorContext?.currentUuid() === craftNode?.value.uuid);
+const editorEnabled = computed(() => !!editor?.enabled);
+const canEdit = computed(() => editorEnabled.value && editorContext?.currentUuid() === craftNode?.value.uuid);
 const wrapperRef = ref<HTMLElement>();
 const editingComponent = shallowRef<Awaited<ReturnType<typeof loadRichTextEditor>>>();
 const isEditTrigger = computed(() => canEdit.value && !editingComponent.value);

@@ -267,7 +267,7 @@ describe("CraftRichTextEditor", () => {
     expect(wrapper.emitted("update:content")).toBeUndefined();
   });
 
-  it("prevents link navigation in the read-only fallback", async () => {
+  it("renders links without navigation targets in the read-only fallback", async () => {
     const { wrapper } = await mountEditor({
       type: "doc",
       content: [{
@@ -279,12 +279,9 @@ describe("CraftRichTextEditor", () => {
         }],
       }],
     });
-    const link = wrapper.get(".v-craft-rich-text a");
-    const click = new MouseEvent("click", { bubbles: true, cancelable: true });
-    const preventDefault = vi.spyOn(click, "preventDefault");
-    link.element.dispatchEvent(click);
-    expect(preventDefault).toHaveBeenCalledOnce();
-    expect(click.defaultPrevented).toBe(true);
+    const preview = wrapper.get(".v-craft-rich-text");
+    expect(preview.find("a, [href]").exists()).toBe(false);
+    expect(preview.get("span.v-craft-rich-text-link").text()).toBe("Read more");
   });
 
   it("applies supported links, rejects other URLs, and removes links", async () => {

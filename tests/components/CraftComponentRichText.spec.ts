@@ -60,6 +60,25 @@ describe("CraftComponentRichText", () => {
     expect(editor.draggingDisabled).toBe(false);
   });
 
+  it("renders interactive links only outside editor mode", async () => {
+    const linked: RichTextDocument = {
+      type: "doc",
+      content: [{
+        type: "paragraph",
+        content: [{ type: "text", text: "Read more", marks: [{ type: "link", attrs: { href: "/about" } }] }],
+      }],
+    };
+    const { editor, richText } = mountCanvas(false, linked);
+    expect(richText.get("a").attributes("href")).toBe("/about");
+
+    editor.enable();
+    await flushPromises();
+    expect(richText.attributes("role")).toBe("button");
+    expect(richText.attributes("tabindex")).toBe("0");
+    expect(richText.find("a, [href]").exists()).toBe(false);
+    expect(richText.get("span.v-craft-rich-text-link").text()).toBe("Read more");
+  });
+
   it("renders standalone on the server without injection warnings", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     try {
