@@ -1,0 +1,77 @@
+# React renderer
+
+`@versa-stack/craft-react` renders a v-craft page tree in a React app — on the server with `renderToString` and in the browser, without Vue. It shares the page model, data binding, visibility rules, event dispatch and the rich-text walk with the Vue renderer through `@versa-stack/craft-core`.
+
+The editor is not part of the package. A page authored with v-craft renders read-only.
+
+## Install
+
+```bash
+npm install @versa-stack/craft-react @versa-stack/craft-core react react-dom
+```
+
+`react` and `react-dom` (18 or later) are peer dependencies.
+
+## Render a page tree
+
+Pass the root nodes, a `CraftNodeResolver` map whose `component` entries are React components, and optionally resolved data:
+
+```tsx [app/Page.tsx]
+import { CraftNodeTree } from "@versa-stack/craft-react";
+
+const resolverMap = {
+  text: { componentName: "PlainText", component: PlainText },
+  columns: {
+    componentName: "TwoColumns",
+    component: TwoColumns,
+    slots: ["header", "default", "aside"],
+  },
+};
+
+<CraftNodeTree
+  nodes={page.nodes}
+  resolverMap={resolverMap}
+  nodeDataMap={data}
+/>;
+```
+
+Each node renders with `createElement` and the same rules as the Vue static renderer:
+
+- **Named slots** arrive as a prop of that name; the default slot arrives as `children`. An empty named slot is not passed.
+- **Merged props** are `defaultProps` of the resolved component, then the node's `props`, then values bound through `slotsPropsPropsMap` and the context — the last wins.
+- **Data binding** repeats a slot's children once per entry of the node's datasource (`nodeDataMap` by uuid, or `dataItems` against `context.data`). Build `nodeDataMap` values with craft-core's `mapData`; each entry reaches the child's context as `data`.
+- **Visibility** drops a node with `visible: false` and its subtree.
+- **Unknown components** render nothing; the rest of the page renders.
+- **Events** call `eventsContext.dispatch` — see below.
+
+## Events
+
+A node's `interactions` become React props named `on<Event>`: `click` arrives as `onClick`, `update:modelValue` as `onUpdateModelValue`. Each fire calls `eventsContext.dispatch(node, eventName, args, data, runtime)` — the same contract the Vue renderer uses. A returned Promise marks the node busy: it carries `aria-busy="true"` and ignores repeat fires until the Promise settles. `runtime` offers `getNodes`, `getNode`, `nodeValues`, `setNodeProps`, `setSelfProps`, `state`, `getData` and `formValues`.
+
+## Rich text
+
+`RichTextView` renders a stored `RichTextDocument` — the counterpart of `CraftRichTextViewer`:
+
+```tsx
+<RichTextView
+  content={node.props.content}
+  translations={node.props.translations}
+  locale="de"
+  fallbackLocale="en"
+/>
+```
+
+It resolves the locale against `translations`, falls back to `fallbackLocale`, then `content`. `tag` sets the wrapper element (`div` by default), `resolveToken` resolves theme tokens to CSS values, and `interactiveLinks={false}` renders links as inert underlined spans.
+
+## Props
+
+**CraftNodeTree**
+
+| Prop            | Type                                          | Purpose                                                                    |
+| --------------- | --------------------------------------------- | -------------------------------------------------------------------------- |
+| `nodes`         | `CraftNode[]`                                 | The page tree's root nodes. Required.                                      |
+| `resolverMap`   | `CraftNodeResolverMap`                        | Names components; `component` holds the React component or an element tag. |
+| `resolver`      | `CraftNodeResolver`                           | A prebuilt resolver; wins over `resolverMap`.                              |
+| `nodeDataMap`   | `Record<string, CraftNodeDatasource \| null>` | Resolved datasources by node uuid.                                         |
+| `eventsContext` | `Record<string, unknown>`                     | `dispatch` receives every declared node event.                             |
+| `context`       | `CraftNodePropsContext`                       | Top-level context buckets for prop bindings.                               |

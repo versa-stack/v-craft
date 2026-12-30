@@ -3,8 +3,8 @@
     :is="componentToRender"
     v-if="
       (craftNode.visible || craftNode.visible === undefined) &&
-        resolver &&
-        resolvedNode
+      resolver &&
+      resolvedNode
     "
     ref="nodeRef"
     v-bind="finalProps"
@@ -25,7 +25,7 @@
           :events-context="eventsContext"
           :node-runtime-props="nodeRuntimeProps"
           :page-state="pageState"
-          :context="buildChildContext(slotName, slotProps)"
+          :context="childContext(slotName, slotProps)"
         />
       </template>
       <template v-else>
@@ -38,7 +38,7 @@
           :events-context="eventsContext"
           :node-runtime-props="nodeRuntimeProps"
           :page-state="pageState"
-          :context="buildChildContext(slotName, slotProps, item.dataItem)"
+          :context="childContext(slotName, slotProps, item.dataItem)"
         />
       </template>
     </template>
@@ -46,16 +46,26 @@
 </template>
 
 <script lang="ts" setup>
-import { computed, provide, readonly, ref, toRaw, toRefs, watch, watchEffect } from "vue";
 import {
-  CraftNode,
-  CraftNodeDatasource,
-  craftNodeIsCanvas,
-  itemsDatasource,
-} from "../lib/craftNode";
+  computed,
+  provide,
+  readonly,
+  ref,
+  toRaw,
+  toRefs,
+  watch,
+  watchEffect,
+} from "vue";
+import { CraftNode, CraftNodeDatasource } from "../lib/craftNode";
+import {
+  buildChildContext,
+  computeSlotChildren,
+  renderableSlots,
+  resolveNodeDatasource,
+  type CraftNodePropsContext,
+} from "@versa-stack/craft-core";
 import { useCraftNodeEvents } from "./composable/useCraftNodeEvents";
 import { useResolveCraftNode } from "./composable/useResolveCraftNode";
-import { CraftNodePropsContext } from "./composable/useResolveCraftNodeProps";
 import CraftNodeStatic from "./CraftNodeStatic.vue";
 import { capturedFor } from "../lib/capturedValues";
 
@@ -74,79 +84,51 @@ const props = defineProps<{
 }>();
 
 const { craftNode, nodeMap } = toRefs(props);
-const { resolvedNode, resolver, componentToRender, props: nodeProps } =
-  useResolveCraftNode(craftNode, () => props.context || {});
+const {
+  resolvedNode,
+  resolver,
+  componentToRender,
+  props: nodeProps,
+} = useResolveCraftNode(craftNode, () => props.context || {});
 
 provide("resolver", resolver);
 provide("craftNode", readonly(craftNode.value));
 
-const buildChildContext = (
+const childContext = (
   slotName: string,
   slotProps: Record<string, unknown> = {},
   dataItem?: Record<string, unknown>,
-): CraftNodePropsContext => {
-  const allowedKeys = resolver?.value?.getSlotsProps?.(craftNode.value)?.[slotName];
-  const bucket = allowedKeys
-    ? Object.fromEntries(
-        allowedKeys
-          .filter((key) => key in slotProps)
-          .map((key) => [key, slotProps[key]]),
-      )
-    : slotProps;
-
-  const context: CraftNodePropsContext = {
-    ...(props.context || {}),
-    [slotName]: bucket,
-  };
-
-  if (dataItem !== undefined) {
-    context.data = dataItem;
-  }
-
-  return context;
-};
-
-const data = computed(() => {
-  return (
-    props.nodeDataMap?.[craftNode.value.uuid] ||
-    itemsDatasource(craftNode.value, props.context?.data) ||
-    null
+) =>
+  buildChildContext(
+    craftNode.value,
+    resolver?.value,
+    props.context || {},
+    slotName,
+    slotProps,
+    dataItem,
   );
-});
+
+const data = computed(() =>
+  resolveNodeDatasource(
+    craftNode.value,
+    props.nodeDataMap,
+    props.context?.data,
+  ),
+);
 
 const slotNodes = computed(() => {
   return craftNode.value.slots || {};
 });
 
-const isCanvas = computed(() => craftNodeIsCanvas(craftNode.value));
+const availableSlots = computed(() =>
+  renderableSlots(
+    craftNode.value,
+    resolver?.value?.resolveNode?.(craftNode.value),
+  ),
+);
 
-const availableSlots = computed(() => {
-  if (!shouldRenderSlots.value) {
-    return [];
-  }
-  const slots: string[] = [];
-  const resolved = resolver?.value?.resolveNode?.(craftNode.value);
-  const resolverSlots = resolved?.slots;
-  if (resolverSlots && resolverSlots.length > 0) {
-    // An empty named slot is not passed: a layout that sizes itself by the
-    // slots it gets (UPage's columns) would reserve room for nothing.
-    slots.push(...resolverSlots.filter((s) => s === "default" || (slotNodes.value[s]?.length ?? 0) > 0));
-  } else {
-    slots.push("default");
-  }
-  return slots;
-});
-
-const shouldRenderSlots = computed(() => {
-  if (isCanvas.value) return true;
-  return Object.values(slotNodes.value).some((children) => children.length > 0);
-});
-
-const computedChildren = (children: CraftNode[], slotName: string) => {
-  if (!data.value) return [];
-  if (data.value.slotName && data.value.slotName !== slotName) return [];
-  return computeDataNodes(data.value, children);
-};
+const computedChildren = (children: CraftNode[], slotName: string) =>
+  computeSlotChildren(data.value, children, slotName);
 
 const setNodeRuntimeProps = (uuid: string, patch: Record<string, unknown>) => {
   // The runtime map is shared by the whole tree and written in place by design.
@@ -165,11 +147,14 @@ const captureValue = (value: unknown) => {
   if (!props.nodeRuntimeProps) return;
   const uuid = craftNode.value.uuid;
   const captured = capturedFor(props.nodeRuntimeProps);
-  const hostSet = "value" in (props.nodeRuntimeProps[uuid] || {}) && !captured.has(uuid);
+  const hostSet =
+    "value" in (props.nodeRuntimeProps[uuid] || {}) && !captured.has(uuid);
   // Only a host-set value re-renders: a re-render resets a v-model field
   // (UInput) to its defaultValue, dropping the keystroke.
   // ponytail: captured values are not reactive; make them so if a page ever displays one live.
-  const target = hostSet ? props.nodeRuntimeProps : toRaw(props.nodeRuntimeProps);
+  const target = hostSet
+    ? props.nodeRuntimeProps
+    : toRaw(props.nodeRuntimeProps);
   target[uuid] = { ...(target[uuid] || {}), value };
   if (!hostSet) captured.add(uuid);
 };
@@ -180,12 +165,19 @@ const captureValue = (value: unknown) => {
 let lastInitial: unknown;
 watchEffect(() => {
   if (!props.nodeRuntimeProps) return;
-  const { modelValue, defaultValue, value } = nodeProps.value as Record<string, unknown>;
+  const { modelValue, defaultValue, value } = nodeProps.value as Record<
+    string,
+    unknown
+  >;
   const initial = modelValue ?? defaultValue ?? value;
   const uuid = craftNode.value.uuid;
   const raw = toRaw(props.nodeRuntimeProps);
   const entry = raw[uuid] || {};
-  if (initial === undefined || ("value" in entry && entry.value !== lastInitial)) return;
+  if (
+    initial === undefined ||
+    ("value" in entry && entry.value !== lastInitial)
+  )
+    return;
   raw[uuid] = { ...entry, value: initial };
   lastInitial = initial;
   capturedFor(props.nodeRuntimeProps).add(uuid);
@@ -217,9 +209,19 @@ const { eventHandlers, busyAttrs } = useCraftNodeEvents(
 const finalProps = computed(() => {
   const uuid = craftNode.value.uuid;
   const runtime = { ...(props.nodeRuntimeProps?.[uuid] || {}) };
-  if (props.nodeRuntimeProps && capturedFor(props.nodeRuntimeProps).has(uuid)) delete runtime.value;
-  const typed = "modelValue" in nodeProps.value && typedModel.value ? { modelValue: typedModel.value.value } : {};
-  return { ...nodeProps.value, ...runtime, ...typed, ...selfProps.value, ...busyAttrs.value };
+  if (props.nodeRuntimeProps && capturedFor(props.nodeRuntimeProps).has(uuid))
+    delete runtime.value;
+  const typed =
+    "modelValue" in nodeProps.value && typedModel.value
+      ? { modelValue: typedModel.value.value }
+      : {};
+  return {
+    ...nodeProps.value,
+    ...runtime,
+    ...typed,
+    ...selfProps.value,
+    ...busyAttrs.value,
+  };
 });
 
 // A synthetic event (Nuxt UI's USelect emits change with no target) carries
@@ -230,10 +232,14 @@ const captureDomValue = (e: Event) => {
 };
 
 const finalEventHandlers = computed(() => {
-  const compose = <A extends unknown[]>(name: string, capture: (...args: A) => void) => (...args: A) => {
-    capture(...args);
-    (eventHandlers.value[name] as ((...a: unknown[]) => void) | undefined)?.(...args);
-  };
+  const compose =
+    <A extends unknown[]>(name: string, capture: (...args: A) => void) =>
+    (...args: A) => {
+      capture(...args);
+      (eventHandlers.value[name] as ((...a: unknown[]) => void) | undefined)?.(
+        ...args,
+      );
+    };
 
   return {
     ...eventHandlers.value,
@@ -245,50 +251,4 @@ const finalEventHandlers = computed(() => {
     }),
   };
 });
-
-type ComputedDataNode = {
-  key: string;
-  craftNode: CraftNode;
-  dataItem: Record<string, unknown>;
-};
-
-const computeDataNodes = (
-  data: CraftNodeDatasource,
-  children: CraftNode[],
-): ComputedDataNode[] => {
-  if (data.type === "single") {
-    return children.map((childNode) => ({
-      key: `${childNode.uuid}-single`,
-      craftNode: {
-        ...childNode,
-        props: {
-          ...childNode.props,
-        },
-      },
-      dataItem: data.item || {},
-    }));
-  }
-
-  if (data.type === "list") {
-    if (!data.list) return [];
-
-    return children.reduce((acc, childNode) => {
-      return acc.concat(
-        //@ts-expect-error - data.list is only present on the list-typed union member
-        data.list.map((item, index) => ({
-          key: `${childNode.uuid}-data-${index}`,
-          craftNode: {
-            ...childNode,
-            props: {
-              ...childNode.props,
-            },
-          },
-          dataItem: item || {},
-        })),
-      );
-    }, [] as ComputedDataNode[]);
-  }
-
-  return [];
-};
 </script>

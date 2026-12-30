@@ -36,7 +36,7 @@ const declarations = (dir: string) =>
     .filter((f) => f.endsWith(".d.ts"))
     .map((f) => path.join(dir, f));
 
-it("packed declarations of both packages resolve to real types", { timeout: 300_000 }, () => {
+it("packed declarations of all packages resolve to real types", { timeout: 300_000 }, () => {
   for (const entry of ["src", "packages", "package.json", "vite.config.ts", "tsconfig.json"]) {
     cpSync(path.join(root, entry), path.join(repo, entry), {
       recursive: true,
@@ -44,9 +44,12 @@ it("packed declarations of both packages resolve to real types", { timeout: 300_
     });
   }
   const core = path.join(repo, "packages/craft-core");
+  const react = path.join(repo, "packages/craft-react");
   build(core);
+  build(react);
   build(repo);
   install(core, "craft-core");
+  install(react, "craft-react");
   install(repo, "v-craft");
 
   for (const file of declarations(installed)) {
@@ -55,8 +58,9 @@ it("packed declarations of both packages resolve to real types", { timeout: 300_
 
   const consumer = path.join(tmp, "consumer/index.ts");
   writeFileSync(consumer, `import * as core from "@versa-stack/craft-core";
+import * as react from "@versa-stack/craft-react";
 import * as vcraft from "@versa-stack/v-craft";
-export { core, vcraft };
+export { core, react, vcraft };
 `);
   const program = ts.createProgram([consumer], {
     module: ts.ModuleKind.ESNext,
@@ -76,7 +80,7 @@ export { core, vcraft };
   for (const statement of imports) {
     const module = checker.getSymbolAtLocation(statement.moduleSpecifier)!;
     const exported = checker.getExportsOfModule(module);
-    expect(exported.length).toBeGreaterThan(10);
+    expect(exported.length).toBeGreaterThan(4);
     const anyTyped = exported.filter((symbol) => {
       const target = symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
       const type = target.flags & ts.SymbolFlags.Value

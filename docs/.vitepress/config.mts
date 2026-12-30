@@ -22,7 +22,10 @@ export default defineConfig({
         text: "Versions",
         items: [
           { text: "Main", link: "https://versa-stack.github.io/v-craft/main/" },
-          { text: "Develop", link: "https://versa-stack.github.io/v-craft/develop/" }
+          {
+            text: "Develop",
+            link: "https://versa-stack.github.io/v-craft/develop/",
+          },
         ],
       },
     ],
@@ -33,6 +36,7 @@ export default defineConfig({
       { text: "Editor", link: "/editor" },
       { text: "Viewer", link: "/viewer" },
       { text: "Static Renderer", link: "/static-renderer" },
+      { text: "React", link: "/react" },
       { text: "Components", link: "/components" },
       { text: "Blueprints", link: "/blueprints" },
       { text: "Resolvers", link: "/resolvers" },

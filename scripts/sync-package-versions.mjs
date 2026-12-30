@@ -19,12 +19,15 @@ const rootPkg = JSON.parse(readFileSync(rootPkgPath, "utf-8"));
 rootPkg.dependencies["@versa-stack/craft-core"] = `^${version}`;
 writeFileSync(rootPkgPath, JSON.stringify(rootPkg, null, 2) + "\n");
 
-const packages = ["craft-core"];
+const packages = ["craft-core", "craft-react"];
 
 for (const pkg of packages) {
   const pkgJsonPath = join(rootDir, "packages", pkg, "package.json");
   const pkgJson = JSON.parse(readFileSync(pkgJsonPath, "utf-8"));
   pkgJson.version = version;
+  if (pkgJson.dependencies?.["@versa-stack/craft-core"]) {
+    pkgJson.dependencies["@versa-stack/craft-core"] = `^${version}`;
+  }
   writeFileSync(pkgJsonPath, JSON.stringify(pkgJson, null, 2) + "\n");
   console.log(`packages/${pkg} -> ${version}`);
 }

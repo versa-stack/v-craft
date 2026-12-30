@@ -1,0 +1,46 @@
+{
+  "name": "@versa-stack/craft-react",
+  "version": "0.0.0",
+  "license": "MIT",
+  "description": "Renders a craft-core page tree in a React app, on the server and in the browser.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/versa-stack/v-craft.git",
+    "directory": "packages/craft-react"
+  },
+  "scripts": {
+    "build": "rimraf dist && vite build",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "type": "module",
+  "main": "./dist/craft-react.es.js",
+  "module": "./dist/craft-react.es.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/craft-react.es.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "dependencies": {
+    "@versa-stack/craft-core": "0.0.0"
+  },
+  "peerDependencies": {
+    "react": ">=18.0.0",
+    "react-dom": ">=18.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "rimraf": "^6.0.1",
+    "typescript": "^5.8.2",
+    "vite": "^6.4.0",
+    "vite-plugin-dts": "^4.5.3"
+  }
+}
