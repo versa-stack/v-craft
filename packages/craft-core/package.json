@@ -1,0 +1,39 @@
+{
+  "name": "@versa-stack/craft-core",
+  "version": "0.0.0",
+  "license": "MIT",
+  "description": "Framework-neutral page tree and logic shared by the v-craft editors.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/versa-stack/v-craft.git",
+    "directory": "packages/craft-core"
+  },
+  "scripts": {
+    "build": "rimraf dist && vite build",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "type": "module",
+  "main": "./dist/craft-core.es.js",
+  "module": "./dist/craft-core.es.js",
+  "types": "./dist/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/craft-core.es.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "dependencies": {
+    "jsonpath-plus": "^10.4.0",
+    "uuid": "^14.0.0"
+  },
+  "devDependencies": {
+    "rimraf": "^6.0.1",
+    "typescript": "^5.8.2",
+    "vite": "^6.4.0",
+    "vite-plugin-dts": "^4.5.3"
+  }
+}

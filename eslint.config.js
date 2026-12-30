@@ -8,6 +8,7 @@ export default tseslint.config(
     ignores: [
       '.devbox/**',
       'dist/**',
+      'packages/*/dist/**',
       'coverage/**',
       'node_modules/**',
       'docs/.vitepress/dist/**',
@@ -46,6 +47,8 @@ export default tseslint.config(
     // Build/docs scripts run in Node, not the browser bundle.
     files: [
       '*.config.{js,ts}',
+      'scripts/**/*.{js,mjs,ts}',
+      'packages/*/vite.config.ts',
       'docs/**/*.{js,ts}',
       'docs/.vitepress/**/*.{js,ts}',
     ],

@@ -18,6 +18,7 @@ async function bundle(name: string, imports: string) {
 console.log(${imports});`);
   const result = await build({
     configFile: false, logLevel: "silent",
+    resolve: { alias: { "@versa-stack/craft-core": path.join(root, "packages/craft-core/src/index.ts") } },
     build: { write: false, minify: false, sourcemap: true, lib: { entry, formats: ["es"], fileName: name },
       rollupOptions: { external: [/^vue/, /^pinia/, /^lodash-es/, /^uuid/, /^jsonpath-plus/, /^@formkit/, /^@tiptap\//, /^prosemirror-/] } },
   });

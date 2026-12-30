@@ -8,10 +8,20 @@ import tailwindcss from "@tailwindcss/vite";
 const packageName = "v-craft";
 
 export default defineConfig({
+  resolve: {
+    alias: {
+      "@versa-stack/craft-core": path.resolve(
+        __dirname,
+        "packages/craft-core/src/index.ts",
+      ),
+    },
+  },
   plugins: [
     vue(),
     dts({
       insertTypesEntry: true,
+      // Without it the source alias ends up in the published declarations.
+      aliasesExclude: [/^@versa-stack\/craft-core/],
       include: ["src/**/*.ts", "src/**/*.vue"],
       outDir: "dist/types",
     }),
@@ -31,6 +41,7 @@ export default defineConfig({
       external: [
         "vue",
         "@formkit/vue",
+        "@versa-stack/craft-core",
         "lodash-es",
         "pinia",
         "uuid",
