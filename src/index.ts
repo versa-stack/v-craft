@@ -1,4 +1,4 @@
-import { App } from "vue";
+import { App, computed } from "vue";
 import * as components from "./components";
 export * from "./blueprints/default";
 export * from "./components";
@@ -25,10 +25,22 @@ export {
 export type { IndicatorState, IndicatorStoreType } from "./store/indicator";
 
 import "./assets/styles.scss";
+import { vCraftRichTextKey } from "./components/richTextContext";
 import { registerApp } from "./store/app";
+import type { RichTextContext } from "./lib/richText";
 
-const install = (app: App) => {
+export { vCraftRichTextKey } from "./components/richTextContext";
+
+export type VCraftOptions = {
+  /** Site-wide rich text language, theme and interface texts. */
+  richText?: RichTextContext;
+};
+
+const install = (app: App, options: VCraftOptions = {}) => {
   registerApp(app);
+  if (typeof app.provide === "function") {
+    app.provide(vCraftRichTextKey, computed(() => options.richText ?? {}));
+  }
   for (const key in components) {
     app.component(key, components[key]);
   }

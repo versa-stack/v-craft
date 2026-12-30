@@ -3,6 +3,7 @@ import { v4 as uuidv4 } from "uuid";
 import { describe, expect, it, vi } from "vitest";
 import { computed, h, defineComponent, nextTick, ref, vModelText, withDirectives, type Component, type SetupContext } from "vue";
 import CraftCanvas from "../../src/components/CraftCanvas.vue";
+import CraftComponentRichText from "../../src/components/CraftComponentRichText.vue";
 import CraftComponentSimpleText from "../../src/components/CraftComponentSimpleText.vue";
 import CraftNodeStatic from "../../src/components/CraftNodeStatic.vue";
 import CraftStaticRenderer from "../../src/components/CraftStaticRenderer.vue";
@@ -918,5 +919,42 @@ describe("CraftStaticRenderer", () => {
       await nextTick();
       expect(wrapper.findAll(".test-component")[0].text()).toBe("found 2");
     });
+  });
+});
+
+describe("site rich text context", () => {
+  const richTextNodes: CraftNode[] = [
+    {
+      uuid: "rt",
+      componentName: "CraftComponentRichText",
+      slots: {},
+      props: {
+        content: {
+          type: "doc",
+          content: [{ type: "paragraph", content: [{ type: "text", text: "Hello" }] }],
+        },
+        translations: {
+          de: {
+            type: "doc",
+            content: [{ type: "paragraph", content: [{ type: "text", text: "Hallo" }] }],
+          },
+        },
+      },
+    },
+  ];
+
+  it("renders the language given as the renderer's rich text prop", () => {
+    const wrapper = mount(CraftStaticRenderer, {
+      props: {
+        nodes: richTextNodes,
+        resolver: new CraftNodeResolver(defaultResolvers),
+        richText: { locale: "de" },
+      },
+      global: {
+        components: { CraftComponentRichText },
+      },
+    });
+    expect(wrapper.get(".v-craft-rich-text p").text()).toBe("Hallo");
+    expect(richTextNodes[0].props).not.toHaveProperty("locale");
   });
 });

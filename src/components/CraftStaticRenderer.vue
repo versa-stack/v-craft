@@ -16,12 +16,17 @@
   setup
   generic="T extends FormKitSchemaDefinition = FormKitSchemaDefinition"
 >
-import { computed, provide, reactive } from "vue";
+import { computed, inject, provide, reactive } from "vue";
 import { CraftNode, CraftNodeDatasource } from "../lib/craftNode";
 import CraftNodeResolver, {
   CraftNodeResolverMap,
 } from "../lib/CraftNodeResolver";
+import {
+  mergeRichTextContext,
+  type RichTextContext,
+} from "../lib/richText";
 import CraftNodeStatic from "./CraftNodeStatic.vue";
+import { vCraftRichTextKey } from "./richTextContext";
 import { FormKitSchemaDefinition } from "@formkit/core";
 
 defineOptions({
@@ -34,6 +39,7 @@ const props = defineProps<{
   resolver?: CraftNodeResolver<T>;
   nodeDataMap?: Record<string, CraftNodeDatasource>;
   eventsContext?: Record<string, unknown>;
+  richText?: RichTextContext;
 }>();
 
 const recurseNodes = (node: CraftNode, nm: Map<string, CraftNode>) => {
@@ -59,6 +65,11 @@ const resolver = computed(
 provide("resolver", resolver);
 provide("nodeDataMap", props.nodeDataMap || {});
 provide("eventsContext", props.eventsContext || {});
+const outerRichText = inject(vCraftRichTextKey, undefined);
+provide(
+  vCraftRichTextKey,
+  computed(() => mergeRichTextContext(outerRichText?.value, props.richText)),
+);
 
 /** Live runtime props written by event handlers or captured from value-bearing nodes, by uuid. */
 const nodeRuntimeProps = reactive<Record<string, Record<string, unknown>>>({});

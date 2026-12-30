@@ -12,6 +12,9 @@ import {
   plainTextToRichText,
   renderRichText,
   resolveRichTextContent,
+  convertRichTextNodeToSimpleText,
+  mergeRichTextContext,
+  richTextDocumentToPlainText,
   type RichTextDocument,
   type RichTextTranslations,
 } from "../../src/lib/richText";
@@ -237,4 +240,86 @@ it("rejects and truncates lists nested beyond the depth limit without throwing",
   const html = await renderToString(h("div", renderRichText(overLimit)));
   expect(html.match(/<ul>/g)).toHaveLength(32);
   expect(html).not.toContain("Innermost item");
+});
+
+describe("plain text output", () => {
+  it("flattens documents to plain text with paragraph, break and list newlines", () => {
+    const doc: RichTextDocument = {
+      type: "doc",
+      content: [
+        { type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: "Title" }] },
+        {
+          type: "paragraph",
+          content: [
+            { type: "text", text: "First" },
+            { type: "hardBreak" },
+            { type: "text", text: "Second" },
+          ],
+        },
+        {
+          type: "bulletList",
+          content: [
+            { type: "listItem", content: [{ type: "paragraph", content: [{ type: "text", text: "One" }] }] },
+            { type: "listItem", content: [{ type: "paragraph", content: [{ type: "text", text: "Two" }] }] },
+          ],
+        },
+      ],
+    };
+    expect(richTextDocumentToPlainText(doc)).toBe("Title\n\nFirst\nSecond\n\nOne\nTwo");
+  });
+
+  it("converts a rich text node back to a simple text node", () => {
+    const italian = plainTextToRichText("Ciao");
+    const node = {
+      uuid: "text",
+      parentUuid: "parent",
+      slots: {},
+      componentName: "CraftComponentRichText",
+      props: {
+        class: "lead",
+        content: plainTextToRichText("Hello\nWorld"),
+        translations: { it: italian, bad: 12 },
+      },
+    };
+    expect(convertRichTextNodeToSimpleText(node)).toEqual({
+      uuid: "text",
+      parentUuid: "parent",
+      slots: {},
+      componentName: "CraftComponentSimpleText",
+      props: {
+        class: "lead",
+        content: "Hello\nWorld",
+        componentName: "p",
+        translations: { it: "Ciao" },
+      },
+    });
+  });
+
+  it("leaves non-rich-text nodes unchanged", () => {
+    const node = { uuid: "n", slots: {}, componentName: "CraftCanvas", props: {} };
+    expect(convertRichTextNodeToSimpleText(node)).toBe(node);
+  });
+});
+
+describe("rich text context merge", () => {
+  it("lets each defined field of the override win and merges messages", () => {
+    const base = {
+      locale: "de",
+      fallbackLocale: "en",
+      colorTokens: ["brand"],
+      messages: { bold: "Fett", done: "Fertig" },
+    };
+    expect(
+      mergeRichTextContext(base, { locale: "fr", fallbackLocale: undefined, messages: { bold: "Gras" } }),
+    ).toEqual({
+      locale: "fr",
+      fallbackLocale: "en",
+      colorTokens: ["brand"],
+      messages: { bold: "Gras", done: "Fertig" },
+    });
+  });
+
+  it("returns an empty context when both sides are empty", () => {
+    expect(mergeRichTextContext(null, undefined)).toEqual({});
+  });
 });

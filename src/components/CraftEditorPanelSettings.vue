@@ -12,6 +12,11 @@
     :handle-node-data-update="handleNodeDataUpdate"
     :can-convert-to-rich-text="canConvertToRichText"
     :convert-to-rich-text="convertToRichText"
+    :can-undo-rich-text-conversion="canUndoRichTextConversion"
+    :undo-rich-text-conversion="undoRichTextConversion"
+    :can-convert-to-plain-text="canConvertToPlainText"
+    :convert-to-plain-text="convertToPlainText"
+    :labels="labels"
     :deleteable="deleteable"
     :remove-node="removeNode"
   >
@@ -72,8 +77,47 @@
             type="button"
             @click="convertToRichText"
           >
-            Convert to rich text
+            {{ labels.convertToRichText }}
           </button>
+          <button
+            v-if="canUndoRichTextConversion"
+            class="formkit-input"
+            type="button"
+            @click="undoRichTextConversion"
+          >
+            {{ labels.undo }}
+          </button>
+          <template v-if="canConvertToPlainText">
+            <button
+              v-if="!confirmPlainText"
+              class="formkit-input"
+              type="button"
+              @click="confirmPlainText = true"
+            >
+              {{ labels.convertToPlainText }}
+            </button>
+            <div
+              v-else
+              ref="confirmPlainGroup"
+              class="v-craft-confirm-convert"
+            >
+              <p>{{ labels.formattingLostWarning }}</p>
+              <button
+                class="formkit-input"
+                type="button"
+                @click="convertToPlainText"
+              >
+                {{ labels.confirmConversion }}
+              </button>
+              <button
+                class="formkit-input"
+                type="button"
+                @click="confirmPlainText = false"
+              >
+                {{ labels.cancelConversion }}
+              </button>
+            </div>
+          </template>
           <button
             v-if="deleteable"
             class="formkit-input v-craft-delete"
@@ -88,16 +132,23 @@
 </template>
 
 <script lang="ts" setup generic="T extends FormKitSchemaDefinition = FormKitSchemaDefinition">
-import { computed, inject, toRefs, type ComputedRef } from "vue";
+import { computed, inject, nextTick, ref, toRefs, watch, type ComputedRef } from "vue";
 import CoreResolver from "../lib/CraftNodeResolver";
 import type { CraftNodeDatasource } from "../lib/craftNode";
 import { extractSchemaFieldNames } from "../lib/extractSchemaFieldNames";
+import { defaultRichTextMessages } from "../lib/richText";
 import { useEditor } from "../store/editor";
+import { vCraftRichTextKey } from "./richTextContext";
 import type { FormKitSchemaDefinition } from '@formkit/core';
 
 const editor = useEditor();
 const { selectedNode, nodeDataMap } = toRefs(editor);
 const resolver = inject<ComputedRef<CoreResolver<T>>>("resolver");
+const site = inject(vCraftRichTextKey, undefined);
+const labels = computed(() => ({
+  ...defaultRichTextMessages,
+  ...site?.value.messages,
+}));
 
 const schema = computed(() => {
   if (!selectedNode.value || !resolver?.value || selectedNode.value.link) {
@@ -122,6 +173,42 @@ const convertToRichText = () => {
   if (canConvertToRichText.value && selectedNode.value) {
     editor.convertSimpleTextToRichText(selectedNode.value.uuid);
   }
+};
+
+const canUndoRichTextConversion = computed(
+  () => !!selectedNode.value && editor.richTextConversionOriginals.has(selectedNode.value.uuid),
+);
+
+const undoRichTextConversion = () => {
+  if (selectedNode.value) {
+    editor.undoRichTextConversion(selectedNode.value.uuid);
+  }
+};
+
+const canConvertToPlainText = computed(() =>
+  selectedNode.value?.componentName === "CraftComponentRichText" && !selectedNode.value.link
+);
+
+const confirmPlainText = ref(false);
+const confirmPlainGroup = ref<HTMLElement>();
+watch(
+  () => selectedNode.value?.uuid,
+  () => {
+    confirmPlainText.value = false;
+  },
+);
+watch(confirmPlainText, async (confirming) => {
+  if (confirming) {
+    await nextTick();
+    confirmPlainGroup.value?.querySelector("button")?.focus();
+  }
+});
+
+const convertToPlainText = () => {
+  if (canConvertToPlainText.value && selectedNode.value) {
+    editor.convertRichTextToSimpleText(selectedNode.value.uuid);
+  }
+  confirmPlainText.value = false;
 };
 
 const deleteable = computed(

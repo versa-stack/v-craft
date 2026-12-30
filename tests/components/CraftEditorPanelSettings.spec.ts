@@ -31,7 +31,77 @@ it("offers conversion only when a local simple text node is selected", async () 
   expect(action().text()).toBe("Convert to rich text");
   await action().trigger("click");
   expect(editor.selectedNode?.componentName).toBe("CraftComponentRichText");
-  expect(action().exists()).toBe(false);
+  expect(
+    panel.findAll(".v-craft-actions button").map((button) => button.text()),
+  ).toEqual(["Undo", "Convert to plain text"]);
+});
+
+it("undoes a conversion so the stored node equals the one before", async () => {
+  const { editor, provide } = freshStores();
+  const text = {
+    uuid: "text",
+    componentName: "CraftComponentSimpleText",
+    props: { content: "Hello", componentName: "p" },
+    slots: {},
+  };
+  editor.setNodes([text]);
+  editor.selectNode(text);
+  const panel = mount(CraftEditorPanelSettings, {
+    global: {
+      provide,
+      stubs: ["CraftEditorPanelNodeSettings", "CraftEditorPanelNodeSlotPropsSettings", "CraftEditorPanelNodeDataSourceSettings"],
+    },
+  });
+  await panel.get(".v-craft-actions button").trigger("click");
+  expect(editor.selectedNode?.componentName).toBe("CraftComponentRichText");
+
+  await panel.get(".v-craft-actions button").trigger("click");
+  const restored = editor.nodeMap.get("text");
+  expect(restored?.componentName).toBe("CraftComponentSimpleText");
+  expect(restored).toEqual(text);
+  expect(editor.undoRichTextConversion("text")).toBe(false);
+});
+
+it("warns about lost formatting before converting to plain text", async () => {
+  const { editor, provide } = freshStores();
+  const rich = {
+    uuid: "rich",
+    componentName: "CraftComponentRichText",
+    props: {
+      content: {
+        type: "doc",
+        content: [
+          { type: "paragraph", content: [{ type: "text", text: "Hello", marks: [{ type: "bold" }] }] },
+          { type: "paragraph", content: [{ type: "text", text: "World" }] },
+        ],
+      },
+    },
+    slots: {},
+  };
+  editor.setNodes([rich]);
+  editor.selectNode(rich);
+  const panel = mount(CraftEditorPanelSettings, {
+    global: {
+      provide,
+      stubs: ["CraftEditorPanelNodeSettings", "CraftEditorPanelNodeSlotPropsSettings", "CraftEditorPanelNodeDataSourceSettings"],
+    },
+  });
+  const buttons = () => panel.findAll(".v-craft-actions button").map((b) => b.text());
+
+  expect(buttons()).toEqual(["Convert to plain text"]);
+  await panel.get(".v-craft-actions button").trigger("click");
+  expect(panel.get(".v-craft-confirm-convert p").text()).toBe("All formatting will be lost.");
+  expect(buttons()).toEqual(["Convert", "Cancel"]);
+
+  await panel.findAll(".v-craft-actions button")[1].trigger("click");
+  expect(editor.selectedNode?.componentName).toBe("CraftComponentRichText");
+
+  await panel.get(".v-craft-actions button").trigger("click");
+  await panel.findAll(".v-craft-actions button")[0].trigger("click");
+  const plain = editor.nodeMap.get("rich");
+  expect(plain?.componentName).toBe("CraftComponentSimpleText");
+  expect(plain?.props.content).toBe("Hello\n\nWorld");
+  expect(plain?.props.componentName).toBe("p");
 });
 
 it("does not restore stripped slot bindings when editing a converted node", async () => {

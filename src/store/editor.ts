@@ -13,13 +13,20 @@ import {
   type CraftNode,
   type EditorStore,
 } from "@versa-stack/craft-core";
-import { convertSimpleTextNodeToRichText } from "../lib/richText";
+import {
+  convertRichTextNodeToSimpleText,
+  convertSimpleTextNodeToRichText,
+} from "../lib/richText";
 import { injectedApp, registerApp } from "./app";
 
 export type { EditorState } from "@versa-stack/craft-core";
 
 type VCraftEditorStore = EditorStore<FormKitSchemaDefinition, Component> & {
   convertSimpleTextToRichText(nodeUuid: string): CraftNode | null;
+  undoRichTextConversion(nodeUuid: string): boolean;
+  convertRichTextToSimpleText(nodeUuid: string): CraftNode | null;
+  /** Nodes as stored before `convertSimpleTextToRichText`, by uuid, for `undoRichTextConversion`. */
+  richTextConversionOriginals: Map<string, CraftNode>;
 };
 
 export type EditorStoreInstanceType = ReturnType<typeof useEditor>;
@@ -38,6 +45,7 @@ let defaultStore: VCraftEditorStore | null = null;
 export const createVCraftEditorStore = (): VCraftEditorStore => {
   const store = reactive(
     Object.assign(createEditorStore<FormKitSchemaDefinition, Component>(), {
+      richTextConversionOriginals: new Map<string, CraftNode>(),
       convertSimpleTextToRichText(
         this: VCraftEditorStore,
         nodeUuid: string,
@@ -47,8 +55,43 @@ export const createVCraftEditorStore = (): VCraftEditorStore => {
           return null;
         }
 
+        this.richTextConversionOriginals.set(
+          nodeUuid,
+          JSON.parse(JSON.stringify(node)) as CraftNode,
+        );
         const converted = convertSimpleTextNodeToRichText(node);
         this.replaceNode(nodeUuid, converted);
+        return converted;
+      },
+      undoRichTextConversion(
+        this: VCraftEditorStore,
+        nodeUuid: string,
+      ): boolean {
+        const original = this.richTextConversionOriginals.get(nodeUuid);
+        const node = this.nodeMap.get(nodeUuid);
+        if (
+          !original ||
+          !node ||
+          node.componentName !== "CraftComponentRichText"
+        ) {
+          return false;
+        }
+        this.replaceNode(nodeUuid, original);
+        this.richTextConversionOriginals.delete(nodeUuid);
+        return true;
+      },
+      convertRichTextToSimpleText(
+        this: VCraftEditorStore,
+        nodeUuid: string,
+      ): CraftNode | null {
+        const node = this.nodeMap.get(nodeUuid);
+        if (!node || node.link || node.componentName !== "CraftComponentRichText") {
+          return null;
+        }
+
+        const converted = convertRichTextNodeToSimpleText(node);
+        this.replaceNode(nodeUuid, converted);
+        this.richTextConversionOriginals.delete(nodeUuid);
         return converted;
       },
     }),
