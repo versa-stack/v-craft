@@ -11,6 +11,7 @@ import {
   resolveNodeName,
 } from "../craftNode";
 import CraftNodeResolver from "../CraftNodeResolver";
+import { createStoreNotifier } from "./notify";
 
 export interface EditorState<T = unknown, C = unknown> {
   nodeMap: Map<string, CraftNode>;
@@ -55,8 +56,7 @@ const initialState = <T, C>(): EditorState<T, C> => ({
  * after any action changed the store.
  */
 export function createEditorStore<T = unknown, C = unknown>() {
-  const listeners = new Set<() => void>();
-  const notify = () => listeners.forEach((listener) => listener());
+  const { batch, notify, subscribe } = createStoreNotifier();
 
   const store = {
     ...initialState<T, C>(),
@@ -518,11 +518,23 @@ export function createEditorStore<T = unknown, C = unknown>() {
     },
 
     /** Fires after any action changed the store. */
-    subscribe(listener: () => void): () => void {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
+    subscribe,
   };
+
+  // Wrap every action so its listeners run once, when the outermost action
+  // ends — never on an intermediate state like a cleared or half-moved page.
+  for (const key of Object.keys(store)) {
+    const desc = Object.getOwnPropertyDescriptor(store, key);
+    if (desc && typeof desc.value === "function" && key !== "subscribe") {
+      const action = desc.value;
+      (store as Record<string, unknown>)[key] = function (
+        this: unknown,
+        ...args: unknown[]
+      ) {
+        return batch(() => action.apply(this, args));
+      };
+    }
+  }
 
   return store;
 }

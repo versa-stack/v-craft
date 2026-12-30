@@ -1,3 +1,5 @@
+import { createStoreNotifier } from "./notify";
+
 export type IndicatorState = {
   barSize: number;
   visible: boolean;
@@ -28,8 +30,7 @@ const initialState = (): IndicatorState => ({
 
 /** The drop indicator's position state as a plain factory, framework-free. */
 export function createIndicatorStore() {
-  const listeners = new Set<() => void>();
-  const notify = () => listeners.forEach((listener) => listener());
+  const { batch, notify, subscribe } = createStoreNotifier();
 
   const store = {
     ...initialState(),
@@ -124,11 +125,23 @@ export function createIndicatorStore() {
     },
 
     /** Fires after any action changed the store. */
-    subscribe(listener: () => void): () => void {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
+    subscribe,
   };
+
+  // Wrap every action so its listeners run once, when the outermost action
+  // ends — a point* action calls show() and must not fire it twice.
+  for (const key of Object.keys(store)) {
+    const desc = Object.getOwnPropertyDescriptor(store, key);
+    if (desc && typeof desc.value === "function" && key !== "subscribe") {
+      const action = desc.value;
+      (store as Record<string, unknown>)[key] = function (
+        this: unknown,
+        ...args: unknown[]
+      ) {
+        return batch(() => action.apply(this, args));
+      };
+    }
+  }
 
   return store;
 }

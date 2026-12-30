@@ -12,6 +12,7 @@ import {
   createEditorStore,
   type EditorStore,
 } from "@versa-stack/craft-core";
+import { injectedApp, registerApp } from "./app";
 
 export type { EditorState } from "@versa-stack/craft-core";
 
@@ -50,8 +51,12 @@ export function useEditor(app?: App): VCraftEditorStore {
     }
   }
 
-  const resolvedApp = app ?? getCurrentInstance()?.appContext.app;
+  const resolvedApp =
+    app ??
+    getCurrentInstance()?.appContext.app ??
+    (hasInjectionContext() ? injectedApp() ?? undefined : undefined);
   if (resolvedApp) {
+    registerApp(resolvedApp);
     let store = appStores.get(resolvedApp);
     if (!store) {
       store = createVCraftEditorStore();

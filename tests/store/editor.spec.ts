@@ -1,7 +1,9 @@
 import { freshStores } from "../helpers";
 import { v4 as uuidv4 } from "uuid";
 import { beforeEach, describe, expect, it } from "vitest";
-import { CraftNodeResolver } from "../../src";
+import { createApp, defineComponent } from "vue";
+import { CraftNodeResolver, createVCraftEditorStore } from "../../src";
+import { useEditor } from "../../src/store/editor";
 import { CraftNode } from "../../src/lib/craftNode";
 
 describe("useEditor", () => {
@@ -354,5 +356,42 @@ describe("useEditor", () => {
       expect(store.nodeRuntimeProps["node-1"]).toEqual({ value: "a" });
       expect(store.nodeRuntimeProps["node-2"]).toEqual({ value: "b" });
     });
+  });
+});
+
+describe("app scoping", () => {
+  const mountInApp = () => {
+    let store: ReturnType<typeof useEditor> | undefined;
+    const Probe = defineComponent({
+      setup: () => {
+        store = useEditor();
+        return () => null;
+      },
+    });
+    const app = createApp(Probe);
+    app.mount(document.createElement("div"));
+    return { app, store: store! };
+  };
+
+  it("exports a factory so a subtree can get its own store", () => {
+    const own = createVCraftEditorStore();
+    expect(own.nodeMap.size).toBe(0);
+    expect(own).not.toBe(createVCraftEditorStore());
+    expect(own).not.toBe(useEditor());
+  });
+
+  it("never shares one store between two apps", () => {
+    const a = mountInApp();
+    const b = mountInApp();
+    expect(a.store).not.toBe(b.store);
+    expect(a.store).not.toBe(useEditor());
+    a.app.unmount();
+    b.app.unmount();
+  });
+
+  it("finds the app's store inside app.runWithContext", () => {
+    const { app, store } = mountInApp();
+    expect(app.runWithContext(() => useEditor())).toBe(store);
+    app.unmount();
   });
 });

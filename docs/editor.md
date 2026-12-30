@@ -232,3 +232,39 @@ Independently of field-level mapping, list/single datasources have always also s
 | Duplicates CraftNode children? | no (Vue's own `v-for` handles it) | no | yes, once per item |
 | Declared via | resolver `slotsProps` | `nodeDataMap` (`type: "single"`) | `nodeDataMap` (`type: "list"`) |
 | Good fit for | reusable widgets (carousels, repeaters) you're building as components anyway | attaching a single record's fields to a hand-laid-out section | product grids / feeds where each card is authored visually, not as one component |
+
+## The editor store
+
+`useEditor()` returns the editor store: a plain store from `@versa-stack/craft-core` inside Vue reactivity. State is writable, actions are replaceable, and `toRefs` destructures it.
+
+The first match wins:
+
+1. A store the tree provides under `VCraftEditorStoreKey`.
+2. The store of the current Vue app — in a component, in `app.runWithContext`, or as `useEditor(app)`.
+3. One default store for calls with no app — tests and plain scripts.
+
+Two apps, or two server requests, never share a store. Two `<CraftEditor>` instances on one page do share one; give each its own:
+
+```vue
+<script setup>
+import { createVCraftEditorStore, VCraftEditorStoreKey } from "@versa-stack/v-craft";
+import { provide } from "vue";
+
+provide(VCraftEditorStoreKey, createVCraftEditorStore());
+</script>
+```
+
+`createVCraftIndicatorStore()` and `VCraftIndicatorStoreKey` do the same for the drop indicator.
+
+The tree helpers take the store as their first argument, because no `useEditor()` call can pick the right one in an event handler or timer:
+
+```ts
+craftNodeInCanvas(editor, node)
+craftNodeInLink(editor, node)
+craftNodeIsDraggable(editor, node)
+craftNodeIsAncestorOf(editor, node, descendant)
+craftNodeCanBeChildOf(editor, node, target, resolver)
+craftNodeCanBeSiblingOf(editor, node, target, resolver)
+```
+
+`editor.subscribe(listener)` runs the listener once after an action completes and returns the unsubscribe function; `editor.$reset()` restores the initial state. The framework-free factories behind both stores are `createEditorStore` and `createIndicatorStore` in `@versa-stack/craft-core`.

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { ref } from "vue";
+import { mount } from "@vue/test-utils";
+import { defineComponent, ref } from "vue";
 import { v4 as uuidv4 } from "uuid";
 import { freshStores } from "../../helpers";
 import { CraftNode } from "../../../src/lib/craftNode";
@@ -28,13 +29,27 @@ describe("useDragCraftNode", () => {
     slots: {},
   });
 
+  // The composable calls useEditor()/useIndicator(); only inside a mounted
+  // component that receives the test's stores does it see them.
+  const inComponent = <R>(run: () => R): R => {
+    let out!: R;
+    const Probe = defineComponent({
+      setup: () => {
+        out = run();
+        return () => null;
+      },
+    });
+    mount(Probe, { global: { provide: stores.provide } });
+    return out;
+  };
+
   describe("handleDragStart", () => {
     it("should start dragging node when editor is enabled", () => {
       const craftNode = createCraftNode();
       editor.enabled = true;
       const nodeRef = ref({ $el: document.createElement("div") });
 
-      const { handleDragStart } = useDragCraftNode(ref(craftNode), nodeRef, resolver);
+      const { handleDragStart } = inComponent(() => useDragCraftNode(ref(craftNode), nodeRef, resolver));
       handleDragStart({} as MouseEvent);
 
       expect(editor.draggedNode).toEqual(craftNode);
@@ -45,7 +60,7 @@ describe("useDragCraftNode", () => {
       editor.enabled = false;
       const nodeRef = ref({ $el: document.createElement("div") });
 
-      const { handleDragStart } = useDragCraftNode(ref(craftNode), nodeRef, resolver);
+      const { handleDragStart } = inComponent(() => useDragCraftNode(ref(craftNode), nodeRef, resolver));
       handleDragStart({} as MouseEvent);
 
       expect(editor.draggedNode).toBeNull();
@@ -59,7 +74,7 @@ describe("useDragCraftNode", () => {
       editor.dragNode(craftNode);
       const nodeRef = ref({ $el: document.createElement("div") });
 
-      const { handleDragEnd } = useDragCraftNode(ref(craftNode), nodeRef, resolver);
+      const { handleDragEnd } = inComponent(() => useDragCraftNode(ref(craftNode), nodeRef, resolver));
       handleDragEnd();
 
       expect(editor.draggedNode).toBeNull();
@@ -71,7 +86,7 @@ describe("useDragCraftNode", () => {
       editor.dragNode(craftNode);
       const nodeRef = ref({ $el: document.createElement("div") });
 
-      const { handleDragEnd } = useDragCraftNode(ref(craftNode), nodeRef, resolver);
+      const { handleDragEnd } = inComponent(() => useDragCraftNode(ref(craftNode), nodeRef, resolver));
       handleDragEnd();
 
       expect(editor.draggedNode).toEqual(craftNode);
@@ -85,7 +100,7 @@ describe("useDragCraftNode", () => {
       editor.dragNode(craftNode);
       const nodeRef = ref({ $el: document.createElement("div") });
 
-      const { handleDragOver } = useDragCraftNode(ref(craftNode), nodeRef, resolver);
+      const { handleDragOver } = inComponent(() => useDragCraftNode(ref(craftNode), nodeRef, resolver));
       handleDragOver({ clientX: 50, clientY: 50 } as MouseEvent);
 
       expect(editor.draggedNode).toEqual(craftNode);
@@ -97,7 +112,7 @@ describe("useDragCraftNode", () => {
       editor.dragNode(craftNode);
       const nodeRef = ref({ $el: document.createElement("div") });
 
-      const { handleDragOver } = useDragCraftNode(ref(craftNode), nodeRef, resolver);
+      const { handleDragOver } = inComponent(() => useDragCraftNode(ref(craftNode), nodeRef, resolver));
       handleDragOver({ clientX: 50, clientY: 50 } as MouseEvent);
 
       expect(editor.draggedNode).toEqual(craftNode);
@@ -109,7 +124,7 @@ describe("useDragCraftNode", () => {
       editor.dragNode(craftNode);
       const nodeRef = ref({});
 
-      const { handleDragOver } = useDragCraftNode(ref(craftNode), nodeRef, resolver);
+      const { handleDragOver } = inComponent(() => useDragCraftNode(ref(craftNode), nodeRef, resolver));
       handleDragOver({ clientX: 50, clientY: 50 } as MouseEvent);
 
       expect(editor.draggedNode).toEqual(craftNode);
@@ -123,7 +138,7 @@ describe("useDragCraftNode", () => {
       editor.dragNode(craftNode);
       const nodeRef = ref({ $el: document.createElement("div") });
 
-      const { handleDrop } = useDragCraftNode(ref(craftNode), nodeRef, resolver);
+      const { handleDrop } = inComponent(() => useDragCraftNode(ref(craftNode), nodeRef, resolver));
       handleDrop({ clientX: 50, clientY: 50 } as MouseEvent);
 
       expect(editor.draggedNode).toEqual(craftNode);
@@ -135,7 +150,7 @@ describe("useDragCraftNode", () => {
       editor.dragNode(craftNode);
       const nodeRef = ref({ $el: document.createElement("div") });
 
-      const { handleDrop } = useDragCraftNode(ref(craftNode), nodeRef, resolver);
+      const { handleDrop } = inComponent(() => useDragCraftNode(ref(craftNode), nodeRef, resolver));
       handleDrop({ clientX: 50, clientY: 50 } as MouseEvent);
 
       expect(editor.draggedNode).toEqual(craftNode);
@@ -147,7 +162,7 @@ describe("useDragCraftNode", () => {
       editor.dragNode(craftNode);
       const nodeRef = ref({});
 
-      const { handleDrop } = useDragCraftNode(ref(craftNode), nodeRef, resolver);
+      const { handleDrop } = inComponent(() => useDragCraftNode(ref(craftNode), nodeRef, resolver));
       handleDrop({ clientX: 50, clientY: 50 } as MouseEvent);
 
       expect(editor.draggedNode).toEqual(craftNode);

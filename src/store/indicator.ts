@@ -10,6 +10,7 @@ import {
   createIndicatorStore,
   type IndicatorStore,
 } from "@versa-stack/craft-core";
+import { injectedApp, registerApp } from "./app";
 
 export type { IndicatorState } from "@versa-stack/craft-core";
 
@@ -42,8 +43,12 @@ export function useIndicator(app?: App): IndicatorStore {
     }
   }
 
-  const resolvedApp = app ?? getCurrentInstance()?.appContext.app;
+  const resolvedApp =
+    app ??
+    getCurrentInstance()?.appContext.app ??
+    (hasInjectionContext() ? injectedApp() ?? undefined : undefined);
   if (resolvedApp) {
+    registerApp(resolvedApp);
     let store = appStores.get(resolvedApp);
     if (!store) {
       store = createVCraftIndicatorStore();
