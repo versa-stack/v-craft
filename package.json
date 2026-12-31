@@ -21,7 +21,7 @@
     "lint": "eslint . --max-warnings 121",
     "lint:fix": "eslint . --fix",
     "test": "vitest run",
-    "test:browser": "vitest run -c vitest.browser.config.ts",
+    "test:browser": "vitest run -c vitest.browser.config.ts; v=$?; npm run test:browser --workspace=@versa-stack/craft-react; r=$?; exit $((v || r))",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage  --reporter=junit --outputFile=test-report.junit.xml"
   },
