@@ -30,7 +30,9 @@ const elementMayTake = (prop: string, value: unknown, element: string): boolean 
   // `text` replaces the content of elements such as `a`; a component may read it from `$attrs`.
   if (name === "text" && element) return false;
   // Stored content cannot hold a function, so a listener is the host's own.
-  if (name.startsWith("on")) return typeof value === "function";
+  // Vue merges handlers a node carries twice into an array.
+  if (name.startsWith("on"))
+    return typeof value === "function" || (Array.isArray(value) && value.every((v) => typeof v === "function"));
   if (!URL_PROPS.includes(name) || value == null) return true;
   const text = asText(value);
   if (text === undefined) return false;

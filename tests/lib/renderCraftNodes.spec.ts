@@ -241,7 +241,7 @@ describe("renderCraftNodes", () => {
         componentName: "TestComponent",
         props: {},
         slots: {},
-        interactions: [{ on: "click" }],
+        interactions: [{ on: "onClick" }],
       };
 
       const dispatch = vi.fn();
@@ -250,8 +250,25 @@ describe("renderCraftNodes", () => {
       const vnode = renderCraftNodeToVNode(node, resolver, { TestComponent }, undefined, eventsContext);
 
       expect(vnode).not.toBeNull();
-      (vnode!.props as any).click("arg");
-      expect(dispatch).toHaveBeenCalledWith(node, "click", ["arg"], undefined, {});
+      (vnode!.props as any).onClick("arg");
+      expect(dispatch).toHaveBeenCalledWith(node, "onClick", ["arg"], undefined, {});
+    });
+
+    it.each(["title", "click"])("binds no handler under a name that is no event prop: %s", (on) => {
+      const node: CraftNode = {
+        uuid: "1",
+        componentName: "button",
+        props: {},
+        slots: {},
+        interactions: [{ on }],
+      };
+
+      const dispatch = vi.fn();
+      const resolver = new CraftNodeResolver(resolverMap);
+      const vnode = renderCraftNodeToVNode(node, resolver, undefined, undefined, { dispatch });
+
+      expect(vnode).not.toBeNull();
+      expect(vnode!.props?.[on]).toBeUndefined();
     });
 
     it("handles multiple named slots", () => {

@@ -34,6 +34,24 @@ it.each([
   expect(mountText(locale).wrapper.text()).toBe(shown);
 });
 
+it("leaves a stored `text` off the element it renders", () => {
+  const node = {
+    uuid: "t",
+    componentName: "CraftComponentSimpleText",
+    props: { componentName: "a", text: "replaced", content: "kept", title: "kept" },
+    slots: {},
+  };
+  const wrapper = mount(CraftComponentSimpleText, {
+    props: node.props,
+    global: { provide: { craftNode: ref(node) } },
+  });
+
+  const link = wrapper.get("a");
+  expect(link.text()).toBe("kept");
+  expect(link.attributes("text")).toBeUndefined();
+  expect(link.attributes("title")).toBe("kept");
+});
+
 it.each([
   ["de", { content: "Start", translations: { de: "Neu" } }],
   ["fr", { content: "Neu", translations: { de: "Anfang DE" } }],
