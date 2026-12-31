@@ -77,6 +77,27 @@ const pageContent = [
 | `resolverMap` | `CraftNodeResolverMap` | Yes | Component resolver configuration |
 | `nodeDataMap` | `Record<string, CraftNodeDatasource>` | No | Data sources keyed by node UUID |
 | `eventsContext` | `Record<string, any>` | No | Context object available to event handlers |
+| `resolveLink` | `(link: { page: string; node: string }) => Promise<CraftNode \| null>` | No | Resolves a linked instance to its subtree; see [Linked Content](#linked-content) |
+
+### Linked Content
+
+A page saved by the editor can contain linked instances — nodes serialized as
+`{ uuid, parentUuid, link: { page, node }, label }` with no slots of their own.
+The static renderer shows their resolved subtree when you pass `resolveLink`,
+renders a `Broken link` placeholder when the resolver returns `null` or rejects,
+and renders nothing for the node without a resolver.
+
+```vue
+<CraftStaticRenderer
+  :nodes="pageContent"
+  :resolver-map="resolverMap"
+  :resolve-link="(link) => fetchLinkedSubtree(link.page, link.node)"
+/>
+```
+
+Linked content renders read-only: a circular link (a resolved subtree that
+links back to an ancestor's target) stops at the placeholder instead of
+nesting forever.
 
 ### Nuxt Example
 
