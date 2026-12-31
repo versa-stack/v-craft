@@ -123,21 +123,6 @@ export function createEditorStore<T = unknown, C = unknown>() {
       const node = this.nodeMap.get(craftNode.uuid);
       if (node) {
         node.visible = !isVisible(node);
-        if (node.slots) {
-          const setVisibility = (n: CraftNode) => {
-            n.visible = node.visible;
-            if (n.slots) {
-              Object.values(n.slots).forEach((slotChildren) => {
-                slotChildren.forEach((child) => setVisibility(child));
-              });
-            }
-            this.nodeMap.set(n.uuid, n);
-            return n;
-          };
-          Object.values(node.slots).forEach((slotChildren) => {
-            slotChildren.forEach((child) => setVisibility(child));
-          });
-        }
         this.nodeMap.set(node.uuid, node);
       }
       notify();
