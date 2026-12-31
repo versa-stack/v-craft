@@ -4,7 +4,11 @@
       tree
     </h3>
     <div class="v-craft-layers">
-      <ul class="v-craft-node-layers">
+      <ul
+        class="v-craft-node-layers"
+        role="tree"
+        aria-label="tree"
+      >
         <CraftEditorPanelNodeLayer
           v-for="(craftNode, key) in nodeTree"
           :key="key"
