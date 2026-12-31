@@ -11,7 +11,7 @@
   ],
   "scripts": {
     "build-raw": "vite build",
-    "build": "rimraf dist && npm run build --workspace=@versa-stack/craft-core && vite build",
+    "build": "rimraf dist && vite build",
     "docs:dev": "vitepress dev docs",
     "docs:build": "npm run build && cp dist/v-craft.css docs/.vitepress/theme/ && vitepress build docs && node docs/.vitepress/inject-tailwind-css.js",
     "docs:serve": "vitepress serve docs",
@@ -33,7 +33,6 @@
     "@tiptap/pm": "^3.35.3",
     "@tiptap/starter-kit": "^3.35.3",
     "@tiptap/vue-3": "^3.35.3",
-    "@versa-stack/craft-core": "0.0.0",
     "jsonpath-plus": "^10.4.0",
     "lodash-es": "^4.17.21"
   },
