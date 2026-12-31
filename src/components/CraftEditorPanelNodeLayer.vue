@@ -66,8 +66,8 @@ const { craftNode, visible } = toRefs(props);
 
 const isVisible = computed(
   () =>
-    (visible.value && craftNode.value.visible === undefined) ||
-    craftNode.value.visible,
+    visible.value &&
+    (craftNode.value.visible === undefined || craftNode.value.visible),
 );
 
 const emit = defineEmits(["layer-click"]);

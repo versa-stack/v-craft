@@ -109,6 +109,28 @@ describe("createEditorStore", () => {
 
     expect(seen).toEqual([1]);
   });
+
+  it("keeps a hidden child hidden when its parent is hidden and shown again", () => {
+    const store = createEditorStore();
+    const hiddenChild: CraftNode = { ...node("hidden"), visible: false };
+    const plainChild = node("plain");
+    const parent: CraftNode = {
+      ...node("parent"),
+      componentName: "CraftCanvas",
+      slots: { default: [hiddenChild, plainChild] },
+    };
+    store.setNodes([parent]);
+
+    store.toggleNodeVisibility(store.nodeMap.get("parent")!);
+    expect(store.nodeMap.get("parent")?.visible).toBe(false);
+    expect(store.nodeMap.get("hidden")?.visible).toBe(false);
+    expect(store.nodeMap.get("plain")?.visible).toBeUndefined();
+
+    store.toggleNodeVisibility(store.nodeMap.get("parent")!);
+    expect(store.nodeMap.get("parent")?.visible).toBe(true);
+    expect(store.nodeMap.get("hidden")?.visible).toBe(false);
+    expect(store.nodeMap.get("plain")?.visible).toBeUndefined();
+  });
 });
 
 describe("createIndicatorStore", () => {
