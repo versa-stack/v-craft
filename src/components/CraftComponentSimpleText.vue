@@ -25,11 +25,10 @@
 </template>
 
 <script lang="ts" setup>
-import { ref, computed, inject, watch, nextTick, toRefs, useAttrs } from "vue";
+import { ref, computed, inject, watch, nextTick, toRefs, useAttrs, type Ref } from "vue";
 import type { CraftNode } from "../lib/craftNode";
 import { bindableProps, storedName } from "@versa-stack/craft-core";
 import { renderable } from "../lib/bindProps";
-import { useCraftNode } from "./composable/useCraftNode";
 import { useEditor } from "../store/editor";
 import { shownTextLocale } from "../lib/richText";
 import { vCraftRichTextKey } from "./richTextContext";
@@ -82,7 +81,7 @@ const textareaRef = ref<HTMLTextAreaElement | null>(null);
 const originalValue = ref("");
 // What is typed. A re-render writes the bound value back into the textarea.
 const draft = ref("");
-const { craftNode } = useCraftNode();
+const craftNode = inject<Ref<CraftNode> | undefined>("craftNode", undefined);
 
 // The language and fallback resolve as for rich text: the node's, else the site's.
 const site = inject(vCraftRichTextKey, undefined);
@@ -128,9 +127,9 @@ const finishEditing = async () => {
   isEditing.value = false;
   const newValue = textareaRef.value?.value.trim() ?? text.value;
 
-  const uuid = craftNode.value?.uuid;
+  const uuid = craftNode?.value?.uuid;
   if (newValue === text.value || !uuid) return;
-  const node: CraftNode | undefined = editor?.nodeMap.get(uuid) ?? craftNode.value;
+  const node: CraftNode | undefined = editor?.nodeMap.get(uuid) ?? craftNode?.value;
   if (!node) return;
   const locale = shownLocale.value;
   editor?.replaceNode(uuid, {
