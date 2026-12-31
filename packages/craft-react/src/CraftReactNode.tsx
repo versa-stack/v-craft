@@ -74,19 +74,17 @@ export function CraftReactNode(props: {
   const lastStatic = useRef<Record<string, unknown> | undefined>(undefined);
   const lastInitial = useRef<unknown>(undefined);
 
-  // The node renders when the resolver knows its resolved name — for a canvas
-  // that is the entry props.componentName names. A canvas without an entry
-  // still renders: its props name the tag, and an unusable name leaves only
-  // the children — the same fallback the Vue renderers apply.
+  // The node renders when it is visible. A name no resolver entry covers
+  // falls back to the element the stored name gives — the same fallback the
+  // Vue renderer applies — and a refused name leaves only the children.
   const resolvedNode = resolver.resolveNode(craftNode);
-  if (!isVisible(craftNode) || (!resolvedNode && !craftNodeIsCanvas(craftNode)))
-    return null;
+  if (!isVisible(craftNode)) return null;
 
   // `resolveComponent` honours a resolver's onResolveComponent hook and the
-  // canvas' props.componentName; an entry without a component falls back to
-  // its own name — a raw element tag — as in the Vue renderer. A canvas
-  // renders the tag its props name; a stored name becomes an element only
-  // through `bindableElement`, so "script" keeps its children and no tag.
+  // canvas' props.componentName; an entry without a component — or no entry
+  // at all — falls back to the stored name, a raw element tag through
+  // `bindableElement`, so "script" keeps its children and no tag. A canvas
+  // without an entry renders the tag its props name.
   let component:
     CraftReactComponent | (() => Promise<CraftReactComponent>) | null =
     resolver.resolveComponent(craftNode) ??
