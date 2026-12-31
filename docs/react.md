@@ -2,7 +2,7 @@
 
 `@versa-stack/craft-react` renders a v-craft page tree in a React app — on the server with `renderToString` and in the browser, without Vue. It shares the page model, data binding, visibility rules, event dispatch and the rich-text walk with the Vue renderer through `@versa-stack/craft-core`.
 
-The editor is not part of the package. A page authored with v-craft renders read-only.
+The visible editor — canvas, panels, drag handles — is not part of the package. The editor's state hooks are; see [Editor state](#editor-state) below.
 
 ## Install
 
@@ -102,6 +102,27 @@ A few props mean something different to React than to Vue:
 - **Linked nodes** (`craftNode.link`) are not followed — the same `CraftStaticRenderer` shows; `CraftNodeViewer` does follow them.
 - **Only bindable props reach an element**, exactly as the static-renderer docs list: no `innerHTML`-family props, no `on…` name that is not a function, no `.`/`^` prefixes, `text` never, and URLs limited to `http`, `https`, `mailto`, `tel` and relative (plus `blob:` and image `data:` for `img src`/`video poster`). Components get the same gate without an element name — React has no prop declarations to exempt.
 - **Element names** from stored content become elements only through craft-core's `bindableElement`: a refused name (`script`, `base`, `meta`, `link`, `style`, or anything that is not a plain tag name) renders the node's children and no element. A component that turns a prop into an element — like the `componentName` of a canvas or simple text — applies `bindableElement` itself.
+
+## Editor state
+
+`CraftEditorProvider` holds one editor store and one drop-indicator store — the same plain stores craft-core builds and the Vue layer uses. Two providers on a page never share state, and neither do two server requests.
+
+`useEditor()` returns the store itself and re-renders on every change; `useEditor(selector)` re-renders only when the selection changes:
+
+```tsx
+import { CraftEditorProvider, useEditor } from "@versa-stack/craft-react";
+
+const SelectionBadge = () => {
+  const selected = useEditor((s) => s.selectedUuid);
+  return <span>{selected ?? "nothing selected"}</span>;
+};
+
+<CraftEditorProvider>
+  <SelectionBadge />
+</CraftEditorProvider>;
+```
+
+Actions keep their craft-core names — `selectNode`, `appendNodeTo`, `setNodes` and the rest — and can be replaced on the store, as in the Vue layer. `useIndicator(selector)` does the same for the drop-indicator store.
 
 ## Props
 
