@@ -23,6 +23,7 @@
 import { toRefs } from "vue";
 import { useEditor } from "../store/editor";
 import { CraftNode } from "../lib/craftNode";
+import CraftEditorPanelNodeLayer from "./CraftEditorPanelNodeLayer.vue";
 import { FormKitSchemaDefinition } from "@formkit/core";
 
 defineOptions({

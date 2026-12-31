@@ -37,11 +37,12 @@ import { FormKit, FormKitSchema } from "@formkit/vue";
 import { computed, inject, toRaw, toRefs } from "vue";
 import { CraftNode } from "../lib/craftNode";
 import { shownTextLocale } from "../lib/richText";
+import CraftEditorPanelForm from "./CraftEditorPanelForm.vue";
 import { vCraftRichTextKey } from "./richTextContext";
 
 const props = withDefaults(
   defineProps<{
-    craftNode?: CraftNode;
+    craftNode?: CraftNode | null;
     schema?: T;
   }>(),
   {

@@ -10,6 +10,7 @@
 </template>
 <script lang="ts" setup>
 import { BlueprintsLibrary } from "../lib/model";
+import CraftEditorBlueprintsList from "./CraftEditorBlueprintsList.vue";
 
 defineProps<{
   blueprints: BlueprintsLibrary;
