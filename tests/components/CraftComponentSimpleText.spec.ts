@@ -65,3 +65,25 @@ it.each([
   expect(editor.nodeMap.get("t")?.props).toEqual(props);
   expect(editor.nodeMap.get("p")?.slots.default[0].props).toEqual(props);
 });
+
+it.each([
+  ["de", { content: "Start", translations: { de: "Anfang DE" } }],
+  ["fr", { content: "Start", translations: { de: "Anfang DE" } }],
+])(
+  "keeps the text in %s when the editor is disabled during inline editing",
+  async (locale, props) => {
+    const { editor, wrapper } = mountText(locale);
+    await wrapper.trigger("dblclick");
+    await nextTick();
+    const textarea = wrapper.get("textarea").element;
+
+    // Disabling the editor unmounts this tree, and browsers fire blur when a
+    // focused element is removed; happy-dom does not, so dispatch it on the
+    // detached textarea.
+    wrapper.unmount();
+    textarea.dispatchEvent(new FocusEvent("blur"));
+    await nextTick();
+
+    expect(editor.nodeMap.get("t")?.props).toEqual(props);
+  },
+);
