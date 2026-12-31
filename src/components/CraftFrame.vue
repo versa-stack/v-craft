@@ -60,6 +60,8 @@ import {
 } from "../lib/richText";
 import Indicator from "./CraftDropIndicator.vue";
 import CraftIframe from "./CraftIframe.vue";
+import CraftNodeEditor from "./CraftNodeEditor.vue";
+import CraftNodeViewer from "./CraftNodeViewer.vue";
 import { useCraftFrame } from "./composable/useCraftFrame";
 import { vCraftRichTextKey } from "./richTextContext";
 

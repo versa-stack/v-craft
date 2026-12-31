@@ -100,6 +100,8 @@ import { useCraftNodeEvents } from "./composable/useCraftNodeEvents";
 import { useCraftNodeWrapper } from "./composable/useCraftNodeWrapper";
 import useDragCraftNode from "./composable/useDragCraftNode";
 import CraftLinkedNode from "./CraftLinkedNode.vue";
+import CraftNodeEditor from "./CraftNodeEditor.vue";
+import CraftNodeViewer from "./CraftNodeViewer.vue";
 import { bindNodeProps, renderable } from "../lib/bindProps";
 import { useResolveCraftNode } from "./composable/useResolveCraftNode";
 import { CraftNodePropsContext } from "./composable/useResolveCraftNodeProps";
@@ -195,13 +197,14 @@ const captureNodeValue = (value: unknown) => {
 };
 
 const finalEventHandlers = computed(() => {
+  const interactions = editor?.enabled ? {} : eventHandlers.value;
   const compose = <A extends unknown[]>(name: string, capture: (...args: A) => void) => (...args: A) => {
     capture(...args);
-    (eventHandlers.value[name] as ((...a: unknown[]) => void) | undefined)?.(...args);
+    (interactions[name] as ((...a: unknown[]) => void) | undefined)?.(...args);
   };
 
   return {
-    ...eventHandlers.value,
+    ...interactions,
     input: compose("input", (e: Event) => captureNodeValue((e?.target as HTMLInputElement)?.value)),
     change: compose("change", (e: Event) => captureNodeValue((e?.target as HTMLInputElement)?.value)),
     "update:modelValue": compose("update:modelValue", (value: unknown) => captureNodeValue(value)),

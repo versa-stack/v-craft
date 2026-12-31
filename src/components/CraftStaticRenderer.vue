@@ -17,7 +17,11 @@
   generic="T extends FormKitSchemaDefinition = FormKitSchemaDefinition"
 >
 import { computed, inject, provide, reactive } from "vue";
-import { CraftNode, CraftNodeDatasource } from "../lib/craftNode";
+import {
+  CraftLinkResolver,
+  CraftNode,
+  CraftNodeDatasource,
+} from "../lib/craftNode";
 import CraftNodeResolver, {
   CraftNodeResolverMap,
 } from "../lib/CraftNodeResolver";
@@ -40,11 +44,13 @@ const props = defineProps<{
   nodeDataMap?: Record<string, CraftNodeDatasource>;
   eventsContext?: Record<string, unknown>;
   richText?: RichTextContext;
+  resolveLink?: CraftLinkResolver;
 }>();
 
 const recurseNodes = (node: CraftNode, nm: Map<string, CraftNode>) => {
   nm.set(node.uuid, node);
-  Object.entries(node.slots).forEach(([_slot, children]) => {
+  // A linked instance saved by the editor carries no slots.
+  Object.entries(node.slots || {}).forEach(([_slot, children]) => {
     if (!children?.forEach) {
       return;
     }
@@ -63,6 +69,7 @@ const resolver = computed(
   () => props.resolver || new CraftNodeResolver(props.resolverMap),
 );
 provide("resolver", resolver);
+provide("resolveLink", computed(() => props.resolveLink));
 provide("nodeDataMap", props.nodeDataMap || {});
 provide("eventsContext", props.eventsContext || {});
 const outerRichText = inject(vCraftRichTextKey, undefined);

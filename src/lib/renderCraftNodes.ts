@@ -3,6 +3,7 @@ import { Fragment, h, VNode } from "vue";
 import { CraftNode, CraftNodeDatasource, isVisible } from "./craftNode";
 import type { CraftNodeEventsDispatch } from "../components/composable/useCraftNodeEvents";
 import { bindableElement, storedName } from "@versa-stack/craft-core";
+import { builtinComponent } from "./builtinComponents";
 import CraftNodeResolver, { CraftNodeResolverMap } from "./CraftNodeResolver";
 import { bindProps } from "./bindProps";
 
@@ -15,6 +16,9 @@ export interface RenderOptions<
   eventsContext?: Record<string, unknown>;
 }
 
+/** `h` binds a listener only for an `on…` prop; another name would set an attribute. */
+const isEventProp = (name: string): boolean => /^on[^a-z]/.test(name);
+
 function buildEventHandlers(
   node: CraftNode,
   eventsContext: Record<string, unknown>,
@@ -24,7 +28,7 @@ function buildEventHandlers(
   return Object.fromEntries(
     (node.interactions || [])
       .map((i) => i?.on)
-      .filter((on): on is string => typeof on === "string" && !!on)
+      .filter((on): on is string => typeof on === "string" && isEventProp(on))
       .map((on) => [on, (...args: unknown[]) => dispatch(node, on, args, undefined, {})]),
   );
 }
@@ -74,7 +78,10 @@ export function renderCraftNodeToVNode<
 
   const resolved = resolver.resolveNode(node);
   const componentName = resolved?.componentName || storedName(node.componentName);
-  const component = componentRegistry?.[componentName] || bindableElement(componentName);
+  const component =
+    componentRegistry?.[componentName] ||
+    builtinComponent(componentName) ||
+    bindableElement(componentName);
 
   const props = bindProps(component ?? "", {
     ...(resolved?.defaultProps || {}),

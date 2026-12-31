@@ -4,7 +4,11 @@
     :class="{
       'v-craft-node-layer-selected': isSelected,
     }"
+    role="treeitem"
+    :aria-selected="isSelected"
+    tabindex="0"
     @click.prevent.stop="emit('layer-click', craftNode)"
+    @keydown="handleKeydown"
   >
     <div class="v-craft-component-layer-face">
       <div class="v-craft-component-name">
@@ -21,6 +25,7 @@
     <ul
       v-if="craftNode.slots && Object.keys(craftNode.slots).length > 0"
       class="v-craft-node-layers nested-layers"
+      role="group"
     >
       <template
         v-for="(slotChildren, slotName) in craftNode.slots"
@@ -45,6 +50,7 @@
 import { computed, toRefs } from "vue";
 import { CraftNode, resolveNodeName } from "../lib/craftNode";
 import { useEditor } from "../store/editor";
+import CraftEditorPanelNodeLayer from "./CraftEditorPanelNodeLayer.vue";
 import { FormKitSchemaDefinition } from "@formkit/core";
 
 const props = withDefaults(
@@ -61,8 +67,8 @@ const { craftNode, visible } = toRefs(props);
 
 const isVisible = computed(
   () =>
-    (visible.value && craftNode.value.visible === undefined) ||
-    craftNode.value.visible,
+    visible.value &&
+    (craftNode.value.visible === undefined || craftNode.value.visible),
 );
 
 const emit = defineEmits(["layer-click"]);
@@ -76,6 +82,52 @@ const isSelected = computed(
 
 const iconClick = () => {
   editor.toggleNodeVisibility(craftNode.value);
+};
+
+const siblingsOf = (node: CraftNode): CraftNode[] => {
+  const parent = node.parentUuid
+    ? editor.nodeMap.get(node.parentUuid)
+    : null;
+  return (
+    Object.values(parent?.slots || {}).find((slotChildren) =>
+      slotChildren.some((child) => child.uuid === node.uuid),
+    ) ?? []
+  );
+};
+
+const handleKeydown = (e: KeyboardEvent) => {
+  if (e.target !== e.currentTarget) {
+    return;
+  }
+
+  const node = craftNode.value;
+  if (e.key === "Enter" || e.key === " ") {
+    e.preventDefault();
+    emit("layer-click", node);
+    return;
+  }
+  if (e.key === "Delete" || e.key === "Backspace") {
+    e.preventDefault();
+    editor.removeNode(node);
+    return;
+  }
+  if (e.key !== "ArrowUp" && e.key !== "ArrowDown") {
+    return;
+  }
+
+  e.preventDefault();
+  const siblings = siblingsOf(node);
+  const index = siblings.findIndex((child) => child.uuid === node.uuid);
+  const neighbour = siblings[e.key === "ArrowUp" ? index - 1 : index + 1];
+  if (!neighbour) {
+    return;
+  }
+
+  if (e.key === "ArrowUp") {
+    editor.insertNodeBefore(node, neighbour);
+  } else {
+    editor.insertNodeAfter(node, neighbour);
+  }
 };
 </script>
 

@@ -34,6 +34,24 @@ it.each([
   expect(mountText(locale).wrapper.text()).toBe(shown);
 });
 
+it("leaves a stored `text` off the element it renders", () => {
+  const node = {
+    uuid: "t",
+    componentName: "CraftComponentSimpleText",
+    props: { componentName: "a", text: "replaced", content: "kept", title: "kept" },
+    slots: {},
+  };
+  const wrapper = mount(CraftComponentSimpleText, {
+    props: node.props,
+    global: { provide: { craftNode: ref(node) } },
+  });
+
+  const link = wrapper.get("a");
+  expect(link.text()).toBe("kept");
+  expect(link.attributes("text")).toBeUndefined();
+  expect(link.attributes("title")).toBe("kept");
+});
+
 it.each([
   ["de", { content: "Start", translations: { de: "Neu" } }],
   ["fr", { content: "Neu", translations: { de: "Anfang DE" } }],
@@ -47,3 +65,25 @@ it.each([
   expect(editor.nodeMap.get("t")?.props).toEqual(props);
   expect(editor.nodeMap.get("p")?.slots.default[0].props).toEqual(props);
 });
+
+it.each([
+  ["de", { content: "Start", translations: { de: "Anfang DE" } }],
+  ["fr", { content: "Start", translations: { de: "Anfang DE" } }],
+])(
+  "keeps the text in %s when the editor is disabled during inline editing",
+  async (locale, props) => {
+    const { editor, wrapper } = mountText(locale);
+    await wrapper.trigger("dblclick");
+    await nextTick();
+    const textarea = wrapper.get("textarea").element;
+
+    // Disabling the editor unmounts this tree, and browsers fire blur when a
+    // focused element is removed; happy-dom does not, so dispatch it on the
+    // detached textarea.
+    wrapper.unmount();
+    textarea.dispatchEvent(new FocusEvent("blur"));
+    await nextTick();
+
+    expect(editor.nodeMap.get("t")?.props).toEqual(props);
+  },
+);

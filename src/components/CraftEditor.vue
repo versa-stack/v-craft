@@ -37,6 +37,8 @@ import {
 } from "../lib/richText";
 import { useEditor } from "../store/editor";
 import { useIndicator } from "../store/indicator";
+import CraftEditorPanelLayout from "./CraftEditorPanelLayout.vue";
+import CraftFrame from "./CraftFrame.vue";
 import { vCraftRichTextKey } from "./richTextContext";
 import { FormKitSchemaDefinition } from '@formkit/core';
 

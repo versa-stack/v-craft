@@ -2,6 +2,7 @@
 import { execFileSync } from "node:child_process";
 import {
   cpSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -13,10 +14,10 @@ import path from "node:path";
 import ts from "typescript";
 import { afterAll, expect, it } from "vitest";
 
-// What a consumer reads: both packages built, packed and unpacked into
-// node_modules. The build runs in a copy, so it shares no dist/ with other specs.
-// The copy stands outside node_modules (declaration paths are written as in the
-// repository) and in a dot directory, which no test glob enters.
+// What a consumer reads: the published packages built, packed and unpacked
+// into node_modules. The build runs in a copy, so it shares no dist/ with other
+// specs. The copy stands outside node_modules (declaration paths are written as
+// in the repository) and in a dot directory, which no test glob enters.
 const root = path.resolve(__dirname, "..");
 const tmp = mkdtempSync(path.join(root, ".types-check-"));
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
@@ -53,8 +54,26 @@ const declarations = (dir: string) =>
     .filter((f) => f.endsWith(".d.ts"))
     .map((f) => path.join(dir, f));
 
+// Every module specifier a declaration file carries: import/export from and
+// import("...") type references.
+const specifiers = (file: string) =>
+  [
+    ...readFileSync(file, "utf-8").matchAll(
+      /(?:from|import)\s*\(?['"]([^'"]+)['"]/g,
+    ),
+  ].map((m) => m[1]);
+
+const resolvesInside = (file: string, specifier: string) => {
+  const base = path.resolve(path.dirname(file), specifier);
+  return (
+    existsSync(`${base}.d.ts`) ||
+    existsSync(`${base}.ts`) ||
+    existsSync(path.join(base, "index.d.ts"))
+  );
+};
+
 it(
-  "packed declarations of all packages resolve to real types",
+  "packed declarations of the published packages resolve to real types",
   { timeout: 300_000 },
   () => {
     for (const entry of [
@@ -69,28 +88,48 @@ it(
         filter: (f) => !/[\\/](dist|node_modules)$/.test(f),
       });
     }
-    const core = path.join(repo, "packages/craft-core");
     const react = path.join(repo, "packages/craft-react");
-    build(core);
     build(react);
     build(repo);
-    install(core, "craft-core");
     install(react, "craft-react");
     install(repo, "v-craft");
 
-    for (const file of declarations(installed)) {
-      expect(readFileSync(file, "utf-8"), file).not.toMatch(
-        /['"][^'"]*\/packages\//,
+    // Each package ships alone: no manifest may depend on another @versa-stack
+    // package, no type may name one, and every relative specifier must land on
+    // a file inside the same tarball.
+    for (const name of ["craft-react", "v-craft"]) {
+      const dir = path.join(installed, name);
+      const manifest = JSON.parse(
+        readFileSync(path.join(dir, "package.json"), "utf-8"),
       );
+      expect(
+        JSON.stringify({
+          ...manifest.dependencies,
+          ...manifest.peerDependencies,
+        }),
+      ).not.toContain("@versa-stack");
+
+      for (const file of declarations(dir)) {
+        const specifiers_ = specifiers(file);
+        expect(
+          specifiers_.filter((s) => s.includes("@versa-stack")),
+          file,
+        ).toEqual([]);
+        expect(
+          specifiers_.filter(
+            (s) => s.startsWith(".") && !resolvesInside(file, s),
+          ),
+          file,
+        ).toEqual([]);
+      }
     }
 
     const consumer = path.join(tmp, "consumer/index.ts");
     writeFileSync(
       consumer,
-      `import * as core from "@versa-stack/craft-core";
-import * as react from "@versa-stack/craft-react";
+      `import * as react from "@versa-stack/craft-react";
 import * as vcraft from "@versa-stack/v-craft";
-export { core, react, vcraft };
+export { react, vcraft };
 `,
     );
     const program = ts.createProgram([consumer], {
@@ -116,7 +155,6 @@ export { core, react, vcraft };
       .getSourceFile(consumer)!
       .statements.filter(ts.isImportDeclaration);
     const minExports: Record<string, number> = {
-      "@versa-stack/craft-core": 10,
       "@versa-stack/craft-react": 6,
       "@versa-stack/v-craft": 10,
     };

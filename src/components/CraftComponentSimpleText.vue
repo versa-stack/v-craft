@@ -1,6 +1,7 @@
 <template>
   <component
-    :is="renderable(storedName(componentName))"
+    :is="target"
+    v-bind="boundAttrs"
     :class="{
       'pre-wrap': !isEditing,
       'editable-text': editorEnabled,
@@ -24,9 +25,9 @@
 </template>
 
 <script lang="ts" setup>
-import { ref, computed, inject, watch, nextTick, toRefs } from "vue";
+import { ref, computed, inject, watch, nextTick, toRefs, useAttrs } from "vue";
 import type { CraftNode } from "../lib/craftNode";
-import { storedName } from "@versa-stack/craft-core";
+import { bindableProps, storedName } from "@versa-stack/craft-core";
 import { renderable } from "../lib/bindProps";
 import { useCraftNode } from "./composable/useCraftNode";
 import { useEditor } from "../store/editor";
@@ -54,6 +55,16 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<{
   (e: "update:content", value: string): void;
 }>();
+
+defineOptions({ inheritAttrs: false });
+
+// What falls through is judged by the element it lands on: `text` must not
+// reach an element such as `a`, where it would replace the shown content.
+const attrs = useAttrs();
+const target = computed(() => renderable(storedName(props.componentName)));
+const boundAttrs = computed(() =>
+  bindableProps(attrs, () => false, typeof target.value === "string" ? target.value : ""),
+);
 
 const getEditor = () => {
   try {
@@ -115,7 +126,7 @@ const finishEditing = async () => {
   if (!isEditing.value) return;
 
   isEditing.value = false;
-  const newValue = textareaRef.value?.value.trim() ?? "";
+  const newValue = textareaRef.value?.value.trim() ?? text.value;
 
   const uuid = craftNode.value?.uuid;
   if (newValue === text.value || !uuid) return;

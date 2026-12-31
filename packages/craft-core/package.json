@@ -1,5 +1,6 @@
 {
   "name": "@versa-stack/craft-core",
+  "private": true,
   "version": "0.0.0",
   "license": "MIT",
   "description": "Framework-neutral page tree and logic shared by the v-craft editors.",
