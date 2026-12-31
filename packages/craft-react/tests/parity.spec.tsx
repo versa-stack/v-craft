@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { renderToString as renderVueToString } from "@vue/server-renderer";
 import { renderToString as renderReactToString } from "react-dom/server";
-import { createSSRApp, defineComponent, h } from "vue";
+import { createSSRApp, defineComponent, Fragment, h } from "vue";
 import { createElement, type ComponentType, type ReactNode } from "react";
 import type {
   CraftNode,
@@ -13,6 +13,7 @@ import {
   CraftComponentRichText,
   CraftComponentSimpleText,
   CraftStaticRenderer,
+  renderCraftNodesToVNodes,
 } from "@versa-stack/v-craft";
 import { CraftNodeTree, RichTextView } from "../src/index";
 import CraftContainerExample from "../../../docs/components/CraftContainerExample.vue";
@@ -279,26 +280,53 @@ describe("React and Vue renderers over one tree", () => {
     expect(normalize(reactHtml)).toBe(normalize(vueHtml));
   });
 
-  it("drops an unknown component like the Vue renderer and keeps the rest", async () => {
+  it("falls back to a stored name like the Vue renderer and keeps the rest", async () => {
+    // The Vue renderer (renderCraftNodesToVNodes) creates the element a
+    // stored name gives for a node no resolver entry covers, attributes and
+    // children included; a refused name would leave only the children.
     const withUnknown: CraftNode[] = [
-      ...tree,
       {
-        uuid: "mystery",
-        componentName: "does-not-exist",
-        props: { content: "mystery text" },
-        slots: {},
-      },
-      {
-        uuid: "after",
-        componentName: "PlainText",
-        props: { content: "After" },
-        slots: {},
+        uuid: "page",
+        componentName: "main",
+        props: {},
+        slots: {
+          default: [
+            {
+              uuid: "mystery",
+              componentName: "does-not-exist",
+              props: { content: "mystery text" },
+              slots: {
+                default: [
+                  {
+                    uuid: "inner",
+                    componentName: "em",
+                    props: {},
+                    slots: {},
+                  },
+                ],
+              },
+            },
+            {
+              uuid: "after",
+              componentName: "PlainText",
+              props: { content: "After" },
+              slots: {},
+            },
+          ],
+        },
       },
     ];
     const vueHtml = await renderVueToString(
-      createSSRApp(CraftStaticRenderer, {
-        nodes: withUnknown,
-        resolverMap: vueResolverMap,
+      createSSRApp({
+        render: () =>
+          h(
+            Fragment,
+            null,
+            renderCraftNodesToVNodes(withUnknown, {
+              resolverMap: vueResolverMap,
+              componentRegistry: { PlainText: VueText },
+            }),
+          ),
       }),
     );
     const reactHtml = renderReactToString(
@@ -307,9 +335,44 @@ describe("React and Vue renderers over one tree", () => {
         resolverMap: reactResolverMap,
       }),
     );
-    expect(vueHtml).not.toContain("mystery text");
-    expect(reactHtml).not.toContain("mystery text");
+    expect(vueHtml).toContain("<does-not-exist");
+    expect(reactHtml).toContain("<does-not-exist");
+    expect(reactHtml).toContain("<em");
     expect(reactHtml).toContain("After");
+    expect(normalize(reactHtml)).toBe(normalize(vueHtml));
+  });
+
+  it("keeps the children of an unregistered node whose name is refused", async () => {
+    // "script" is a stored name no element may take: the Vue renderer leaves
+    // only the children — React does the same.
+    const refused: CraftNode[] = [
+      {
+        uuid: "bad",
+        componentName: "script",
+        props: {},
+        slots: {
+          default: [{ uuid: "k", componentName: "em", props: {}, slots: {} }],
+        },
+      },
+    ];
+    const vueHtml = await renderVueToString(
+      createSSRApp({
+        render: () =>
+          h(
+            Fragment,
+            null,
+            renderCraftNodesToVNodes(refused, { resolverMap: vueResolverMap }),
+          ),
+      }),
+    );
+    const reactHtml = renderReactToString(
+      createElement(CraftNodeTree, {
+        nodes: refused,
+        resolverMap: reactResolverMap,
+      }),
+    );
+    expect(reactHtml).toContain("<em");
+    expect(reactHtml).not.toContain("<script");
     expect(normalize(reactHtml)).toBe(normalize(vueHtml));
   });
 
