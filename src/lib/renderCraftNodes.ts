@@ -15,6 +15,9 @@ export interface RenderOptions<
   eventsContext?: Record<string, unknown>;
 }
 
+/** `h` binds a listener only for an `on…` prop; another name would set an attribute. */
+const isEventProp = (name: string): boolean => /^on[^a-z]/.test(name);
+
 function buildEventHandlers(
   node: CraftNode,
   eventsContext: Record<string, unknown>,
@@ -24,7 +27,7 @@ function buildEventHandlers(
   return Object.fromEntries(
     (node.interactions || [])
       .map((i) => i?.on)
-      .filter((on): on is string => typeof on === "string" && !!on)
+      .filter((on): on is string => typeof on === "string" && isEventProp(on))
       .map((on) => [on, (...args: unknown[]) => dispatch(node, on, args, undefined, {})]),
   );
 }
