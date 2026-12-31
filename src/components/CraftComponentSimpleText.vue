@@ -126,7 +126,7 @@ const finishEditing = async () => {
   if (!isEditing.value) return;
 
   isEditing.value = false;
-  const newValue = textareaRef.value?.value.trim() ?? "";
+  const newValue = textareaRef.value?.value.trim() ?? text.value;
 
   const uuid = craftNode.value?.uuid;
   if (newValue === text.value || !uuid) return;
