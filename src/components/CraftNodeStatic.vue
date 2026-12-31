@@ -1,8 +1,25 @@
 <template>
+  <div
+    v-if="linkVisible && linkedResolved === null"
+    class="v-craft-linked-broken"
+    :data-link-page="craftNode.link?.page"
+  >
+    Broken link: {{ craftNode.link?.page }} / {{ craftNode.link?.node }}
+  </div>
+  <CraftNodeStatic
+    v-else-if="linkVisible && linkedResolved"
+    :craft-node="linkedResolved"
+    :node-map="linkedNodeMap"
+    :node-data-map="nodeDataMap"
+    :events-context="eventsContext"
+    :node-runtime-props="nodeRuntimeProps"
+    :page-state="pageState"
+  />
   <component
     :is="renderable(componentToRender)"
-    v-if="
-      (craftNode.visible || craftNode.visible === undefined) &&
+    v-else-if="
+      !craftNode.link &&
+        (craftNode.visible || craftNode.visible === undefined) &&
         resolver &&
         resolvedNode
     "
@@ -54,6 +71,7 @@ import {
   itemsDatasource,
 } from "../lib/craftNode";
 import { useCraftNodeEvents } from "./composable/useCraftNodeEvents";
+import { useCraftNodeLink } from "./composable/useCraftNodeLink";
 import { useResolveCraftNode } from "./composable/useResolveCraftNode";
 import { CraftNodePropsContext } from "./composable/useResolveCraftNodeProps";
 import CraftNodeStatic from "./CraftNodeStatic.vue";
@@ -106,6 +124,9 @@ const buildChildContext = (
 
   return context;
 };
+
+const { linkVisible, linkedResolved, linkedNodeMap } =
+  useCraftNodeLink(craftNode);
 
 const data = computed(() => {
   return (
