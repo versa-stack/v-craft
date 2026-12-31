@@ -8,6 +8,7 @@ import {
 } from "vue";
 import type { Component } from "vue";
 import { storedName } from "@versa-stack/craft-core";
+import { builtinComponent } from "../../lib/builtinComponents";
 import { CraftNode } from "../../lib/craftNode";
 import { FormKitSchemaDefinition } from '@formkit/core';
 import CraftNodeResolver, {
@@ -22,15 +23,26 @@ const resolveComponent = (
   resolver: CraftNodeResolver<any> | undefined,
   craftNode: CraftNode
 ): string | Component => {
+  // A name the library ships resolves to its component, registered or not;
+  // any other stays a name for global resolution or a plain element.
+  const byStoredName = (name: unknown): string | Component =>
+    builtinComponent(name) ?? storedName(name);
+
   if (!resolver) {
-    return storedName(craftNode.componentName);
+    return byStoredName(craftNode.componentName);
   }
 
   const resolvedComponent = resolver.resolveComponent(craftNode);
 
   if (!resolvedComponent) {
     const resolvedNode = resolver.resolve(craftNode.componentName);
-    return resolvedNode?.componentName || storedName(craftNode.componentName);
+    return byStoredName(
+      resolvedNode?.componentName || craftNode.componentName
+    );
+  }
+
+  if (typeof resolvedComponent === "string") {
+    return byStoredName(resolvedComponent);
   }
 
   if (

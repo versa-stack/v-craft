@@ -12,7 +12,7 @@ export default defineConfig({
     alias: {
       "@versa-stack/craft-core": path.resolve(
         __dirname,
-        "packages/craft-core/src/index.ts",
+        "packages/craft-core/src/index",
       ),
     },
   },
@@ -20,9 +20,11 @@ export default defineConfig({
     vue(),
     dts({
       insertTypesEntry: true,
-      // Without it the source alias ends up in the published declarations.
-      aliasesExclude: [/^@versa-stack\/craft-core/],
-      include: ["src/**/*.ts", "src/**/*.vue"],
+      include: [
+        "src/**/*.ts",
+        "src/**/*.vue",
+        "packages/craft-core/src/**/*.ts",
+      ],
       outDir: "dist/types",
     }),
     tailwindcss(),
@@ -41,7 +43,6 @@ export default defineConfig({
       external: [
         "vue",
         "@formkit/vue",
-        "@versa-stack/craft-core",
         "lodash-es",
         "uuid",
         "jsonpath-plus",

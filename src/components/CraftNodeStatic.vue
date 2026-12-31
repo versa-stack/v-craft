@@ -1,10 +1,27 @@
 <template>
+  <div
+    v-if="linkVisible && linkedResolved === null"
+    class="v-craft-linked-broken"
+    :data-link-page="craftNode.link?.page"
+  >
+    Broken link: {{ craftNode.link?.page }} / {{ craftNode.link?.node }}
+  </div>
+  <CraftNodeStatic
+    v-else-if="linkVisible && linkedResolved"
+    :craft-node="linkedResolved"
+    :node-map="linkedNodeMap"
+    :node-data-map="nodeDataMap"
+    :events-context="eventsContext"
+    :node-runtime-props="nodeRuntimeProps"
+    :page-state="pageState"
+  />
   <component
     :is="renderable(componentToRender)"
-    v-if="
-      (craftNode.visible || craftNode.visible === undefined) &&
-      resolver &&
-      resolvedNode
+    v-else-if="
+      !craftNode.link &&
+        (craftNode.visible || craftNode.visible === undefined) &&
+        resolver &&
+        resolvedNode
     "
     ref="nodeRef"
     v-bind="bindNodeProps(componentToRender, finalProps)"
@@ -65,6 +82,7 @@ import {
   type CraftNodePropsContext,
 } from "@versa-stack/craft-core";
 import { useCraftNodeEvents } from "./composable/useCraftNodeEvents";
+import { useCraftNodeLink } from "./composable/useCraftNodeLink";
 import { useResolveCraftNode } from "./composable/useResolveCraftNode";
 import CraftNodeStatic from "./CraftNodeStatic.vue";
 import { bindNodeProps, renderable } from "../lib/bindProps";
@@ -108,6 +126,9 @@ const childContext = (
     slotProps,
     dataItem,
   );
+
+const { linkVisible, linkedResolved, linkedNodeMap } =
+  useCraftNodeLink(craftNode);
 
 const data = computed(() =>
   resolveNodeDatasource(

@@ -3,15 +3,7 @@
     :is="renderable(craftNode.link ? CraftLinkedNode : componentToRender)"
     v-if="visible && resolver && (resolvedNode || craftNode.link)"
     ref="nodeRef"
-    v-bind="
-      craftNode.link
-        ? { craftNode }
-        : bindNodeProps(componentToRender, {
-            ...nodeProps,
-            ...runtimeProps,
-            ...busyAttrs,
-          })
-    "
+    v-bind="craftNode.link ? { craftNode } : bindNodeProps(componentToRender, { ...nodeProps, ...runtimeProps, ...busyAttrs })"
     v-on="finalEventHandlers"
   >
     <template
@@ -53,8 +45,8 @@ import { useCraftNodeEvents } from "./composable/useCraftNodeEvents";
 import CraftLinkedNode from "./CraftLinkedNode.vue";
 import { useResolveCraftNode } from "./composable/useResolveCraftNode";
 import { useCraftNodeWrapper } from "./composable/useCraftNodeWrapper";
-import { bindNodeProps, renderable } from "../lib/bindProps";
 import CraftNodeViewer from "./CraftNodeViewer.vue";
+import { bindNodeProps, renderable } from "../lib/bindProps";
 
 defineOptions({
   name: "CraftNodeViewer",
@@ -145,17 +137,16 @@ const captureNodeValue = (value: unknown) => {
 };
 
 const finalEventHandlers = computed(() => {
+  const interactions = editor?.enabled ? {} : eventHandlers.value;
   const compose =
     <A extends unknown[]>(name: string, capture: (...args: A) => void) =>
     (...args: A) => {
       capture(...args);
-      (eventHandlers.value[name] as ((...a: unknown[]) => void) | undefined)?.(
-        ...args,
-      );
+      (interactions[name] as ((...a: unknown[]) => void) | undefined)?.(...args);
     };
 
   return {
-    ...eventHandlers.value,
+    ...interactions,
     input: compose("input", (e: Event) =>
       captureNodeValue((e?.target as HTMLInputElement)?.value),
     ),

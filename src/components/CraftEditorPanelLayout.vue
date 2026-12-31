@@ -30,6 +30,9 @@
 <script lang="ts" setup generic="T extends FormKitSchemaDefinition">
 import type { BlueprintsLibrary } from "../lib/model";
 import { useEditor } from "../store/editor";
+import CraftEditorPanelBlueprints from "./CraftEditorPanelBlueprints.vue";
+import CraftEditorPanelLayers from "./CraftEditorPanelLayers.vue";
+import CraftEditorPanelSettings from "./CraftEditorPanelSettings.vue";
 import type { FormKitSchemaDefinition } from "@formkit/core";
 
 defineProps<{

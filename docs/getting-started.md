@@ -18,13 +18,14 @@ npm install @versa-stack/v-craft
 
 ### Step 2: Import what you need
 
-In your Vue app, import the components:
+In your Vue app, import the components, the editor store and the default resolvers:
 
 ```javascript
 import { 
   CraftEditor, 
-  CraftCanvas, 
-  CraftComponentSimpleText 
+  CraftCanvas,
+  useEditor,
+  defaultResolvers
 } from '@versa-stack/v-craft'
 ```
 
@@ -36,20 +37,31 @@ Create a file called `MyPageEditor.vue`:
 <template>
   <div>
     <h1>My First Page Editor</h1>
-    <CraftEditor :config="editorConfig" />
+    <CraftEditor :config="editorConfig">
+      <CraftCanvas component-name="div" />
+    </CraftEditor>
   </div>
 </template>
 
 <script setup>
-import { CraftEditor } from '@versa-stack/v-craft'
+import {
+  CraftEditor,
+  CraftCanvas,
+  useEditor,
+  defaultResolvers
+} from '@versa-stack/v-craft'
+
+const editor = useEditor()
+editor.enable()
 
 const editorConfig = {
+  resolverMap: defaultResolvers,
   blueprintsLibrary: {
     groups: [
       {
         label: "Basic Components",
-        blueprints: [
-          {
+        blueprints: {
+          text: {
             label: "Text Node",
             componentName: "CraftComponentSimpleText",
             props: {
@@ -57,7 +69,7 @@ const editorConfig = {
               componentName: "p"
             }
           }
-        ]
+        }
       }
     ]
   }
@@ -65,7 +77,13 @@ const editorConfig = {
 </script>
 ```
 
-That's it! You now have a working page editor.
+Three things make this work:
+
+- `useEditor()` + `editor.enable()` turn on the editor's drag and drop.
+- `<CraftCanvas component-name="div" />` inside `CraftEditor` creates the root canvas node components drop onto.
+- `resolverMap` tells the editor which component each stored `componentName` means; `defaultResolvers` covers the components v-craft ships. A blueprint with `componentName: "CraftComponentSimpleText"` works out of the box because that component is in `defaultResolvers`.
+
+That's it! You now have a working page editor: drag "Text Node" from the blueprints panel onto the canvas.
 
 ## Your First Component
 
@@ -98,16 +116,35 @@ const props = defineProps({
 
 ### Step 2: Register it in your blueprints
 
-Add it to your editor config:
+Give the resolver your component and add it to your editor config:
 
-```javascript
+```vue
+<script setup>
+import {
+  CraftEditor,
+  CraftCanvas,
+  useEditor,
+  defaultResolvers
+} from '@versa-stack/v-craft'
+import MyButton from './MyButton.vue'
+
+const editor = useEditor()
+editor.enable()
+
 const editorConfig = {
+  resolverMap: {
+    ...defaultResolvers,
+    MyButton: {
+      componentName: 'MyButton',
+      component: MyButton
+    }
+  },
   blueprintsLibrary: {
     groups: [
       {
         label: "My Components",
-        blueprints: [
-          {
+        blueprints: {
+          myButton: {
             label: "My Button",
             componentName: "MyButton",
             props: {
@@ -115,12 +152,15 @@ const editorConfig = {
               color: "#007bff"
             }
           }
-        ]
+        }
       }
     ]
   }
 }
+</script>
 ```
+
+A `component` on the resolver entry means "this name is this component" — alternative: `app.component('MyButton', MyButton)` registers the name globally.
 
 ## Next Steps
 

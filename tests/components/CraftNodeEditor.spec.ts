@@ -3,7 +3,7 @@ import type { CraftNodeEventsDispatch } from "../../src/components/composable/us
 import { flushPromises, mount } from "@vue/test-utils";
 import { freshStores } from "../helpers";
 import { v4 as uuidv4 } from "uuid";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { defineComponent, nextTick, ref } from "vue";
 import CraftCanvas from "../../src/components/CraftCanvas.vue";
 import CraftComponentSimpleText from "../../src/components/CraftComponentSimpleText.vue";
@@ -206,6 +206,109 @@ describe("CraftNodeEditor", () => {
 
     expect(editor.selectedNode?.uuid).toBe(simpleText.uuid);
     expect(node.classes()).toContain("v-craft-node-selected");
+  });
+
+  it("selects the node on click without dispatching its interaction while the editor is enabled", async () => {
+    const editor = stores.editor;
+    editor.enable();
+    await nextTick();
+
+    const dispatch = vi.fn();
+    const simpleText = {
+      ...createSimpleText(),
+      interactions: [{ on: "click" }],
+    };
+    editor.setEventsContext({ dispatch });
+    editor.setNodes([simpleText]);
+    const craftNode = ref<CraftNode | null>(
+      editor.nodeMap.get(simpleText.uuid) || null,
+    );
+
+    if (!craftNode.value) {
+      throw Error("Craft node was not found.");
+    }
+
+    const resolver = ref(
+      new CraftNodeResolver({
+        CraftComponentSimpleText: defaultResolvers.CraftComponentSimpleText,
+      }),
+    );
+
+    const wrapper = mount(CraftNodeEditor, {
+      props: {
+        craftNode: craftNode.value as CraftNode,
+      },
+      global: {
+        components: {
+          CraftComponentSimpleText,
+          CraftNodeViewer,
+        },
+        provide: { ...stores.provide,
+          craftNode,
+          resolver,
+        },
+      },
+    });
+
+    const node = wrapper.findComponent({ name: "CraftComponentSimpleText" });
+    await node.trigger("click");
+
+    expect(editor.selectedNode?.uuid).toBe(simpleText.uuid);
+    expect(dispatch).not.toHaveBeenCalled();
+  });
+
+  it("dispatches the node's interaction on click while the editor is disabled", async () => {
+    const editor = stores.editor;
+    await nextTick();
+
+    const dispatch = vi.fn();
+    const simpleText = {
+      ...createSimpleText(),
+      interactions: [{ on: "click" }],
+    };
+    editor.setEventsContext({ dispatch });
+    editor.setNodes([simpleText]);
+    const craftNode = ref<CraftNode | null>(
+      editor.nodeMap.get(simpleText.uuid) || null,
+    );
+
+    if (!craftNode.value) {
+      throw Error("Craft node was not found.");
+    }
+
+    const resolver = ref(
+      new CraftNodeResolver({
+        CraftComponentSimpleText: defaultResolvers.CraftComponentSimpleText,
+      }),
+    );
+
+    const wrapper = mount(CraftNodeEditor, {
+      props: {
+        craftNode: craftNode.value as CraftNode,
+      },
+      global: {
+        components: {
+          CraftComponentSimpleText,
+          CraftNodeViewer,
+        },
+        provide: { ...stores.provide,
+          craftNode,
+          resolver,
+        },
+      },
+    });
+
+    const node = wrapper.findComponent({ name: "CraftComponentSimpleText" });
+    await node.trigger("click");
+
+    expect(dispatch).toHaveBeenCalledTimes(1);
+    expect(dispatch).toHaveBeenCalledWith(
+      expect.objectContaining({ uuid: simpleText.uuid }),
+      "click",
+      expect.any(Array),
+      undefined,
+      expect.any(Object),
+    );
   });
 
   it("does not render slot templates for non-canvas nodes with empty slots", () => {
@@ -708,7 +811,7 @@ describe("CraftNodeEditor", () => {
 
     it("captures a native input's typed value and exposes it to another node's click handler via ctx.nodeValues, resolving the target through ctx.getNode", async () => {
       const editor = stores.editor;
-      editor.enable();
+      editor.disable();
 
       const inputNode = { uuid: uuidv4(), componentName: "input", props: {}, slots: {} };
       const outputNode = createSimpleText("before", "span");
@@ -752,7 +855,7 @@ describe("CraftNodeEditor", () => {
 
     it("shares ctx.state across separately mounted nodes", async () => {
       const editor = stores.editor;
-      editor.enable();
+      editor.disable();
 
       const counterNode = createSimpleText("0", "span");
       const makeIncrementNode = () => ({

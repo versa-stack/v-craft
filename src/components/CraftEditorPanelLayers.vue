@@ -4,7 +4,11 @@
       tree
     </h3>
     <div class="v-craft-layers">
-      <ul class="v-craft-node-layers">
+      <ul
+        class="v-craft-node-layers"
+        role="tree"
+        aria-label="tree"
+      >
         <CraftEditorPanelNodeLayer
           v-for="(craftNode, key) in nodeTree"
           :key="key"
@@ -23,6 +27,7 @@
 import { toRefs } from "vue";
 import { useEditor } from "../store/editor";
 import { CraftNode } from "../lib/craftNode";
+import CraftEditorPanelNodeLayer from "./CraftEditorPanelNodeLayer.vue";
 import { FormKitSchemaDefinition } from "@formkit/core";
 
 defineOptions({
