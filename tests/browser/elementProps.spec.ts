@@ -185,7 +185,12 @@ it.each(["static renderer", "viewer", "editor", "renderCraftNodesToVNodes"])("ke
   }
   await vi.waitFor(() => expect(target.querySelector("button")).toBeTruthy());
   target.querySelector("button")!.click();
-  expect(dispatch).toHaveBeenCalled();
+  // An enabled editor swallows interactions: the click selects, nothing fires.
+  if (name === "editor") {
+    expect(dispatch).not.toHaveBeenCalled();
+  } else {
+    expect(dispatch).toHaveBeenCalled();
+  }
 });
 
 // Element names are allowed by form, so a prefixed or unusual one is left out too.
