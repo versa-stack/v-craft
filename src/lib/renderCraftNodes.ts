@@ -3,6 +3,7 @@ import { Fragment, h, VNode } from "vue";
 import { CraftNode, CraftNodeDatasource, isVisible } from "./craftNode";
 import type { CraftNodeEventsDispatch } from "../components/composable/useCraftNodeEvents";
 import { bindableElement, storedName } from "@versa-stack/craft-core";
+import { builtinComponent } from "./builtinComponents";
 import CraftNodeResolver, { CraftNodeResolverMap } from "./CraftNodeResolver";
 import { bindProps } from "./bindProps";
 
@@ -77,7 +78,10 @@ export function renderCraftNodeToVNode<
 
   const resolved = resolver.resolveNode(node);
   const componentName = resolved?.componentName || storedName(node.componentName);
-  const component = componentRegistry?.[componentName] || bindableElement(componentName);
+  const component =
+    componentRegistry?.[componentName] ||
+    builtinComponent(componentName) ||
+    bindableElement(componentName);
 
   const props = bindProps(component ?? "", {
     ...(resolved?.defaultProps || {}),

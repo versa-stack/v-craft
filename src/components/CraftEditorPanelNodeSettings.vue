@@ -45,11 +45,12 @@ import { CraftNode } from "../lib/craftNode";
 import CraftNodeResolver from "../lib/CraftNodeResolver";
 import { componentPropDefaults } from "../lib/componentPropDefaults";
 import { shownTextLocale } from "../lib/richText";
+import CraftEditorPanelForm from "./CraftEditorPanelForm.vue";
 import { vCraftRichTextKey } from "./richTextContext";
 
 const props = withDefaults(
   defineProps<{
-    craftNode?: CraftNode;
+    craftNode?: CraftNode | null;
     schema?: T;
   }>(),
   {

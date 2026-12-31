@@ -128,6 +128,9 @@ import type { CraftNodeDatasource } from "../lib/craftNode";
 import { extractSchemaFieldNames } from "../lib/extractSchemaFieldNames";
 import { defaultRichTextMessages } from "../lib/richText";
 import { useEditor } from "../store/editor";
+import CraftEditorPanelNodeDataSourceSettings from "./CraftEditorPanelNodeDataSourceSettings.vue";
+import CraftEditorPanelNodeSettings from "./CraftEditorPanelNodeSettings.vue";
+import CraftEditorPanelNodeSlotPropsSettings from "./CraftEditorPanelNodeSlotPropsSettings.vue";
 import { vCraftRichTextKey } from "./richTextContext";
 import type { FormKitSchemaDefinition } from '@formkit/core';
 

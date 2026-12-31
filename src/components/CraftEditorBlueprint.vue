@@ -21,6 +21,7 @@ import {
   initializeSlotsFromResolver,
 } from "../lib/craftNode";
 import CraftNodeResolver from "../lib/CraftNodeResolver";
+import type { Blueprint } from "../lib/model";
 import { useEditor } from "../store/editor";
 
 const editor = useEditor();
@@ -31,14 +32,15 @@ defineOptions({
 });
 
 const props = defineProps<{
-  craftNode: CraftNode;
+  craftNode: Blueprint | CraftNode;
 }>();
 
 const handleDragStart = (_e: MouseEvent) => {
   console.log('CraftEditorBlueprint - dragging node:', props.craftNode);
   console.log('CraftEditorBlueprint - node.componentName:', props.craftNode.componentName);
   console.log('CraftEditorBlueprint - node.props:', props.craftNode.props);
-  editor.dragNode(props.craftNode);
+  // A blueprint has no uuid yet; the drop turns it into a real node.
+  editor.dragNode(props.craftNode as CraftNode);
 };
 
 const handleDragEnd = (e: MouseEvent) => {

@@ -36,6 +36,7 @@ import type { FormKitSchemaDefinition } from "@formkit/core";
 import { ComputedRef, inject } from "vue";
 import CraftNodeResolver from "../lib/CraftNodeResolver";
 import { BlueprintsLibrary } from "../lib/model";
+import CraftEditorBlueprint from "./CraftEditorBlueprint.vue";
 import { blueprintsWithDefaults } from "./utils";
 
 defineProps<{

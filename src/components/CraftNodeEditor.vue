@@ -100,6 +100,8 @@ import { useCraftNodeEvents } from "./composable/useCraftNodeEvents";
 import { useCraftNodeWrapper } from "./composable/useCraftNodeWrapper";
 import useDragCraftNode from "./composable/useDragCraftNode";
 import CraftLinkedNode from "./CraftLinkedNode.vue";
+import CraftNodeEditor from "./CraftNodeEditor.vue";
+import CraftNodeViewer from "./CraftNodeViewer.vue";
 import { bindNodeProps, renderable } from "../lib/bindProps";
 import { useResolveCraftNode } from "./composable/useResolveCraftNode";
 import { CraftNodePropsContext } from "./composable/useResolveCraftNodeProps";

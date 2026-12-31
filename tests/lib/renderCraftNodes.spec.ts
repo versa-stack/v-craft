@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { h, defineComponent } from "vue";
 import { renderCraftNodesToVNodes, renderCraftNodeToVNode } from "../../src/lib/renderCraftNodes";
 import { CraftNode } from "../../src/lib/craftNode";
+import CraftComponentSimpleText from "../../src/components/CraftComponentSimpleText.vue";
 import { CraftNodeResolverMap } from "../../src/lib/CraftNodeResolver";
 import CraftNodeResolver from "../../src/lib/CraftNodeResolver";
 
@@ -54,6 +55,25 @@ describe("renderCraftNodes", () => {
 
       expect(vnode).not.toBeNull();
       expect(vnode!.props?.text).toBe("default");
+    });
+
+    it("resolves a shipped component name without a componentRegistry", () => {
+      const node: CraftNode = {
+        uuid: "1",
+        componentName: "CraftComponentSimpleText",
+        props: { componentName: "p", content: "Hi" },
+        slots: {},
+      };
+
+      const resolver = new CraftNodeResolver({
+        CraftComponentSimpleText: {
+          componentName: "CraftComponentSimpleText",
+        },
+      });
+      const vnode = renderCraftNodeToVNode(node, resolver);
+
+      expect(vnode).not.toBeNull();
+      expect(vnode!.type).toBe(CraftComponentSimpleText);
     });
 
     it("node props override default props", () => {

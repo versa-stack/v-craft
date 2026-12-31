@@ -50,6 +50,7 @@
 import { computed, toRefs } from "vue";
 import { CraftNode, resolveNodeName } from "../lib/craftNode";
 import { useEditor } from "../store/editor";
+import CraftEditorPanelNodeLayer from "./CraftEditorPanelNodeLayer.vue";
 import { FormKitSchemaDefinition } from "@formkit/core";
 
 const props = withDefaults(

@@ -1,7 +1,8 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { v4 as uuidv4 } from "uuid";
 import { describe, expect, it, vi } from "vitest";
-import { computed, h, defineComponent, nextTick, ref, vModelText, withDirectives, type Component, type SetupContext } from "vue";
+import { computed, createSSRApp, h, defineComponent, nextTick, ref, vModelText, withDirectives, type Component, type SetupContext } from "vue";
+import { renderToString } from "vue/server-renderer";
 import CraftCanvas from "../../src/components/CraftCanvas.vue";
 import CraftComponentRichText from "../../src/components/CraftComponentRichText.vue";
 import CraftComponentSimpleText from "../../src/components/CraftComponentSimpleText.vue";
@@ -956,5 +957,47 @@ describe("site rich text context", () => {
     });
     expect(wrapper.get(".v-craft-rich-text p").text()).toBe("Hallo");
     expect(richTextNodes[0].props).not.toHaveProperty("locale");
+  });
+});
+
+describe("without global component registration", () => {
+  // The nodes and resolverMap of docs/static-renderer.md: shipped component
+  // names must render even when nobody ran app.use(VCraft).
+  const docNodes: CraftNode[] = [
+    {
+      uuid: "canvas",
+      componentName: "CraftCanvas",
+      props: { componentName: "main" },
+      slots: {
+        default: [
+          {
+            uuid: "text",
+            componentName: "CraftComponentSimpleText",
+            props: { componentName: "p", content: "Hello World" },
+            slots: {},
+          },
+        ],
+      },
+    },
+  ];
+
+  it("renders shipped components by name when mounted", () => {
+    const wrapper = mount(CraftStaticRenderer, {
+      props: { nodes: docNodes, resolverMap: defaultResolvers },
+    });
+    expect(wrapper.get("main p").text()).toBe("Hello World");
+  });
+
+  it("server-renders the text, not raw component tags", async () => {
+    const app = createSSRApp({
+      render: () =>
+        h(CraftStaticRenderer, {
+          nodes: docNodes,
+          resolverMap: defaultResolvers,
+        }),
+    });
+    const html = await renderToString(app);
+    expect(html).toContain("Hello World");
+    expect(html).not.toContain("<CraftCanvas");
   });
 });
