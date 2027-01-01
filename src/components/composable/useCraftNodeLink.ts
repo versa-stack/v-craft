@@ -7,6 +7,7 @@ import {
   type ComputedRef,
   type Ref,
 } from "vue";
+import { buildCraftNodeTree, enterLink } from "@versa-stack/craft-core";
 import { CraftLinkResolver, CraftNode } from "../../lib/craftNode";
 
 /**
@@ -29,19 +30,13 @@ export const useCraftNodeLink = (craftNode: Ref<CraftNode>) => {
     "vCraftLinkChain",
     undefined,
   );
-  const ownLinkKey = computed(() =>
-    craftNode.value.link ? JSON.stringify(craftNode.value.link) : undefined,
-  );
-  const linkIsCircular = computed(
-    () => !!ownLinkKey.value && !!ancestorLinks?.value.has(ownLinkKey.value),
+  /** The links open above this node with its own added; null if it leads back to one. */
+  const entered = computed(() =>
+    craftNode.value.link ? enterLink(craftNode.value.link, ancestorLinks?.value) : undefined,
   );
   provide(
     "vCraftLinkChain",
-    computed(() => {
-      const chain = new Set(ancestorLinks?.value ?? []);
-      if (ownLinkKey.value) chain.add(ownLinkKey.value);
-      return chain;
-    }),
+    computed(() => entered.value ?? ancestorLinks?.value ?? new Set<string>()),
   );
 
   const linkedResolved = ref<CraftNode | null | undefined>(undefined);
@@ -54,11 +49,12 @@ export const useCraftNodeLink = (craftNode: Ref<CraftNode>) => {
       linkedResolved.value = undefined;
       return;
     }
-    if (linkIsCircular.value) {
+    if (entered.value === null) {
       linkedResolved.value = null;
       return;
     }
     const resolved = await fn(link).catch(() => null);
+    if (resolved) buildCraftNodeTree(resolved);
     // A newer run wins; a slow earlier resolve must not overwrite it.
     if (gen === linkGen) linkedResolved.value = resolved;
   });

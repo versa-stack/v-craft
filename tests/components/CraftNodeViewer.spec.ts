@@ -76,7 +76,7 @@ const mountSided = (slots: Record<string, CraftNode[]>) =>
         resolver: ref(
           new CraftNodeResolver({
             CraftComponentSimpleText: defaultResolvers.CraftComponentSimpleText,
-            SidedLayout: { componentName: "SidedLayout", slots: ["left", "default", "right"] },
+            SidedLayout: { componentName: "SidedLayout", props: [], component: SidedLayout, slots: ["left", "default", "right"] },
           } as CraftNodeResolverMap<unknown>),
         ),
       },
@@ -86,6 +86,30 @@ const mountSided = (slots: Record<string, CraftNode[]>) =>
 describe("CraftNodeViewer", () => {
   beforeEach(() => {
     stores = freshStores();
+  });
+
+  it("gives each row of a list datasource its data", () => {
+    const text = {
+      ...createSimpleText("", "span"),
+      slotsPropsPropsMap: { data: { content: "$.title" } },
+    } as CraftNode;
+    const list = createCanvas([text]) as CraftNode;
+
+    const wrapper = mount(CraftNodeViewer, {
+      props: {
+        craftNode: list,
+        nodeDataMap: { [list.uuid]: { type: "list", list: [{ title: "One" }, { title: "Two" }] } },
+      },
+      global: {
+        components: { CraftNodeViewer, CraftCanvas, CraftComponentSimpleText },
+        provide: {
+          ...stores.provide,
+          resolver: ref(new CraftNodeResolver(defaultResolvers as CraftNodeResolverMap<unknown>)),
+        },
+      },
+    });
+
+    expect(wrapper.findAll("span").map((s) => s.text())).toEqual(["One", "Two"]);
   });
 
   it("does not pass a named slot that has no children", () => {

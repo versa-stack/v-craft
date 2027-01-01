@@ -63,6 +63,7 @@ import CraftIframe from "./CraftIframe.vue";
 import CraftNodeEditor from "./CraftNodeEditor.vue";
 import CraftNodeViewer from "./CraftNodeViewer.vue";
 import { useCraftFrame } from "./composable/useCraftFrame";
+import { provideNodeBudget } from "./composable/useNodeBudget";
 import { vCraftRichTextKey } from "./richTextContext";
 
 defineOptions({
@@ -102,4 +103,6 @@ const emit = defineEmits<{
 
 const { editor } = useCraftFrame<T>(props.resolverMap);
 const { nodeTree, hasNodes, enabled } = toRefs(editor);
+// Switching between editing and viewing renders the page again.
+provideNodeBudget();
 </script>

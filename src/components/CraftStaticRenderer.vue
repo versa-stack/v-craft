@@ -1,6 +1,6 @@
 <template>
   <CraftNodeStatic
-    v-for="craftNode in nodes"
+    v-for="craftNode in tree"
     :key="craftNode.uuid"
     :craft-node="craftNode"
     :node-map="nodeMap"
@@ -16,7 +16,9 @@
   setup
   generic="T extends FormKitSchemaDefinition = FormKitSchemaDefinition"
 >
-import { computed, inject, provide, reactive } from "vue";
+import { computed, inject, provide, reactive, toRaw } from "vue";
+import { buildCraftNodeTree } from "@versa-stack/craft-core";
+import { provideNodeBudget } from "./composable/useNodeBudget";
 import {
   CraftLinkResolver,
   CraftNode,
@@ -59,9 +61,19 @@ const recurseNodes = (node: CraftNode, nm: Map<string, CraftNode>) => {
   });
 };
 
+// What is too deep or contains itself is left out before the page renders.
+const tree = computed(() =>
+  props.nodes.filter((node) => {
+    if (!node || typeof node !== "object") return false;
+    buildCraftNodeTree(toRaw(node));
+    return true;
+  }),
+);
+provideNodeBudget();
+
 const nodeMap = computed(() => {
   const nm = new Map<string, CraftNode>();
-  props.nodes.forEach((n) => recurseNodes(n, nm));
+  tree.value.forEach((n) => recurseNodes(n, nm));
   return nm;
 });
 

@@ -1,4 +1,4 @@
-import { JSONPath } from "jsonpath-plus";
+import { readMatches } from "./readPath";
 import { v4 as uuidv4 } from "uuid";
 import CraftNodeResolver from "./CraftNodeResolver";
 
@@ -25,7 +25,7 @@ export type CraftNode = {
   slots: Record<string, CraftNode[]>;
   /**
    * bucket -> { targetPropPath: mapping }. `mapping` is opaque to v-craft: a
-   * bare string is resolved as a JSONPath by default, anything else is only
+   * bare string is resolved as a path (`readPath`) by default, anything else is only
    * meaningful if the app's `CraftNodeResolver` registers
    * `onResolvePropertyValue` to interpret it (see CraftNodeResolver.ts).
    */
@@ -42,7 +42,7 @@ export type CraftNode = {
   /** A linked instance: renders the resolved subtree of `node` on `page`, read-only, and serializes as the link alone. */
   link?: CraftNodeLink;
   /**
-   * JSONPath into the enclosing data item (`context.data`): the node's children
+   * Path into the enclosing data item (`context.data`): the node's children
    * repeat once per entry, as for a list datasource. A list inside a list item,
    * e.g. a facet's values. A datasource in `nodeDataMap` takes precedence.
    */
@@ -81,7 +81,9 @@ export const itemsDatasource = (
   item: unknown,
 ): CraftNodeDatasource | undefined => {
   if (!craftNode.dataItems || item == null) return undefined;
-  const found = JSONPath({ path: craftNode.dataItems, json: item as object, wrap: false });
+  const matches = readMatches(craftNode.dataItems, item);
+  // One match that is a list gives its entries.
+  const found = matches.length > 1 ? matches : matches[0];
   return { type: "list", list: Array.isArray(found) ? found : found == null ? [] : [found] };
 };
 
@@ -223,31 +225,75 @@ export const craftNodeCanBeSiblingOf = <T = unknown, C = unknown>(
   );
 };
 
+/** Nodes nested deeper are left out. */
+export const MAX_NODE_DEPTH = 128;
+
+/** The nodes one page holds or renders; the rest is left out. */
+export const MAX_PAGE_NODES = 20_000;
+
+/** What is left of the nodes one render of a page may produce. */
+export type CraftNodeBudget = {
+  /** Takes up to `count` nodes and returns how many were granted. */
+  take: (count?: number) => number;
+};
+
+/** A renderer makes one for each page render and takes every node it renders from it. */
+export const createNodeBudget = (limit = MAX_PAGE_NODES): CraftNodeBudget => {
+  let left = limit;
+  let told = false;
+  return {
+    take: (count = 1) => {
+      const granted = Math.min(count, left);
+      left -= granted;
+      if (granted < count && !told) {
+        told = true;
+        console.error(`The page has more than ${limit} nodes; the rest was left out.`);
+      }
+      return granted;
+    },
+  };
+};
+
+/**
+ * Fills in missing ids and parent links. A child that is no node, contains
+ * itself or is nested too deep is left out; the rest of the page stays.
+ */
 export const buildCraftNodeTree = (craftNode: CraftNode): CraftNode => {
-  if (!craftNode.uuid) {
-    craftNode.uuid = uuidv4();
-  }
+  const above = new Set<CraftNode>();
+  const budget = createNodeBudget();
+  budget.take();
+  const build = (node: CraftNode) => {
+    if (!node.uuid) {
+      node.uuid = uuidv4();
+    }
+    if (!node.slots) return;
 
-  if (!craftNode.slots) {
-    return craftNode;
-  }
-
-  Object.values(craftNode.slots).forEach((slotChildren) => {
-    slotChildren.forEach((cn) => {
-      if (!cn.uuid) {
-        cn.uuid = uuidv4();
-      }
-      if (cn.parentUuid !== craftNode.uuid) {
-        cn.parentUuid = craftNode.uuid;
-      }
-
-      buildCraftNodeTree(cn);
-
-      return cn;
+    above.add(node);
+    Object.entries(node.slots).forEach(([name, children]) => {
+      node.slots[name] = (Array.isArray(children) ? children : []).filter((child) => {
+        if (!child || typeof child !== "object" || above.has(child) || above.size >= MAX_NODE_DEPTH || !budget.take()) {
+          console.error(`A child of node "${node.uuid}" was left out of slot "${name}".`);
+          return false;
+        }
+        child.parentUuid = node.uuid;
+        build(child);
+        return true;
+      });
     });
-  });
+    above.delete(node);
+  };
+  build(craftNode);
 
   return craftNode;
+};
+
+/**
+ * The links open above a linked node, with `link` added; null if `link` leads
+ * back to one of them, so a renderer must not follow it.
+ */
+export const enterLink = (link: CraftNodeLink, above: ReadonlySet<string> = new Set()): Set<string> | null => {
+  const key = JSON.stringify([link.page, link.node]);
+  return above.has(key) || above.size >= MAX_NODE_DEPTH ? null : new Set(above).add(key);
 };
 
 export const initializeSlotsFromResolver = <T = unknown, C = unknown>(

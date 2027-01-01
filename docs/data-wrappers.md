@@ -6,13 +6,13 @@ A **data wrapper** isn't a special v-craft concept with its own API — it's jus
 2. Hands it to the `CraftNode` it's attached to, via `editor.setNodeData()`
 3. Lets its own children map whichever fields they need out of that data via [`slotsPropsPropsMap`](./editor#injecting-data-into-the-node-tree)
 
-That's the entire mechanism. You don't need to invent your own field-mapping props or duplication logic — v-craft already does field selection (JSONPath) and list duplication for you once the data reaches `nodeDataMap`. This page walks through building one, end to end. For the underlying mechanism itself (the `"data"` context bucket, `CraftNodeDatasource`, precedence rules), see [Injecting Data into the Node Tree](./editor#injecting-data-into-the-node-tree) — this page is the practical "how do I fetch something real and wire it up" walkthrough.
+That's the entire mechanism. You don't need to invent your own field-mapping props or duplication logic — v-craft already does field selection (by path) and list duplication for you once the data reaches `nodeDataMap`. This page walks through building one, end to end. For the underlying mechanism itself (the `"data"` context bucket, `CraftNodeDatasource`, precedence rules), see [Injecting Data into the Node Tree](./editor#injecting-data-into-the-node-tree) — this page is the practical "how do I fetch something real and wire it up" walkthrough.
 
 ## The pieces you need
 
 - **`useCraftNode()`** — gives a component access to its own `CraftNode` (so it knows its `uuid`) when rendered inside the tree.
 - **`useEditor()`** and **`editor.setNodeData(uuid, datasource)`** — the store action that populates `nodeDataMap` for that node.
-- **`slotsPropsPropsMap`** on the *children* placed inside the wrapper's slot — declares which of their own props should be filled from which JSONPath into the data.
+- **`slotsPropsPropsMap`** on the *children* placed inside the wrapper's slot — declares which of their own props should be filled from which path into the data.
 
 ## Worked example: Weather Cards
 

@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
-import { h, defineComponent } from "vue";
+import { h, defineComponent, type Slots, type VNode } from "vue";
 import { renderCraftNodesToVNodes, renderCraftNodeToVNode } from "../../src/lib/renderCraftNodes";
 import { CraftNode } from "../../src/lib/craftNode";
 import CraftComponentSimpleText from "../../src/components/CraftComponentSimpleText.vue";
 import { CraftNodeResolverMap } from "../../src/lib/CraftNodeResolver";
 import CraftNodeResolver from "../../src/lib/CraftNodeResolver";
+import { defaultResolvers } from "../../src/resolvers/default";
 
 const TestComponent = defineComponent({
   name: "TestComponent",
@@ -16,10 +17,12 @@ const TestComponent = defineComponent({
   },
 });
 
+const textOf = (vnode: VNode) => ((vnode.children as Slots).default!() as unknown as VNode).props?.text;
+
 describe("renderCraftNodes", () => {
   const resolverMap: CraftNodeResolverMap<any> = {
     TestComponent: {
-      componentName: "TestComponent",
+      componentName: "TestComponent", props: ["text"], component: TestComponent,
       defaultProps: { text: "default" },
     },
   };
@@ -34,7 +37,7 @@ describe("renderCraftNodes", () => {
       };
 
       const resolver = new CraftNodeResolver(resolverMap);
-      const vnode = renderCraftNodeToVNode(node, resolver, { TestComponent });
+      const vnode = renderCraftNodeToVNode(node, resolver);
 
       expect(vnode).not.toBeNull();
       expect(vnode!.type).toBe(TestComponent);
@@ -51,13 +54,13 @@ describe("renderCraftNodes", () => {
       };
 
       const resolver = new CraftNodeResolver(resolverMap);
-      const vnode = renderCraftNodeToVNode(node, resolver, { TestComponent });
+      const vnode = renderCraftNodeToVNode(node, resolver);
 
       expect(vnode).not.toBeNull();
       expect(vnode!.props?.text).toBe("default");
     });
 
-    it("resolves a shipped component name without a componentRegistry", () => {
+    it("resolves a library component from the default entries", () => {
       const node: CraftNode = {
         uuid: "1",
         componentName: "CraftComponentSimpleText",
@@ -65,11 +68,7 @@ describe("renderCraftNodes", () => {
         slots: {},
       };
 
-      const resolver = new CraftNodeResolver({
-        CraftComponentSimpleText: {
-          componentName: "CraftComponentSimpleText",
-        },
-      });
+      const resolver = new CraftNodeResolver(defaultResolvers);
       const vnode = renderCraftNodeToVNode(node, resolver);
 
       expect(vnode).not.toBeNull();
@@ -85,7 +84,7 @@ describe("renderCraftNodes", () => {
       };
 
       const resolver = new CraftNodeResolver(resolverMap);
-      const vnode = renderCraftNodeToVNode(node, resolver, { TestComponent });
+      const vnode = renderCraftNodeToVNode(node, resolver);
 
       expect(vnode).not.toBeNull();
       expect(vnode!.props?.text).toBe("override");
@@ -109,7 +108,7 @@ describe("renderCraftNodes", () => {
       };
 
       const resolver = new CraftNodeResolver(resolverMap);
-      const vnode = renderCraftNodeToVNode(node, resolver, { TestComponent });
+      const vnode = renderCraftNodeToVNode(node, resolver);
 
       expect(vnode).not.toBeNull();
       expect(vnode!.children).toHaveLength(1);
@@ -126,7 +125,7 @@ describe("renderCraftNodes", () => {
       };
 
       const resolver = new CraftNodeResolver(resolverMap);
-      const vnode = renderCraftNodeToVNode(node, resolver, { TestComponent });
+      const vnode = renderCraftNodeToVNode(node, resolver);
 
       expect(vnode).toBeNull();
     });
@@ -151,12 +150,11 @@ describe("renderCraftNodes", () => {
 
       const vnodes = renderCraftNodesToVNodes(nodes, {
         resolverMap,
-        componentRegistry: { TestComponent },
       });
 
       expect(vnodes).toHaveLength(2);
-      expect(vnodes[0].props?.text).toBe("First");
-      expect(vnodes[1].props?.text).toBe("Second");
+      expect(textOf(vnodes[0])).toBe("First");
+      expect(textOf(vnodes[1])).toBe("Second");
     });
 
     it("returns empty array for empty nodes", () => {
@@ -183,11 +181,10 @@ describe("renderCraftNodes", () => {
 
       const vnodes = renderCraftNodesToVNodes(nodes, {
         resolverMap,
-        componentRegistry: { TestComponent },
       });
 
       expect(vnodes).toHaveLength(1);
-      expect(vnodes[0].props?.text).toBe("First");
+      expect(textOf(vnodes[0])).toBe("First");
     });
 
     it("handles data binding with single type", () => {
@@ -216,7 +213,7 @@ describe("renderCraftNodes", () => {
       };
 
       const resolver = new CraftNodeResolver(resolverMap);
-      const vnode = renderCraftNodeToVNode(node, resolver, { TestComponent }, nodeDataMap);
+      const vnode = renderCraftNodeToVNode(node, resolver, nodeDataMap);
 
       expect(vnode).not.toBeNull();
       expect(vnode!.children).toHaveLength(1);
@@ -249,7 +246,7 @@ describe("renderCraftNodes", () => {
       };
 
       const resolver = new CraftNodeResolver(resolverMap);
-      const vnode = renderCraftNodeToVNode(node, resolver, { TestComponent }, nodeDataMap);
+      const vnode = renderCraftNodeToVNode(node, resolver, nodeDataMap);
 
       expect(vnode).not.toBeNull();
       expect(vnode!.children).toHaveLength(2);
@@ -267,7 +264,7 @@ describe("renderCraftNodes", () => {
       const dispatch = vi.fn();
       const eventsContext = { dispatch };
       const resolver = new CraftNodeResolver(resolverMap);
-      const vnode = renderCraftNodeToVNode(node, resolver, { TestComponent }, undefined, eventsContext);
+      const vnode = renderCraftNodeToVNode(node, resolver, undefined, eventsContext);
 
       expect(vnode).not.toBeNull();
       (vnode!.props as any).onClick("arg");
@@ -285,7 +282,7 @@ describe("renderCraftNodes", () => {
 
       const dispatch = vi.fn();
       const resolver = new CraftNodeResolver(resolverMap);
-      const vnode = renderCraftNodeToVNode(node, resolver, undefined, undefined, { dispatch });
+      const vnode = renderCraftNodeToVNode(node, resolver, undefined, { dispatch });
 
       expect(vnode).not.toBeNull();
       expect(vnode!.props?.[on]).toBeUndefined();
@@ -317,7 +314,7 @@ describe("renderCraftNodes", () => {
       };
 
       const resolver = new CraftNodeResolver(resolverMap);
-      const vnode = renderCraftNodeToVNode(node, resolver, { TestComponent });
+      const vnode = renderCraftNodeToVNode(node, resolver);
 
       expect(vnode).not.toBeNull();
       expect(vnode!.children).toHaveLength(2);

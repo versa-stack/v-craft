@@ -1,0 +1,111 @@
+{
+  "nodes": [
+    {
+      "uuid": "canvas",
+      "componentName": "main",
+      "props": {},
+      "slots": {
+        "default": [
+          {
+            "uuid": "cols",
+            "componentName": "TwoColumns",
+            "props": {
+              "title": "Layout"
+            },
+            "slots": {
+              "header": [
+                {
+                  "uuid": "h1",
+                  "componentName": "PlainText",
+                  "props": {
+                    "content": "Head",
+                    "componentName": "h2"
+                  },
+                  "slots": {}
+                }
+              ],
+              "default": [
+                {
+                  "uuid": "p1",
+                  "componentName": "PlainText",
+                  "props": {
+                    "content": "Body A"
+                  },
+                  "slots": {}
+                }
+              ],
+              "aside": [
+                {
+                  "uuid": "a1",
+                  "componentName": "PlainText",
+                  "props": {
+                    "content": "Side"
+                  },
+                  "slots": {}
+                }
+              ]
+            }
+          },
+          {
+            "uuid": "rt",
+            "componentName": "CraftComponentRichText",
+            "props": {
+              "content": {
+                "type": "doc",
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Hello "
+                      },
+                      {
+                        "type": "text",
+                        "text": "world",
+                        "marks": [
+                          {
+                            "type": "bold"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "bulletList",
+                    "content": [
+                      {
+                        "type": "listItem",
+                        "content": [
+                          {
+                            "type": "paragraph",
+                            "content": [
+                              {
+                                "type": "text",
+                                "text": "one"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            "slots": {}
+          },
+          {
+            "uuid": "hidden",
+            "componentName": "PlainText",
+            "props": {
+              "content": "GONE"
+            },
+            "slots": {},
+            "visible": false
+          }
+        ]
+      }
+    }
+  ]
+}

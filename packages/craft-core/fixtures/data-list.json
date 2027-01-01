@@ -1,0 +1,39 @@
+{
+  "nodes": [
+    {
+      "uuid": "list",
+      "componentName": "TwoColumns",
+      "props": {},
+      "slots": {
+        "default": [
+          {
+            "uuid": "row",
+            "componentName": "PlainText",
+            "props": {
+              "content": "x"
+            },
+            "slots": {},
+            "slotsPropsPropsMap": {
+              "data": {
+                "content": "$.title"
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "nodeDataMap": {
+    "list": {
+      "type": "list",
+      "list": [
+        {
+          "title": "First"
+        },
+        {
+          "title": "Second"
+        }
+      ]
+    }
+  }
+}

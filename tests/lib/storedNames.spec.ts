@@ -39,19 +39,19 @@ describe.each(values)("a stored name that is a %s", (_, value) => {
     expect(wrapper.find("aside").exists()).toBe(false);
   });
 
-  it("creates no element for a plain text, its words stay", () => {
+  it("gives a plain text its default element", () => {
     const wrapper = mount(CraftStaticRenderer, {
       props: { nodes: [node("CraftComponentSimpleText", { componentName: value, content: "x" })], resolverMap },
       global: { components: { CraftCanvas, CraftComponentSimpleText } },
     });
     expect(wrapper.text()).toBe("x");
-    expect(wrapper.element.querySelector("*")).toBeNull();
+    expect(wrapper.find("aside").exists()).toBe(false);
   });
 
   it("keeps the children in renderCraftNodesToVNodes", () => {
     const wrapper = mount({
       render: () =>
-        h("div", renderCraftNodesToVNodes([node(value, {}, [node("em")])], { resolverMap, componentRegistry: { Card } })),
+        h("div", renderCraftNodesToVNodes([node(value, {}, [node("em")])], { resolverMap })),
     });
     expect(wrapper.find("em").exists()).toBe(true);
     expect(wrapper.find("aside").exists()).toBe(false);

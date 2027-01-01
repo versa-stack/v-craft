@@ -1,0 +1,72 @@
+{
+  "nodes": [
+    {
+      "uuid": "s1",
+      "componentName": "CraftComponentSimpleText",
+      "props": {
+        "componentName": "p",
+        "content": "Hello",
+        "translations": {
+          "en": "Hello",
+          "de": "Hallo"
+        }
+      },
+      "slots": {}
+    },
+    {
+      "uuid": "r1",
+      "componentName": "CraftComponentRichText",
+      "props": {
+        "content": {
+          "type": "doc",
+          "content": [
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Hello"
+                }
+              ]
+            }
+          ]
+        },
+        "translations": {
+          "en": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Hello"
+                  }
+                ]
+              }
+            ]
+          },
+          "de": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Hallo"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "slots": {}
+    }
+  ],
+  "richText": {
+    "locale": "de",
+    "fallbackLocale": "en"
+  }
+}

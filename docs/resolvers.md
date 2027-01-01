@@ -193,6 +193,29 @@ const myResolver = {
 }
 ```
 
+## What a Page May Set
+
+Stored pages are data, so a resolver entry says what they may set on its component. Anything not listed is dropped.
+
+```typescript
+MyInput: {
+  componentName: "MyInput",
+  component: MyInput,
+  // Stored and mapped props the component takes. Without it the component takes none.
+  props: ["title", "modelValue"],
+  // Props that name an element, checked against the allowed elements.
+  elementProps: ["wrapper"],
+  // Events a page may handle besides DOM events.
+  events: ["update:modelValue"],
+}
+```
+
+- `defaultProps` come from your code and are not filtered.
+- An element (`componentName: "div"`) takes no list; only safe elements and attributes are rendered.
+- Do not put renderers, editors or form engines into the map.
+- One render of a page holds at most 20,000 nodes, list rows included. The rest is left out and logged.
+- A node that fails to render costs only itself.
+
 ## Resolver Examples for Every Situation
 
 ### 1. Simple Text Component
@@ -443,7 +466,9 @@ const resolverMap: CraftNodeResolverMap<any> = {
 |---|---|
 | Standard Vue app | Sync import: `component: MyComponent` |
 | Code-split / lazy loading | Async factory: `component: () => import('./MyComponent.vue')` |
-| HTML element or globally registered | Omit `component`, use `componentName` only |
+| HTML element | Omit `component`, use `componentName` only |
+
+**A page reaches only the components your resolver map gives.** Every component needs a `component` on its own entry, including `CraftCanvas` and the text components; spread `defaultResolvers` to get those. Globally registered and auto-imported names are not used.
 
 ### Complete Example
 
@@ -689,7 +714,8 @@ import MyCustomComponent from './components/MyCustomComponent.vue'
 
 const resolver = new CraftNodeResolver({
   AppHero: {
-    componentName: "AppHero",  // Framework auto-imported
+    componentName: "AppHero",
+    component: AppHero,
   },
   MyCustomComponent: {
     componentName: "MyCustomComponent",

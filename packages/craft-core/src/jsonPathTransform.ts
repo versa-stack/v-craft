@@ -1,4 +1,4 @@
-import { JSONPath } from "jsonpath-plus";
+import { readMatches } from "./readPath";
 
 type PathSpec = string | string[] | { [name: string]: PathSpec };
 // Arrays and objects are both filled by key, so results are indexed loosely.
@@ -38,7 +38,7 @@ const seekSingle = (
     return result;
   }
 
-  const seek = JSONPath({ path: pathStr, json: data }) || [];
+  const seek = readMatches(pathStr, data);
 
   result[key] = seek.length ? seek[0] : undefined;
   return result;
@@ -52,7 +52,7 @@ const seekArray = (
 ) => {
   const subpath = pathArr[1];
   const path = pathArr[0];
-  const seek = JSONPath({ path, json: data }) || [];
+  const seek: any[] = readMatches(path, data);
 
   if (seek.length && subpath) {
     const list: unknown[] = [];

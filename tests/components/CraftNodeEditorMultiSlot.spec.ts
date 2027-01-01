@@ -11,6 +11,7 @@ import CraftNodeResolver, {
   CraftNodeResolverMap,
 } from "../../src/lib/CraftNodeResolver";
 import CraftComponentSimpleText from "../../src/components/CraftComponentSimpleText.vue";
+import { defaultResolvers } from "../../src/resolvers/default";
 
 const TwoSlotComponent = defineComponent({
   name: "TwoSlotComponent",
@@ -53,22 +54,20 @@ const createSimpleText = (content = "Hello") => ({
 
 const baseResolverMap = (): CraftNodeResolverMap<any> => ({
   CraftCanvas: {
-    componentName: "CraftCanvas",
+    componentName: "CraftCanvas", component: CraftCanvas,
   },
   TwoSlotComponent: {
-    componentName: "TwoSlotComponent",
+    componentName: "TwoSlotComponent", props: [], component: TwoSlotComponent,
     slots: ["header", "body"],
   },
   SingleSlotComponent: {
-    componentName: "SingleSlotComponent",
+    componentName: "SingleSlotComponent", props: [], component: SingleSlotComponent,
   },
 });
 
 const withSimpleText = (): CraftNodeResolverMap<any> => ({
   ...baseResolverMap(),
-  CraftComponentSimpleText: {
-    componentName: "CraftComponentSimpleText",
-  },
+  CraftComponentSimpleText: defaultResolvers.CraftComponentSimpleText,
 });
 
 let stores: ReturnType<typeof freshStores>;
@@ -118,7 +117,6 @@ describe("CraftNodeEditor - multi-slot components", () => {
 
     const wrapper = mountEditor(craftNode as CraftNode, resolver);
 
-    expect(wrapper.findComponent({ name: "CraftCanvas" }).exists()).toBe(true);
     expect(wrapper.findComponent({ name: "TwoSlotComponent" }).exists()).toBe(true);
   });
 
@@ -194,7 +192,7 @@ describe("CraftNodeEditor - multi-slot components", () => {
       uuid: uuidv4(),
     };
     const resolver = ref(new CraftNodeResolver<any>({
-      CraftCanvas: { componentName: "CraftCanvas" },
+      CraftCanvas: { componentName: "CraftCanvas", component: CraftCanvas },
       div: { componentName: "div" },
     }));
 

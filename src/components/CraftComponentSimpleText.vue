@@ -28,7 +28,7 @@
 import { ref, computed, inject, watch, nextTick, toRefs, useAttrs, type Ref } from "vue";
 import type { CraftNode } from "../lib/craftNode";
 import { bindableProps, storedName } from "@versa-stack/craft-core";
-import { renderable } from "../lib/bindProps";
+import { renderable, TEXT_KEYS } from "../lib/bindProps";
 import { useEditor } from "../store/editor";
 import { shownTextLocale } from "../lib/richText";
 import { vCraftRichTextKey } from "./richTextContext";
@@ -62,7 +62,7 @@ defineOptions({ inheritAttrs: false });
 const attrs = useAttrs();
 const target = computed(() => renderable(storedName(props.componentName)));
 const boundAttrs = computed(() =>
-  bindableProps(attrs, () => false, typeof target.value === "string" ? target.value : ""),
+  bindableProps(attrs, typeof target.value === "string" ? target.value : "", TEXT_KEYS),
 );
 
 const getEditor = () => {

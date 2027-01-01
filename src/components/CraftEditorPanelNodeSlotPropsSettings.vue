@@ -22,7 +22,7 @@
       </legend>
       <p class="formkit-help">
         Map fields from an ancestor slot's context into this component's own
-        props using JSONPath (e.g. <code>$.item.name</code>), or paste a JSON
+        props with a path (e.g. <code>$.item.name</code>), or paste a JSON
         mapping object if the app supports richer transforms.
       </p>
 
@@ -76,7 +76,7 @@
           />
           <FormKit
             type="textarea"
-            label="JSONPath (or JSON mapping object)"
+            label="Path (or JSON mapping object)"
             placeholder="$.item.name  (or paste a JSON transform object)"
             :value="field.fromPath"
             @input="
@@ -84,6 +84,13 @@
                 updateField(groupIndex, fieldIndex, 'fromPath', String(value ?? ''))
             "
           />
+          <p
+            v-if="isWrongPath(field.fromPath)"
+            class="formkit-message"
+            role="alert"
+          >
+            This path is not supported and finds nothing.
+          </p>
           <button
             type="button"
             class="formkit-input v-craft-slot-props-remove"
@@ -122,6 +129,7 @@
 
 <script lang="ts" setup>
 import { FormKit } from "@formkit/vue";
+import { isPath } from "@versa-stack/craft-core";
 import { v4 as uuidv4 } from "uuid";
 import { computed, ref, toRef, watch } from "vue";
 import { CraftNode } from "../lib/craftNode";
@@ -143,7 +151,7 @@ const emit = defineEmits<{
   ): void;
 }>();
 
-/** `fromPath` doubles as a JSON escape hatch: `{...}` parses as a mapping object, anything else is a literal JSONPath string. */
+/** `fromPath` doubles as a JSON escape hatch: `{...}` parses as a mapping object, anything else is a literal path. */
 const parseFromPath = (value: string): unknown => {
   const trimmed = value.trim();
   if (!trimmed.startsWith("{")) return trimmed;
@@ -152,6 +160,12 @@ const parseFromPath = (value: string): unknown => {
   } catch {
     return trimmed;
   }
+};
+
+/** A path the renderer cannot read; a JSON mapping object is the app's own. */
+const isWrongPath = (value: string): boolean => {
+  const trimmed = value.trim();
+  return !!trimmed && !trimmed.startsWith("{") && !isPath(trimmed);
 };
 
 const stringifyMapping = (mapping: unknown): string =>

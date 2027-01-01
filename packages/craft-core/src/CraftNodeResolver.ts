@@ -1,5 +1,5 @@
-import { JSONPath } from "jsonpath-plus";
-import { storedName } from "./bindableProps";
+import { readFirst } from "./readPath";
+import { type ComponentPropRules, storedName } from "./bindableProps";
 import { CraftNode, craftNodeIsCanvas, CraftNodeRules } from "./craftNode";
 
 export type CraftNodeComponentMap<T = unknown, C = unknown> = {
@@ -12,7 +12,9 @@ export type CraftNodeComponentMap<T = unknown, C = unknown> = {
   rules?: CraftNodeRules;
   slots?: string[];
   slotsProps?: Record<string, string[]>;
-};
+  /** Events of the component, besides DOM events, that a page may handle. */
+  events?: string[];
+} & ComponentPropRules;
 
 export type CraftNodeResolverMap<
   T = unknown,
@@ -27,7 +29,7 @@ export type ResolveComponentHook<C = unknown> = (
 /**
  * Lets a consuming app interpret a `slotsPropsPropsMap` mapping value however
  * it likes (e.g. a formatter/transform pipeline) instead of the plain
- * JSONPath default. `defaultResolve` runs a JSONPath against `contextData` —
+ * path default. `defaultResolve` reads a path from `contextData` —
  * call it directly for the bare-string case, or as a source-value primitive
  * within a richer mapping shape.
  */
@@ -38,7 +40,7 @@ export type ResolvePropertyValueHook = (
 ) => unknown;
 
 export class CraftNodeResolver<T = unknown, C = unknown> {
-  resolverMap: CraftNodeResolverMap<T, C> = {};
+  resolverMap: CraftNodeResolverMap<T, C> = Object.create(null);
   private resolveComponentHook?: ResolveComponentHook<C>;
   private resolvePropertyValueHook?: ResolvePropertyValueHook;
 
@@ -47,7 +49,8 @@ export class CraftNodeResolver<T = unknown, C = unknown> {
   }
 
   setResolverMap(resolverMap: Record<string, CraftNodeComponentMap<T, C>>) {
-    this.resolverMap = {};
+    // No prototype: only the names given here are components.
+    this.resolverMap = Object.create(null);
     Object.entries(resolverMap).forEach(([_, value]) => {
       this.resolverMap[value.componentName] = value;
     });
@@ -62,10 +65,7 @@ export class CraftNodeResolver<T = unknown, C = unknown> {
   }
 
   resolvePropertyValue(mapping: unknown, contextData: any): unknown {
-    const defaultResolve = (path: string): unknown => {
-      const matches = JSONPath({ path, json: contextData, resultType: "value" });
-      return matches.length ? matches[0] : undefined;
-    };
+    const defaultResolve = (path: string): unknown => readFirst(path, contextData);
 
     if (this.resolvePropertyValueHook) {
       return this.resolvePropertyValueHook(mapping, contextData, defaultResolve);

@@ -25,6 +25,7 @@ export class CraftNodeResolver<
     super(resolverMap);
     return markRaw(this) as this;
   }
+
 }
 
 export default CraftNodeResolver;

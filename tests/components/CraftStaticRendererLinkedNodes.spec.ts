@@ -29,11 +29,11 @@ const TestContainer = defineComponent({
 
 const resolverMap: CraftNodeResolverMap<any> = {
   TestComponent: {
-    componentName: "TestComponent",
+    componentName: "TestComponent", props: ["text"], component: TestComponent,
     defaultProps: { text: "default" },
   },
   TestContainer: {
-    componentName: "TestContainer",
+    componentName: "TestContainer", props: [], component: TestContainer,
   },
   CraftComponentSimpleText: defaultResolvers.CraftComponentSimpleText,
   CraftCanvas: defaultResolvers.CraftCanvas,

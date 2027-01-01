@@ -1,7 +1,16 @@
 // setValueByPath.ts
 
+const UNSAFE_PARTS = ['__proto__', 'constructor', 'prototype'];
+
+const pathParts = (path: string) => path.replace(/^\$\.?/, '').split(/\.|\[|\]/).filter(Boolean);
+
+/** True if `setValueByPath` refuses `path`. */
+export const isUnsafePath = (path: string): boolean => pathParts(path).some((part) => UNSAFE_PARTS.includes(part));
+
+const hasOwn = (obj: unknown, key: string): boolean => Object.prototype.hasOwnProperty.call(obj, key);
+
 export function setValueByPath(obj: any, path: string, value: any): void {
-  const parts = path.replace(/^\$\.?/, '').split(/\.|\[|\]/).filter(Boolean);
+  const parts = pathParts(path);
   let current = obj;
   
   for (let i = 0; i < parts.length - 1; i++) {
@@ -13,7 +22,8 @@ export function setValueByPath(obj: any, path: string, value: any): void {
       throw new Error('Invalid path part: ' + part);
     }
 
-    if (!(part in current)) {
+    // Own properties only: an inherited one belongs to every object.
+    if (!hasOwn(current, part)) {
       current[part] = isNextPartArrayIndex ? [] : {};
     }
 

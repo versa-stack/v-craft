@@ -43,7 +43,7 @@ const SiteCard = defineComponent({
 });
 const resolverMap = {
   ...defaultResolvers,
-  SiteCard: { componentName: "SiteCard", component: SiteCard },
+  SiteCard: { componentName: "SiteCard", component: SiteCard, props: ["href", "onLabel", "innerHTML"] },
 } as unknown as CraftNodeResolverMap;
 
 const item = { href: `\t ${url}`, innerHTML: `<img src=x onerror="${run}">`, title: "mapped" };
@@ -107,7 +107,7 @@ const renderers = {
   editor: (target: Element, inIframe: boolean) => frame(target, inIframe, true),
   renderCraftNodesToVNodes: (target: Element) => {
     mount(
-      { render: () => h("div", renderCraftNodesToVNodes(tree(), { resolverMap, componentRegistry: { SiteCard }, nodeDataMap: data })) },
+      { render: () => h("div", renderCraftNodesToVNodes(tree(), { resolverMap, nodeDataMap: data })) },
       target,
       {},
     );
@@ -162,7 +162,7 @@ it.each(cases)("binds only props an element may take: $name, $frame", async ({ n
   expect(root.querySelector("button[title=kept]")).toBeTruthy();
   await vi.waitFor(() => expect(root.querySelector<HTMLImageElement>("img[title=inline]")!.naturalWidth).toBe(1));
   expect(root.querySelector("video")!.getAttribute("poster")).toBe(pixel);
-  expect(root.querySelector(".card")!.getAttribute("data-got")).toBe("app:open|On|<b>");
+  expect(root.querySelector(".card")!.getAttribute("data-got")).toBe("app:open|On|");
 });
 
 it.each(["static renderer", "viewer", "editor", "renderCraftNodesToVNodes"])("keeps the handlers of interactions: %s", async (name) => {

@@ -1,0 +1,39 @@
+{
+  "renderer": "nodes",
+  "nodes": [
+    {
+      "uuid": "page",
+      "componentName": "main",
+      "props": {},
+      "slots": {
+        "default": [
+          {
+            "uuid": "mystery",
+            "componentName": "does-not-exist",
+            "props": {
+              "content": "mystery text"
+            },
+            "slots": {
+              "default": [
+                {
+                  "uuid": "inner",
+                  "componentName": "em",
+                  "props": {},
+                  "slots": {}
+                }
+              ]
+            }
+          },
+          {
+            "uuid": "after",
+            "componentName": "PlainText",
+            "props": {
+              "content": "After"
+            },
+            "slots": {}
+          }
+        ]
+      }
+    }
+  ]
+}

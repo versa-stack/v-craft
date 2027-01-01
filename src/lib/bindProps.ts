@@ -1,68 +1,62 @@
-import { bindableElement, bindableProps } from "@versa-stack/craft-core";
-import { camelize, type FunctionalComponent, ref, resolveDynamicComponent } from "vue";
+import { bindableElement, bindableProps, componentProps, type ComponentPropRules } from "@versa-stack/craft-core";
+import { type FunctionalComponent, resolveDynamicComponent } from "vue";
 
-/** The parts of a component definition that say which props it has. */
-type Definition = {
-  name?: string;
-  props?: string[] | Record<string, unknown>;
-  mixins?: Definition[];
-  extends?: Definition;
-  __asyncLoader?: () => Promise<unknown>;
-  __asyncResolved?: Definition;
-};
+/** What a resolver entry says about the props of its component. */
+export type NodeEntry = ComponentPropRules & { component?: unknown; defaultProps?: Record<string, unknown> };
 
-const loaded = ref(0);
+/** Vue reads no object key of a prop as more than data. */
+export const TEXT_KEYS: string[] = [];
 
-const declaredNames = (component?: Definition): string[] => {
-  if (!component) return [];
-  const { props, mixins = [], extends: base } = component;
-  const own = Array.isArray(props) ? props : Object.keys(props ?? {});
-  return [...own.map(camelize), ...[...mixins, base].flatMap(declaredNames)];
-};
-
-/** `bindableProps` for what `target` is: an element name or a component. */
-export const bindProps = (target: unknown, props: Record<string, unknown>) => {
-  let component = typeof target === "string" ? undefined : (target as Definition | undefined);
-  const lazy = component?.__asyncLoader && !component.__asyncResolved ? component.__asyncLoader : undefined;
-  if (component?.__asyncLoader) component = component.__asyncResolved;
-  const declared = new Set(declaredNames(component));
-  const bound = bindableProps(
-    props,
-    (name) => declared.has(camelize(name)),
-    typeof target === "string" ? target : "",
-  );
-  // A lazy component's props are unknown until it has loaded: render again then,
-  // if something was left out that it may declare.
-  if (lazy && Object.keys(bound).length < Object.keys(props).length) {
-    void loaded.value;
-    lazy().then(() => loaded.value++, () => {});
-  }
+/** A browser throws on these `value`s, which would stop the page. */
+const withoutRefusedValue = (element: string, bound: Record<string, unknown>) => {
+  const name = element.toLowerCase();
+  const refused =
+    (name === "input" && String(bound.type).toLowerCase() === "file") ||
+    ((name === "meter" || name === "progress") && !Number.isFinite(Number(bound.value)));
+  if (refused) delete bound.value;
   return bound;
 };
+
+/**
+ * The stored and data-mapped props for `target`, an element name or a component
+ * with its resolver entry. The host's `defaultProps` are merged after the rule.
+ */
+export const bindProps = (
+  target: unknown,
+  props: Record<string, unknown>,
+  entry?: NodeEntry,
+): Record<string, unknown> => ({
+  ...entry?.defaultProps,
+  ...(typeof target === "string"
+    ? withoutRefusedValue(target, bindableProps(props, target, TEXT_KEYS))
+    : componentProps(props, entry, TEXT_KEYS)),
+});
 
 /** Stands in for a refused element: its children only. */
 const ChildrenOnly: FunctionalComponent = (_, { slots }) => Object.values(slots).map((slot) => slot?.({}));
 ChildrenOnly.inheritAttrs = false;
 
+/** A string is an element name only: one that Vue would take for a registered component gives null. */
+const elementName = (name: string): string | null =>
+  typeof resolveDynamicComponent(name) === "string" ? bindableElement(name) : null;
+
 /**
- * What `<component :is>` may create for `is`: a component as it is, an element
- * only by an allowed name. Only during render.
+ * What `<component :is>` may create for `is`: a component as it is, a string
+ * only as an element with an allowed name. Only during render.
  */
 export const renderable = (is: unknown) => {
   if (typeof is !== "string") return typeof is === "object" || typeof is === "function" ? (is ?? ChildrenOnly) : ChildrenOnly;
-  const target = resolveDynamicComponent(is);
-  return typeof target === "string" ? (bindableElement(target) ?? ChildrenOnly) : target;
+  return elementName(is) ?? ChildrenOnly;
 };
 
 /**
- * `bindProps` for `<component :is>`, so only during render. A CraftCanvas hands
- * its attributes to what `componentName` names.
+ * `bindProps` for `<component :is>`. A CraftCanvas hands its attributes to what
+ * `componentName` names; `entry` is the entry of that name.
  */
-export const bindNodeProps = (is: unknown, props: Record<string, unknown>) => {
-  let target = typeof is === "string" ? resolveDynamicComponent(is) : is;
-  if ((target as Definition | undefined)?.name === "CraftCanvas" && typeof props.componentName === "string") {
-    target = resolveDynamicComponent(props.componentName);
-    return { ...bindProps(target, props), componentName: props.componentName };
+export const bindNodeProps = (is: unknown, props: Record<string, unknown>, entry?: NodeEntry) => {
+  const { componentName, ...rest } = props;
+  if ((is as { name?: string } | undefined)?.name === "CraftCanvas" && typeof componentName === "string") {
+    return { ...bindProps(entry?.component ?? componentName, rest, entry), componentName };
   }
-  return bindProps(target, props);
+  return bindProps(is, props, entry);
 };

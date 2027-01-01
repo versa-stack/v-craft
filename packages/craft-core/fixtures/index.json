@@ -1,0 +1,14 @@
+[
+  "data-list",
+  "data-single",
+  "demo-page",
+  "inline-space",
+  "locale-fallback",
+  "locale-node-wins",
+  "locale-site",
+  "named-slots-rich-text",
+  "nested-blocks",
+  "refused-component-name",
+  "theme-token",
+  "unknown-component"
+]

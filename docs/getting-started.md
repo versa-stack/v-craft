@@ -160,7 +160,7 @@ const editorConfig = {
 </script>
 ```
 
-A `component` on the resolver entry means "this name is this component" — alternative: `app.component('MyButton', MyButton)` registers the name globally.
+A `component` on the resolver entry means "this name is this component". A component without one does not render: names registered with `app.component` are not used.
 
 ## Next Steps
 

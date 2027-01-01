@@ -435,8 +435,8 @@ describe("CraftNodeEditor", () => {
 
     const resolver = ref(
       new CraftNodeResolver({
-        CraftCanvas: defaultResolvers.CraftCanvas,
         footer: {
+          component: CraftCanvas,
           componentName: "CraftCanvas",
           props: { componentName: "footer" },
           slots: ["default"],

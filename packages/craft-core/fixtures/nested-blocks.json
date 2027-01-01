@@ -1,0 +1,64 @@
+{
+  "nodes": [
+    {
+      "uuid": "canvas",
+      "componentName": "main",
+      "props": {},
+      "slots": {
+        "default": [
+          {
+            "uuid": "outer",
+            "componentName": "TwoColumns",
+            "props": {
+              "title": "Outer"
+            },
+            "slots": {
+              "default": [
+                {
+                  "uuid": "inner",
+                  "componentName": "TwoColumns",
+                  "props": {
+                    "title": "Inner"
+                  },
+                  "slots": {
+                    "header": [
+                      {
+                        "uuid": "ih",
+                        "componentName": "PlainText",
+                        "props": {
+                          "content": "Inner head",
+                          "componentName": "h3"
+                        },
+                        "slots": {}
+                      }
+                    ],
+                    "default": [
+                      {
+                        "uuid": "ip",
+                        "componentName": "PlainText",
+                        "props": {
+                          "content": "Deep"
+                        },
+                        "slots": {}
+                      }
+                    ]
+                  }
+                }
+              ],
+              "aside": [
+                {
+                  "uuid": "oa",
+                  "componentName": "PlainText",
+                  "props": {
+                    "content": "Outer side"
+                  },
+                  "slots": {}
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

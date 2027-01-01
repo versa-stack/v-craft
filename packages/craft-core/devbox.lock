@@ -1,0 +1,48 @@
+{
+  "lockfile_version": "1",
+  "packages": {
+    "github:NixOS/nixpkgs/nixpkgs-unstable": {
+      "last_modified": "2026-12-24T13:03:40Z",
+      "resolved": "github:NixOS/nixpkgs/c6886d43ba48ee635b6fdd0959ce725b4d72efd2?lastModified=1798117420&narHash=sha256-3JbMOm22c9%2BedqJPdHHyrNy2zn7h1H2W5NJuYBT8C%2FM%3D"
+    },
+    "nodejs@22": {
+      "last_modified": "2026-12-30T06:52:16Z",
+      "plugin_version": "0.0.6",
+      "resolved": "github:NixOS/nixpkgs/c844c734907996d0ba3628f9b4815934b41e6248#nodejs_22",
+      "source": "devbox-search",
+      "version": "22.24.0",
+      "systems": {
+        "aarch64-darwin": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/5cz27irg1wnja95228c77dkd2slcdrrh-nodejs-22.24.0",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/5cz27irg1wnja95228c77dkd2slcdrrh-nodejs-22.24.0"
+        },
+        "aarch64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/dada9c9fdjz7qs1an2y0n0j88mf593y6-nodejs-22.24.0",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/dada9c9fdjz7qs1an2y0n0j88mf593y6-nodejs-22.24.0"
+        },
+        "x86_64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/hiz92yfbl0x4ra8j3mj5vxvcs8a53mky-nodejs-22.24.0",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/hiz92yfbl0x4ra8j3mj5vxvcs8a53mky-nodejs-22.24.0"
+        }
+      }
+    }
+  }
+}

@@ -39,7 +39,7 @@ const resolverMap: CraftNodeResolverMap<any> = {
     slots: ["default"],
     slotsProps: { default: ["item", "index"] },
   },
-  TextComponent: { componentName: "TextComponent", component: TextComponent },
+  TextComponent: { componentName: "TextComponent", component: TextComponent, props: ["label"] },
 };
 
 describe("slot props context mapping", () => {

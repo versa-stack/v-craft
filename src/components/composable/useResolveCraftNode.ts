@@ -8,7 +8,6 @@ import {
 } from "vue";
 import type { Component } from "vue";
 import { storedName } from "@versa-stack/craft-core";
-import { builtinComponent } from "../../lib/builtinComponents";
 import { CraftNode } from "../../lib/craftNode";
 import { FormKitSchemaDefinition } from '@formkit/core';
 import CraftNodeResolver, {
@@ -23,27 +22,19 @@ const resolveComponent = (
   resolver: CraftNodeResolver<any> | undefined,
   craftNode: CraftNode
 ): string | Component => {
-  // A name the library ships resolves to its component, registered or not;
-  // any other stays a name for global resolution or a plain element.
-  const byStoredName = (name: unknown): string | Component =>
-    builtinComponent(name) ?? storedName(name);
+  // Components come from the site's resolver only; a name alone is an element.
+  if (!resolver) return storedName(craftNode.componentName);
 
-  if (!resolver) {
-    return byStoredName(craftNode.componentName);
-  }
-
-  const resolvedComponent = resolver.resolveComponent(craftNode);
+  let resolvedComponent = resolver.resolveComponent(craftNode);
 
   if (!resolvedComponent) {
+    // A canvas naming an element renders with its own entry's component.
     const resolvedNode = resolver.resolve(craftNode.componentName);
-    return byStoredName(
-      resolvedNode?.componentName || craftNode.componentName
-    );
+    resolvedComponent = resolvedNode?.component;
+    if (!resolvedComponent) return storedName(resolvedNode?.componentName || craftNode.componentName);
   }
 
-  if (typeof resolvedComponent === "string") {
-    return byStoredName(resolvedComponent);
-  }
+  if (typeof resolvedComponent === "string") return resolvedComponent;
 
   if (
     typeof resolvedComponent === "function" &&
@@ -80,11 +71,14 @@ export const useResolveCraftNode = <T extends FormKitSchemaDefinition = FormKitS
     () => resolver?.value,
   );
 
+  // Stored and mapped values only: `defaultProps` are the host's and are merged after the prop rule.
   const props = computed(() => ({
-    ...defaultProps.value,
     ...craftNode.value?.props,
     ...contextProps.value,
   }));
+
+  /** The entry of what is rendered: for a canvas, of the name it gives. */
+  const entry = computed(() => (craftNode.value ? resolver?.value.resolveNode(craftNode.value) : undefined));
 
   return {
     resolvedNode,
@@ -92,5 +86,6 @@ export const useResolveCraftNode = <T extends FormKitSchemaDefinition = FormKitS
     defaultProps,
     componentToRender,
     props,
+    entry,
   };
 };
