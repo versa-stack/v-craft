@@ -1,0 +1,20 @@
+{
+  "renderer": "nodes",
+  "nodes": [
+    {
+      "uuid": "bad",
+      "componentName": "script",
+      "props": {},
+      "slots": {
+        "default": [
+          {
+            "uuid": "k",
+            "componentName": "em",
+            "props": {},
+            "slots": {}
+          }
+        ]
+      }
+    }
+  ]
+}

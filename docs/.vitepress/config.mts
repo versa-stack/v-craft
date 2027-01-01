@@ -6,7 +6,7 @@ import autoprefixer from "autoprefixer";
 const base = process.env.PUBLIC_BASE || "/";
 
 export default defineConfig({
-  title: "versa-stack/v-craft",
+  title: "v-craft",
   description: "An attempt to deliver a Vue.js 3 page editor library.",
   base,
   srcDir: ".",

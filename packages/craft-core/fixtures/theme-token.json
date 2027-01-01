@@ -1,0 +1,40 @@
+{
+  "nodes": [
+    {
+      "uuid": "r2",
+      "componentName": "CraftComponentRichText",
+      "props": {
+        "content": {
+          "type": "doc",
+          "content": [
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "branded",
+                  "marks": [
+                    {
+                      "type": "textStyle",
+                      "attrs": {
+                        "color": "brand"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "slots": {}
+    }
+  ],
+  "richText": {
+    "tokens": {
+      "color": {
+        "brand": "#123456"
+      }
+    }
+  }
+}

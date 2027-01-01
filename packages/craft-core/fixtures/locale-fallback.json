@@ -1,0 +1,59 @@
+{
+  "nodes": [
+    {
+      "uuid": "r1",
+      "componentName": "CraftComponentRichText",
+      "props": {
+        "content": {
+          "type": "doc",
+          "content": [
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Default text"
+                }
+              ]
+            }
+          ]
+        },
+        "translations": {
+          "en": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Hello"
+                  }
+                ]
+              }
+            ]
+          },
+          "de": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Hallo"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "slots": {}
+    }
+  ],
+  "richText": {
+    "locale": "fr",
+    "fallbackLocale": "en"
+  }
+}

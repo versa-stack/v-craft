@@ -1,0 +1,21 @@
+{
+  "nodes": [
+    {
+      "uuid": "s2",
+      "componentName": "CraftComponentSimpleText",
+      "props": {
+        "componentName": "p",
+        "content": "Hello",
+        "translations": {
+          "en": "Hello",
+          "de": "Hallo"
+        },
+        "locale": "en"
+      },
+      "slots": {}
+    }
+  ],
+  "richText": {
+    "locale": "de"
+  }
+}

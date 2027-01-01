@@ -30,7 +30,11 @@ describe("the published craft-core package", () => {
     const shipped = new Set((pack.files as { path: string }[]).map((f) => f.path));
     const pkg = JSON.parse(readFileSync(join(coreDir, "package.json"), "utf-8"));
     for (const entry of entryPoints(pkg)) {
+      if (entry.includes("*")) continue;
       expect(shipped.has(entry.replace(/^\.\//, "")), `${entry} is not in the package`).toBe(true);
+    }
+    for (const name of JSON.parse(readFileSync(join(coreDir, "fixtures/index.json"), "utf-8"))) {
+      expect(shipped.has(`fixtures/${name}.json`) && shipped.has(`fixtures/${name}.html`), name).toBe(true);
     }
   });
 });

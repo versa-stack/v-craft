@@ -1,0 +1,44 @@
+{
+  "nodes": [
+    {
+      "uuid": "one",
+      "componentName": "TwoColumns",
+      "props": {},
+      "slots": {
+        "default": [
+          {
+            "uuid": "row",
+            "componentName": "PlainText",
+            "props": {
+              "content": "x"
+            },
+            "slots": {},
+            "slotsPropsPropsMap": {
+              "data": {
+                "content": "$.title"
+              }
+            }
+          }
+        ],
+        "aside": [
+          {
+            "uuid": "s",
+            "componentName": "PlainText",
+            "props": {
+              "content": "static"
+            },
+            "slots": {}
+          }
+        ]
+      }
+    }
+  ],
+  "nodeDataMap": {
+    "one": {
+      "type": "single",
+      "item": {
+        "title": "Alice"
+      }
+    }
+  }
+}
