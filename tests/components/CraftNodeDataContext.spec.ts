@@ -15,8 +15,8 @@ import CraftNodeResolver, {
 } from "../../src/lib/CraftNodeResolver";
 
 const resolverMap: CraftNodeResolverMap<any> = {
-  CraftCanvas: { componentName: "CraftCanvas" },
-  CraftComponentSimpleText: { componentName: "CraftComponentSimpleText" },
+  CraftCanvas: { componentName: "CraftCanvas", component: CraftCanvas },
+  CraftComponentSimpleText: { componentName: "CraftComponentSimpleText", component: CraftComponentSimpleText },
 };
 
 const makeTextNode = (fromPath: string): CraftNode => ({

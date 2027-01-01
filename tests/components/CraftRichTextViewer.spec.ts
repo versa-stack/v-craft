@@ -60,6 +60,11 @@ function cssColor(value: string) {
 }
 
 describe("CraftRichTextViewer", () => {
+  it("takes only an element name as its wrapper tag", () => {
+    expect(mount(CraftRichTextViewer, { props: { tag: "a b" } }).element.tagName).toBe("DIV");
+    expect(mount(CraftRichTextViewer, { props: { tag: "section" } }).element.tagName).toBe("SECTION");
+  });
+
   it("renders the locale and fallback consistently on the server and client", async () => {
     const props = {
       content: plainTextToRichText("Hello"),

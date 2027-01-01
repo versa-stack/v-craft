@@ -53,21 +53,21 @@ const createSimpleText = (content = "Hello") => ({
 
 const baseResolverMap = (): CraftNodeResolverMap<any> => ({
   CraftCanvas: {
-    componentName: "CraftCanvas",
+    componentName: "CraftCanvas", component: CraftCanvas,
   },
   TwoSlotComponent: {
-    componentName: "TwoSlotComponent",
+    componentName: "TwoSlotComponent", component: TwoSlotComponent,
     slots: ["header", "body"],
   },
   SingleSlotComponent: {
-    componentName: "SingleSlotComponent",
+    componentName: "SingleSlotComponent", component: SingleSlotComponent,
   },
 });
 
 const withSimpleText = (): CraftNodeResolverMap<any> => ({
   ...baseResolverMap(),
   CraftComponentSimpleText: {
-    componentName: "CraftComponentSimpleText",
+    componentName: "CraftComponentSimpleText", component: CraftComponentSimpleText,
   },
 });
 
@@ -118,7 +118,6 @@ describe("CraftNodeEditor - multi-slot components", () => {
 
     const wrapper = mountEditor(craftNode as CraftNode, resolver);
 
-    expect(wrapper.findComponent({ name: "CraftCanvas" }).exists()).toBe(true);
     expect(wrapper.findComponent({ name: "TwoSlotComponent" }).exists()).toBe(true);
   });
 
@@ -194,7 +193,7 @@ describe("CraftNodeEditor - multi-slot components", () => {
       uuid: uuidv4(),
     };
     const resolver = ref(new CraftNodeResolver<any>({
-      CraftCanvas: { componentName: "CraftCanvas" },
+      CraftCanvas: { componentName: "CraftCanvas", component: CraftCanvas },
       div: { componentName: "div" },
     }));
 

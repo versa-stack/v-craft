@@ -51,7 +51,7 @@ describe.each(values)("a stored name that is a %s", (_, value) => {
   it("keeps the children in renderCraftNodesToVNodes", () => {
     const wrapper = mount({
       render: () =>
-        h("div", renderCraftNodesToVNodes([node(value, {}, [node("em")])], { resolverMap, componentRegistry: { Card } })),
+        h("div", renderCraftNodesToVNodes([node(value, {}, [node("em")])], { resolverMap })),
     });
     expect(wrapper.find("em").exists()).toBe(true);
     expect(wrapper.find("aside").exists()).toBe(false);

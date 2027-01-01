@@ -134,7 +134,6 @@ import { h } from 'vue'
 
 const vnodes = renderCraftNodesToVNodes(nodes, {
   resolverMap,
-  componentRegistry: { MyButton, MyText }
 })
 ```
 
@@ -143,14 +142,12 @@ const vnodes = renderCraftNodesToVNodes(nodes, {
 ```ts
 interface RenderOptions<T> {
   resolverMap: CraftNodeResolverMap<T>
-  componentRegistry?: Record<string, any>
 }
 ```
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
 | `resolverMap` | `CraftNodeResolverMap` | Yes | Component resolver configuration |
-| `componentRegistry` | `Record<string, Component>` | No | Map of component names to actual components. If not provided, component names are used as-is (requires global registration) |
 
 ### Custom Render Function Example
 
@@ -173,8 +170,7 @@ const resolverMap = {
 const renderedContent = computed(() => 
   renderCraftNodesToVNodes(props.nodes, {
     resolverMap,
-    componentRegistry: { MyButton, MyText }
-  })
+    })
 )
 </script>
 

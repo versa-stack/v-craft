@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import { defineAsyncComponent, defineComponent, h } from "vue";
 import { bindableElement, bindableProps } from "@versa-stack/craft-core";
 import { bindNodeProps, bindProps, renderable } from "../../src/lib/bindProps";
+import CraftStaticRenderer from "../../src/components/CraftStaticRenderer.vue";
+import CraftNodeResolver, { type CraftNodeResolverMap } from "../../src/lib/CraftNodeResolver";
 
 describe("bindableProps", () => {
   it.each([
@@ -96,3 +98,26 @@ describe("renderable", () => {
     for (const value of [null, undefined, 1]) expect(renderable(value)).not.toBe(value);
   });
 });
+
+describe("components a stored name may reach", () => {
+  const Card = defineComponent({ render: () => h("aside") });
+  const node = { uuid: "1", componentName: "Card", props: {}, slots: {} };
+  const render = (resolverMap: CraftNodeResolverMap) =>
+    mount(CraftStaticRenderer, { props: { nodes: [node], resolverMap }, global: { components: { Card } } });
+
+  it("takes a component from the resolver map", () => {
+    expect(render({ Card: { componentName: "Card", component: Card } }).find("aside").exists()).toBe(true);
+  });
+
+  it("takes none from the app's registry", () => {
+    for (const resolverMap of [{}, { Card: { componentName: "Card" } }]) {
+      expect(render(resolverMap).find("aside").exists()).toBe(false);
+    }
+  });
+
+  it("reads only the map's own entries", () => {
+    const resolver = new CraftNodeResolver({});
+    for (const name of Object.getOwnPropertyNames(Object.prototype)) expect(resolver.resolve(name)).toBeUndefined();
+  });
+});
+

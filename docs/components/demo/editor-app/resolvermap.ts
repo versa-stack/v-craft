@@ -2,6 +2,9 @@ import {
   CraftNodeResolverMap,
   defaultResolvers,
 } from "@versa-stack/v-craft";
+import CraftContainerExample from "../../CraftContainerExample.vue";
+import CraftContainerSingleSlot from "../../CraftContainerSingleSlot.vue";
+import CraftListExample from "../../CraftListExample.vue";
 
 const resolveHtmlElements = (elements: string[]) => {
   const mapped: Record<string, any> = {};
@@ -55,13 +58,16 @@ export const resolverMap: CraftNodeResolverMap = {
   
   CraftContainerExample: {
     componentName: "CraftContainerExample",
+    component: CraftContainerExample,
     slots: ["header", "body"],
   },
   CraftContainerSingleSlot: {
     componentName: "CraftContainerSingleSlot",
+    component: CraftContainerSingleSlot,
   },
   CraftListExample: {
     componentName: "CraftListExample",
+    component: CraftListExample,
     slots: ["default"],
     slotsProps: {
       default: ["item", "index"],

@@ -8,8 +8,7 @@ import {
 } from "vue";
 import type { Component } from "vue";
 import { storedName } from "@versa-stack/craft-core";
-import { builtinComponent } from "../../lib/builtinComponents";
-import { CraftNode } from "../../lib/craftNode";
+import { CraftNode, craftNodeIsCanvas } from "../../lib/craftNode";
 import { FormKitSchemaDefinition } from '@formkit/core';
 import CraftNodeResolver, {
   CraftNodeComponentMap,
@@ -23,27 +22,19 @@ const resolveComponent = (
   resolver: CraftNodeResolver<any> | undefined,
   craftNode: CraftNode
 ): string | Component => {
-  // A name the library ships resolves to its component, registered or not;
-  // any other stays a name for global resolution or a plain element.
-  const byStoredName = (name: unknown): string | Component =>
-    builtinComponent(name) ?? storedName(name);
+  // Components come from the site's resolver only; a name alone is an element.
+  if (!resolver) return storedName(craftNode.componentName);
 
-  if (!resolver) {
-    return byStoredName(craftNode.componentName);
-  }
-
-  const resolvedComponent = resolver.resolveComponent(craftNode);
+  let resolvedComponent = resolver.resolveComponent(craftNode);
 
   if (!resolvedComponent) {
+    // A canvas naming an element renders with its own entry's component.
     const resolvedNode = resolver.resolve(craftNode.componentName);
-    return byStoredName(
-      resolvedNode?.componentName || craftNode.componentName
-    );
+    resolvedComponent = resolvedNode?.component;
+    if (!resolvedComponent) return storedName(resolvedNode?.componentName || craftNode.componentName);
   }
 
-  if (typeof resolvedComponent === "string") {
-    return byStoredName(resolvedComponent);
-  }
+  if (typeof resolvedComponent === "string") return resolvedComponent;
 
   if (
     typeof resolvedComponent === "function" &&
@@ -80,11 +71,17 @@ export const useResolveCraftNode = <T extends FormKitSchemaDefinition = FormKitS
     () => resolver?.value,
   );
 
-  const props = computed(() => ({
-    ...defaultProps.value,
-    ...craftNode.value?.props,
-    ...contextProps.value,
-  }));
+  const props = computed(() => {
+    const merged: Record<string, unknown> = {
+      ...defaultProps.value,
+      ...craftNode.value?.props,
+      ...contextProps.value,
+    };
+    // A canvas rendered as the component it names has no use for the name.
+    const named = craftNode.value && craftNodeIsCanvas(craftNode.value) && resolver?.value.resolve(craftNode.value.props.componentName);
+    if (named && named.component) delete merged.componentName;
+    return merged;
+  });
 
   return {
     resolvedNode,

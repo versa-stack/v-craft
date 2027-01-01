@@ -44,7 +44,7 @@ type CraftNode = {
 
 ## Resolver Map
 
-Every component used in the editor must be registered in a resolver map:
+Every component used in a page must be in the resolver map with its `component`; globally registered names are not used. Spread `defaultResolvers` for `CraftCanvas` and the text components.
 
 ```typescript
 import { CraftNodeResolver } from '@versa-stack/v-craft'

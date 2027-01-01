@@ -1,9 +1,8 @@
 import { FormKitSchemaDefinition } from "@formkit/core";
-import { Fragment, h, VNode } from "vue";
+import { Component, defineAsyncComponent, Fragment, h, VNode } from "vue";
 import { CraftNode, CraftNodeDatasource, isVisible } from "./craftNode";
 import type { CraftNodeEventsDispatch } from "../components/composable/useCraftNodeEvents";
 import { bindableElement, storedName } from "@versa-stack/craft-core";
-import { builtinComponent } from "./builtinComponents";
 import CraftNodeResolver, { CraftNodeResolverMap } from "./CraftNodeResolver";
 import { bindProps } from "./bindProps";
 
@@ -11,10 +10,18 @@ export interface RenderOptions<
   T extends FormKitSchemaDefinition = FormKitSchemaDefinition,
 > {
   resolverMap: CraftNodeResolverMap<T>;
-  componentRegistry?: Record<string, unknown>;
   nodeDataMap?: Record<string, CraftNodeDatasource | null>;
   eventsContext?: Record<string, unknown>;
 }
+
+const lazy = new WeakMap<object, Component>();
+
+/** A resolver entry may give a loader instead of the component; wrap each once. */
+const lazyOrDirect = (component: Component | (() => Promise<Component>)): Component => {
+  if (typeof component !== "function" || "setup" in component || "render" in component) return component as Component;
+  if (!lazy.has(component)) lazy.set(component, defineAsyncComponent(component as () => Promise<Component>));
+  return lazy.get(component)!;
+};
 
 /** `h` binds a listener only for an `on…` prop; another name would set an attribute. */
 const isEventProp = (name: string): boolean => /^on[^a-z]/.test(name);
@@ -68,7 +75,6 @@ export function renderCraftNodeToVNode<
 >(
   node: CraftNode,
   resolver: CraftNodeResolver<T>,
-  componentRegistry?: Record<string, unknown>,
   nodeDataMap?: Record<string, CraftNodeDatasource | null>,
   eventsContext?: Record<string, unknown>,
 ): VNode | null {
@@ -78,10 +84,9 @@ export function renderCraftNodeToVNode<
 
   const resolved = resolver.resolveNode(node);
   const componentName = resolved?.componentName || storedName(node.componentName);
-  const component =
-    componentRegistry?.[componentName] ||
-    builtinComponent(componentName) ||
-    bindableElement(componentName);
+  const component = resolved?.component
+    ? lazyOrDirect(resolved.component)
+    : bindableElement(componentName);
 
   const props = bindProps(component ?? "", {
     ...(resolved?.defaultProps || {}),
@@ -106,7 +111,6 @@ export function renderCraftNodeToVNode<
         renderCraftNodeToVNode(
           child,
           resolver,
-          componentRegistry,
           nodeDataMap,
           eventsContext,
         ),
@@ -119,7 +123,6 @@ export function renderCraftNodeToVNode<
         renderCraftNodeToVNode(
           child,
           resolver,
-          componentRegistry,
           nodeDataMap,
           eventsContext,
         ),
@@ -142,7 +145,6 @@ export function renderCraftNodesToVNodes<
       renderCraftNodeToVNode(
         node,
         resolver,
-        options.componentRegistry,
         options.nodeDataMap,
         options.eventsContext,
       ),

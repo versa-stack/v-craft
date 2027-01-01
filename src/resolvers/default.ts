@@ -1,9 +1,21 @@
+import type { Component } from "vue";
+import CraftCanvas from "../components/CraftCanvas.vue";
+import CraftComponentRichText from "../components/CraftComponentRichText.vue";
+import CraftComponentSimpleText from "../components/CraftComponentSimpleText.vue";
+
+// Getters: these modules may sit in an import cycle with the components.
 export const defaultResolvers = {
   CraftComponentRichText: {
     componentName: "CraftComponentRichText",
+    get component(): Component {
+      return CraftComponentRichText;
+    },
   },
   CraftComponentSimpleText: {
     componentName: "CraftComponentSimpleText",
+    get component(): Component {
+      return CraftComponentSimpleText;
+    },
     eventsSchema: {
       $el: "div",
       children: [
@@ -46,5 +58,8 @@ export const defaultResolvers = {
   },
   CraftCanvas: {
     componentName: "CraftCanvas",
+    get component(): Component {
+      return CraftCanvas;
+    },
   },
 };

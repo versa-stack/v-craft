@@ -53,15 +53,15 @@ const SidedLayout: Component = {
 describe("CraftStaticRenderer", () => {
   const resolverMap: CraftNodeResolverMap<any> = {
     TestComponent: {
-      componentName: "TestComponent",
+      componentName: "TestComponent", component: TestComponent,
       defaultProps: { text: "default" },
     },
     SidedLayout: {
-      componentName: "SidedLayout",
+      componentName: "SidedLayout", component: SidedLayout,
       slots: ["left", "default", "right"],
     },
     TestContainer: {
-      componentName: "TestContainer",
+      componentName: "TestContainer", component: TestContainer,
     },
     CraftComponentSimpleText: defaultResolvers.CraftComponentSimpleText,
     CraftCanvas: defaultResolvers.CraftCanvas,
@@ -505,7 +505,7 @@ describe("CraftStaticRenderer", () => {
   it("uses provided resolver instance from props", () => {
     const resolver = new CraftNodeResolver({
       TestComponent: {
-        componentName: "TestComponent",
+        componentName: "TestComponent", component: TestComponent,
         component: TestComponent,
       },
     } as CraftNodeResolverMap<any>);
@@ -540,7 +540,7 @@ describe("CraftStaticRenderer", () => {
   it("creates new resolver from resolverMap when resolver not provided", () => {
     const testResolverMap: CraftNodeResolverMap<any> = {
       TestComponent: {
-        componentName: "TestComponent",
+        componentName: "TestComponent", component: TestComponent,
         component: TestComponent,
       },
     };
@@ -630,7 +630,7 @@ describe("CraftStaticRenderer", () => {
   it("prioritizes resolver instance over resolverMap when both provided", () => {
     const instanceResolver = new CraftNodeResolver({
       TestComponent: {
-        componentName: "TestComponent",
+        componentName: "TestComponent", component: TestComponent,
         component: TestComponent,
       },
     } as CraftNodeResolverMap<any>);
@@ -671,12 +671,6 @@ describe("CraftStaticRenderer", () => {
   });
 
   describe("event dispatch to the host (no content code)", () => {
-    const runtimeResolverMap: CraftNodeResolverMap<any> = {
-      ...resolverMap,
-      input: { componentName: "input" },
-      FieldInput: { componentName: "FieldInput" },
-      SelectLike: { componentName: "SelectLike" },
-    };
     // Like Nuxt UI's UInput: v-model on modelValue, falling back to defaultValue.
     const FieldInput = defineComponent({
       props: { modelValue: { type: String, default: undefined }, defaultValue: { type: String, default: undefined } },
@@ -693,6 +687,12 @@ describe("CraftStaticRenderer", () => {
         return () => h("button", { class: "select-like", onClick: () => { emit("update:modelValue", "CH"); emit("change", new Event("change")); } });
       },
     });
+    const runtimeResolverMap: CraftNodeResolverMap<any> = {
+      ...resolverMap,
+      input: { componentName: "input" },
+      FieldInput: { componentName: "FieldInput", component: FieldInput },
+      SelectLike: { componentName: "SelectLike", component: SelectLike },
+    };
     const components = { SelectLike, FieldInput, TestComponent, CraftStaticRenderer, CraftNodeStatic, CraftComponentSimpleText, CraftCanvas };
 
     type Handler = (rt: CraftNodeEventsRuntime, data: unknown) => unknown;
@@ -771,15 +771,17 @@ describe("CraftStaticRenderer", () => {
 
     it("a bound modelValue follows what was typed until the host sets a new one", async () => {
       // Like Nuxt UI's UInputNumber: controlled, it shows only the modelValue it is given.
-      const NumberLike = Object.assign(
-        (props: { modelValue?: number }, { emit }: SetupContext<["update:modelValue"]>) =>
-          h("button", { class: "number-like", onClick: () => emit("update:modelValue", 5) }, String(props.modelValue)),
-        { props: ["modelValue"], emits: ["update:modelValue"] },
-      );
+      const NumberLike = defineComponent({
+        props: { modelValue: { type: Number, default: undefined } },
+        emits: ["update:modelValue"],
+        setup(props, { emit }) {
+          return () => h("button", { class: "number-like", onClick: () => emit("update:modelValue", 5) }, String(props.modelValue));
+        },
+      });
       const uuid = uuidv4();
       const nodes = ref<CraftNode[]>([{ uuid, componentName: "NumberLike", props: { modelValue: 1 }, slots: {}, interactions: [{ on: "update:modelValue" }] }]);
       const wrapper = mount(CraftStaticRenderer, {
-        props: { nodes: nodes.value, resolverMap: { ...runtimeResolverMap, NumberLike: { componentName: "NumberLike" } }, eventsContext: { dispatch: vi.fn() } },
+        props: { nodes: nodes.value, resolverMap: { ...runtimeResolverMap, NumberLike: { componentName: "NumberLike", component: NumberLike } }, eventsContext: { dispatch: vi.fn() } },
         global: { components: { ...components, NumberLike } },
       });
       await wrapper.find(".number-like").trigger("click");

@@ -1,5 +1,6 @@
 <script lang="ts">
 import { defineComponent, h, inject, type PropType } from "vue";
+import { bindableElement } from "@versa-stack/craft-core";
 import { renderRichText, resolveRichTextContent, type RichTextDocument, type RichTextTokenResolver, type RichTextTranslations } from "../lib/richText";
 import { vCraftRichTextKey } from "./richTextContext";
 
@@ -21,7 +22,7 @@ export default defineComponent({
   setup(props) {
     const site = inject(vCraftRichTextKey, undefined);
     return () => h(
-      props.tag,
+      bindableElement(props.tag) ?? "div",
       { class: "v-craft-rich-text" },
       renderRichText(
         resolveRichTextContent(

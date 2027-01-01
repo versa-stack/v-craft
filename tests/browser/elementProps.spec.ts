@@ -107,7 +107,7 @@ const renderers = {
   editor: (target: Element, inIframe: boolean) => frame(target, inIframe, true),
   renderCraftNodesToVNodes: (target: Element) => {
     mount(
-      { render: () => h("div", renderCraftNodesToVNodes(tree(), { resolverMap, componentRegistry: { SiteCard }, nodeDataMap: data })) },
+      { render: () => h("div", renderCraftNodesToVNodes(tree(), { resolverMap, nodeDataMap: data })) },
       target,
       {},
     );

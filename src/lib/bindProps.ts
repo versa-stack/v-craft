@@ -1,5 +1,6 @@
 import { bindableElement, bindableProps } from "@versa-stack/craft-core";
-import { camelize, type FunctionalComponent, ref, resolveDynamicComponent } from "vue";
+import { camelize, type FunctionalComponent, inject, ref, resolveDynamicComponent, unref } from "vue";
+import type CraftNodeResolver from "./CraftNodeResolver";
 
 /** The parts of a component definition that say which props it has. */
 type Definition = {
@@ -44,14 +45,17 @@ export const bindProps = (target: unknown, props: Record<string, unknown>) => {
 const ChildrenOnly: FunctionalComponent = (_, { slots }) => Object.values(slots).map((slot) => slot?.({}));
 ChildrenOnly.inheritAttrs = false;
 
+/** A string is an element name only: one that Vue would take for a registered component gives null. */
+const elementName = (name: string): string | null =>
+  typeof resolveDynamicComponent(name) === "string" ? bindableElement(name) : null;
+
 /**
- * What `<component :is>` may create for `is`: a component as it is, an element
- * only by an allowed name. Only during render.
+ * What `<component :is>` may create for `is`: a component as it is, a string
+ * only as an element with an allowed name. Only during render.
  */
 export const renderable = (is: unknown) => {
   if (typeof is !== "string") return typeof is === "object" || typeof is === "function" ? (is ?? ChildrenOnly) : ChildrenOnly;
-  const target = resolveDynamicComponent(is);
-  return typeof target === "string" ? (bindableElement(target) ?? ChildrenOnly) : target;
+  return elementName(is) ?? ChildrenOnly;
 };
 
 /**
@@ -59,10 +63,16 @@ export const renderable = (is: unknown) => {
  * its attributes to what `componentName` names.
  */
 export const bindNodeProps = (is: unknown, props: Record<string, unknown>) => {
-  let target = typeof is === "string" ? resolveDynamicComponent(is) : is;
-  if ((target as Definition | undefined)?.name === "CraftCanvas" && typeof props.componentName === "string") {
-    target = resolveDynamicComponent(props.componentName);
+  const name = (is as Definition | undefined)?.name;
+  if (name === "CraftCanvas" && typeof props.componentName === "string") {
+    const resolver = unref(inject<CraftNodeResolver | null>("resolver", null));
+    const target = resolver?.resolve(props.componentName)?.component ?? props.componentName;
     return { ...bindProps(target, props), componentName: props.componentName };
   }
-  return bindProps(target, props);
+  // The wrapper element is the site's choice, not the page's.
+  if (name === "CraftRichTextViewer") {
+    const { tag: _tag, ...rest } = props;
+    return bindProps(is, rest);
+  }
+  return bindProps(is, props);
 };

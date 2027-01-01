@@ -38,20 +38,13 @@ const PlainText = defineComponent({
   },
 });
 
-const components = {
-  CraftCanvas,
-  CraftContainerExample,
-  CraftListExample,
-  CraftComponentSimpleText,
-};
-
 const resolverMap = {
-  ...Object.fromEntries(
-    ["CraftCanvas", "main", "div", "footer", "ul", "li"].map((name) => [name, { componentName: name }]),
-  ),
-  CraftContainerExample: { componentName: "CraftContainerExample", slots: ["header", "body"] },
+  ...Object.fromEntries(["main", "div", "footer", "ul", "li"].map((name) => [name, { componentName: name }])),
+  CraftCanvas: { componentName: "CraftCanvas", component: CraftCanvas },
+  CraftContainerExample: { componentName: "CraftContainerExample", component: CraftContainerExample, slots: ["header", "body"] },
   CraftListExample: {
     componentName: "CraftListExample",
+    component: CraftListExample,
     slots: ["default"],
     slotsProps: { default: ["item", "index"] },
   },
@@ -75,10 +68,9 @@ const render = (fixture: any) => {
     renderer === "nodes"
       ? createSSRApp({
           render: () =>
-            h(Fragment, null, renderCraftNodesToVNodes(nodes, { resolverMap, componentRegistry: { PlainText } })),
+            h(Fragment, null, renderCraftNodesToVNodes(nodes, { resolverMap })),
         })
       : createSSRApp(CraftStaticRenderer, { nodes, nodeDataMap, resolverMap, richText });
-  Object.entries(components).forEach(([name, component]) => app.component(name, component));
   return renderToString(app);
 };
 
