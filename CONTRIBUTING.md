@@ -62,7 +62,7 @@ Navigate to the original repository on GitHub and create a pull request from you
 
 This project uses semantic-release for automated versioning and publishing. The release process is configured to publish to different npm channels based on the branch.
 
-**One package is published.** `@versa-stack/v-craft` ships alone: the framework-free cores under `packages/` (such as `packages/craft-core`) are marked `"private": true` and ship inside its build — code and types land in `dist/` beside the Vue layer, so the published package names no other `@versa-stack` package. `scripts/publish-all-packages.mjs` and `scripts/sync-package-versions.mjs` publish and version only what is not private. Nothing is published by hand: a release is a merge to a release branch, and the workflow does the rest.
+**One package is published.** `@versa-stack/v-craft` ships alone: the framework-free cores under `packages/` (such as `packages/craft-core`, a copy of its source repository where core changes start) are marked `"private": true` and ship inside its build — code and types land in `dist/` beside the Vue layer, so the published package names no other `@versa-stack` package. `scripts/publish-all-packages.mjs` and `scripts/sync-package-versions.mjs` publish and version only what is not private. Nothing is published by hand: a release is a merge to a release branch, and the workflow does the rest.
 
 ### Release Channels
 

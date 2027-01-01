@@ -9,6 +9,8 @@ export default tseslint.config(
       '.devbox/**',
       'dist/**',
       'packages/*/dist/**',
+      // A copy, linted where it comes from.
+      'packages/craft-core/**',
       'coverage/**',
       'node_modules/**',
       'docs/.vitepress/dist/**',

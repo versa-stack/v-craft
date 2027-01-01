@@ -18,7 +18,7 @@
     "watch:build": "nodemon -e ts -e vue -x \"npm run build\"",
     "docs:preview": "vitepress preview docs",
     "typecheck": "npm run typecheck --workspace=@versa-stack/craft-core && vue-tsc --noEmit -p tsconfig.json",
-    "lint": "eslint . --max-warnings 121",
+    "lint": "eslint . --max-warnings 100",
     "lint:fix": "eslint . --fix",
     "test": "vitest run",
     "test:browser": "vitest run -c vitest.browser.config.ts",
