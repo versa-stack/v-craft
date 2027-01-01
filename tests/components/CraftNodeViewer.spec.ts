@@ -88,6 +88,30 @@ describe("CraftNodeViewer", () => {
     stores = freshStores();
   });
 
+  it("gives each row of a list datasource its data", () => {
+    const text = {
+      ...createSimpleText("", "span"),
+      slotsPropsPropsMap: { data: { content: "$.title" } },
+    } as CraftNode;
+    const list = createCanvas([text]) as CraftNode;
+
+    const wrapper = mount(CraftNodeViewer, {
+      props: {
+        craftNode: list,
+        nodeDataMap: { [list.uuid]: { type: "list", list: [{ title: "One" }, { title: "Two" }] } },
+      },
+      global: {
+        components: { CraftNodeViewer, CraftCanvas, CraftComponentSimpleText },
+        provide: {
+          ...stores.provide,
+          resolver: ref(new CraftNodeResolver(defaultResolvers as CraftNodeResolverMap<unknown>)),
+        },
+      },
+    });
+
+    expect(wrapper.findAll("span").map((s) => s.text())).toEqual(["One", "Two"]);
+  });
+
   it("does not pass a named slot that has no children", () => {
     const wrapper = mountSided({ left: [createSimpleText("facets")], default: [createSimpleText("grid")], right: [] });
     expect(wrapper.find("aside.left").exists()).toBe(true);

@@ -9,7 +9,6 @@ export {
   isValidThemeToken,
   mergeRichTextContext,
   plainTextToRichText,
-  renderRichTextChildren,
   resolveRichTextContent,
   richTextDocumentToPlainText,
   shownTextLocale,
