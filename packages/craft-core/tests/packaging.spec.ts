@@ -33,6 +33,7 @@ describe("the published craft-core package", () => {
       if (entry.includes("*")) continue;
       expect(shipped.has(entry.replace(/^\.\//, "")), `${entry} is not in the package`).toBe(true);
     }
+    expect(shipped.has("fixtures/refused-props.json")).toBe(true);
     for (const name of JSON.parse(readFileSync(join(coreDir, "fixtures/index.json"), "utf-8"))) {
       expect(shipped.has(`fixtures/${name}.json`) && shipped.has(`fixtures/${name}.html`), name).toBe(true);
     }

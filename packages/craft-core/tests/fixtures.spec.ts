@@ -18,7 +18,7 @@ const expectNodes = (nodes: any) => {
 
 describe("parity fixtures", () => {
   it("lists every tree and its HTML", () => {
-    const files = readdirSync(dir).filter((f) => /\.(json|html)$/.test(f) && f !== "index.json");
+    const files = readdirSync(dir).filter((f) => /\.(json|html)$/.test(f) && f !== "index.json" && f !== "refused-props.json");
     expect(files.sort()).toEqual(names.flatMap((n) => [`${n}.html`, `${n}.json`]).sort());
   });
 

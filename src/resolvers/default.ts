@@ -7,12 +7,18 @@ import CraftComponentSimpleText from "../components/CraftComponentSimpleText.vue
 export const defaultResolvers = {
   CraftComponentRichText: {
     componentName: "CraftComponentRichText",
+    props: [
+      "content", "translations", "locale", "fallbackLocale", "messages",
+      "colorTokens", "fontFamilyTokens", "fontSizeTokens", "class", "style", "id",
+    ],
     get component(): Component {
       return CraftComponentRichText;
     },
   },
   CraftComponentSimpleText: {
     componentName: "CraftComponentSimpleText",
+    props: ["componentName", "content", "placeholder", "translations", "locale", "fallbackLocale", "class", "style", "id"],
+    elementProps: ["componentName"],
     get component(): Component {
       return CraftComponentSimpleText;
     },

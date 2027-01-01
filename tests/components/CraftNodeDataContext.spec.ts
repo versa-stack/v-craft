@@ -13,10 +13,11 @@ import { CraftNode } from "../../src/lib/craftNode";
 import CraftNodeResolver, {
   CraftNodeResolverMap,
 } from "../../src/lib/CraftNodeResolver";
+import { defaultResolvers } from "../../src/resolvers/default";
 
 const resolverMap: CraftNodeResolverMap<any> = {
   CraftCanvas: { componentName: "CraftCanvas", component: CraftCanvas },
-  CraftComponentSimpleText: { componentName: "CraftComponentSimpleText", component: CraftComponentSimpleText },
+  CraftComponentSimpleText: defaultResolvers.CraftComponentSimpleText,
 };
 
 const makeTextNode = (fromPath: string): CraftNode => ({

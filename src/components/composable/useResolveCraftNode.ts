@@ -8,7 +8,7 @@ import {
 } from "vue";
 import type { Component } from "vue";
 import { storedName } from "@versa-stack/craft-core";
-import { CraftNode, craftNodeIsCanvas } from "../../lib/craftNode";
+import { CraftNode } from "../../lib/craftNode";
 import { FormKitSchemaDefinition } from '@formkit/core';
 import CraftNodeResolver, {
   CraftNodeComponentMap,
@@ -71,17 +71,14 @@ export const useResolveCraftNode = <T extends FormKitSchemaDefinition = FormKitS
     () => resolver?.value,
   );
 
-  const props = computed(() => {
-    const merged: Record<string, unknown> = {
-      ...defaultProps.value,
-      ...craftNode.value?.props,
-      ...contextProps.value,
-    };
-    // A canvas rendered as the component it names has no use for the name.
-    const named = craftNode.value && craftNodeIsCanvas(craftNode.value) && resolver?.value.resolve(craftNode.value.props.componentName);
-    if (named && named.component) delete merged.componentName;
-    return merged;
-  });
+  // Stored and mapped values only: `defaultProps` are the host's and are merged after the prop rule.
+  const props = computed(() => ({
+    ...craftNode.value?.props,
+    ...contextProps.value,
+  }));
+
+  /** The entry of what is rendered: for a canvas, of the name it gives. */
+  const entry = computed(() => (craftNode.value ? resolver?.value.resolveNode(craftNode.value) : undefined));
 
   return {
     resolvedNode,
@@ -89,5 +86,6 @@ export const useResolveCraftNode = <T extends FormKitSchemaDefinition = FormKitS
     defaultProps,
     componentToRender,
     props,
+    entry,
   };
 };

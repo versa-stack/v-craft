@@ -59,15 +59,18 @@ export const resolverMap: CraftNodeResolverMap = {
   CraftContainerExample: {
     componentName: "CraftContainerExample",
     component: CraftContainerExample,
+    props: [],
     slots: ["header", "body"],
   },
   CraftContainerSingleSlot: {
     componentName: "CraftContainerSingleSlot",
     component: CraftContainerSingleSlot,
+    props: [],
   },
   CraftListExample: {
     componentName: "CraftListExample",
     component: CraftListExample,
+    props: [],
     slots: ["default"],
     slotsProps: {
       default: ["item", "index"],

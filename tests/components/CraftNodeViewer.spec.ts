@@ -76,7 +76,7 @@ const mountSided = (slots: Record<string, CraftNode[]>) =>
         resolver: ref(
           new CraftNodeResolver({
             CraftComponentSimpleText: defaultResolvers.CraftComponentSimpleText,
-            SidedLayout: { componentName: "SidedLayout", component: SidedLayout, slots: ["left", "default", "right"] },
+            SidedLayout: { componentName: "SidedLayout", props: [], component: SidedLayout, slots: ["left", "default", "right"] },
           } as CraftNodeResolverMap<unknown>),
         ),
       },

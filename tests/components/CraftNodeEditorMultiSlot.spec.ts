@@ -11,6 +11,7 @@ import CraftNodeResolver, {
   CraftNodeResolverMap,
 } from "../../src/lib/CraftNodeResolver";
 import CraftComponentSimpleText from "../../src/components/CraftComponentSimpleText.vue";
+import { defaultResolvers } from "../../src/resolvers/default";
 
 const TwoSlotComponent = defineComponent({
   name: "TwoSlotComponent",
@@ -56,19 +57,17 @@ const baseResolverMap = (): CraftNodeResolverMap<any> => ({
     componentName: "CraftCanvas", component: CraftCanvas,
   },
   TwoSlotComponent: {
-    componentName: "TwoSlotComponent", component: TwoSlotComponent,
+    componentName: "TwoSlotComponent", props: [], component: TwoSlotComponent,
     slots: ["header", "body"],
   },
   SingleSlotComponent: {
-    componentName: "SingleSlotComponent", component: SingleSlotComponent,
+    componentName: "SingleSlotComponent", props: [], component: SingleSlotComponent,
   },
 });
 
 const withSimpleText = (): CraftNodeResolverMap<any> => ({
   ...baseResolverMap(),
-  CraftComponentSimpleText: {
-    componentName: "CraftComponentSimpleText", component: CraftComponentSimpleText,
-  },
+  CraftComponentSimpleText: defaultResolvers.CraftComponentSimpleText,
 });
 
 let stores: ReturnType<typeof freshStores>;

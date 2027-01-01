@@ -45,7 +45,6 @@ export default defineConfig({
         "@formkit/vue",
         "lodash-es",
         "uuid",
-        "jsonpath-plus",
         /^@tiptap\//,
         /^prosemirror-/,
       ],
@@ -61,13 +60,12 @@ export default defineConfig({
           "@formkit/vue": "FormKitVue",
           "lodash-es": "_",
           uuid: "uuid",
-          jsonpath: "jsonpath",
         },
         interop: "auto",
       },
     },
     commonjsOptions: {
-      include: [/node_modules/, /jsonpath/],
+      include: [/node_modules/],
       transformMixedEsModules: true,
     },
     emptyOutDir: true,
@@ -82,6 +80,6 @@ export default defineConfig({
     },
   },
   optimizeDeps: {
-    include: ["jsonpath", "lodash-es"],
+    include: ["lodash-es"],
   },
 });

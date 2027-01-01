@@ -44,7 +44,7 @@ type CraftNode = {
 
 ## Resolver Map
 
-Every component used in a page must be in the resolver map with its `component`; globally registered names are not used. Spread `defaultResolvers` for `CraftCanvas` and the text components.
+Every component used in a page must be in the resolver map with its `component`; globally registered names are not used. A component takes only the stored props its entry lists in `props` (`elementProps` for element names) and handles only DOM events and the names in `events`. Spread `defaultResolvers` for `CraftCanvas` and the text components.
 
 ```typescript
 import { CraftNodeResolver } from '@versa-stack/v-craft'
@@ -126,7 +126,7 @@ import MyButton from './MyButton.vue'
 import MyContainer from './MyContainer.vue'
 
 const resolver = new CraftNodeResolver({
-  MyButton: { componentName: 'MyButton' },
+  MyButton: { componentName: 'MyButton', component: MyButton, props: ['text'] },
   MyContainer: { componentName: 'MyContainer', slots: ['header', 'body'] },
 })
 

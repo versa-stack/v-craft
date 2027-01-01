@@ -62,6 +62,58 @@ elements.
 The shown locale is the node's `locale`, else the site's, falling back to
 `fallbackLocale`.
 
+## Refused props
+
+Stored content and service data are data: only what is named passes. One rule,
+in one place, for every framework.
+
+- **Elements:** create them with `bindableElement`; there is no `iframe`,
+  `object`, `embed`, animation or custom element. Bind their props with
+  `bindableProps(props, element, textKeys)`: named attributes, `data-*` and `aria-*`, with
+  text, numbers and booleans. `style` may be a flat object, `class` a flat
+  object or a list of text. An `img` or `form` takes no
+  `name`. Functions on `on…` names are the host's listeners.
+- **Components:** take them only from the resolver map the site passes, never
+  from a global registry. Bind their props with `componentProps(props, entry, textKeys)`:
+  only the names in `entry.props`, reduced to plain data (`plainData`).
+  `elementProps` names an element; URL props refuse script addresses unless
+  named in `anyUrlProps`, also under names ending in `href`, `url`, `uri`, `src`,
+  `link`
+  or `to`, or their plural, at any depth. An entry without `props` passes nothing
+  and warns once
+  outside production. Leave renderers and editors out of the map.
+
+- **Pages:** `buildCraftNodeTree` leaves out a child that contains itself or is
+  too deep; `enterLink` ends linked nodes that lead back. A renderer makes one
+  `createNodeBudget()` for each render, on a server one per request, and passes
+  it to every `computeSlotChildren` call. That call takes its rows from the
+  budget itself: call `take()` only for the other nodes rendered, linked ones
+  included, never again for a returned row. Where only part of a page renders
+  again, make a new budget for that part: taking from the old one again would
+  lose nodes. That part is then limited on its own. A renderer gives each
+  node its own error boundary.
+- **Events:** `buildNodeEventHandlers` takes DOM events and `entry.events`.
+
+Every renderer passes `textKeys`, the object keys it reads as more than data
+unless they hold a number: `["t"]` for Solid, else `[]`. `textKeys` and the
+budget are required parameters. A dropped value or name gives no message.
+
+`refused-props.json` lists `{ framework, element, props }` rows (`framework` is
+`all`, `vue`, `react` or `solid`). A renderer renders every row, not only its
+own, as a node on `element` and as a component that spreads its props onto
+that element, through `bindableProps`, on the server and in the browser. The result must hold:
+
+- no element matching `[data-raw]`
+- no attribute or property containing `javascript:` or `foreign.invalid`
+- no attribute whose name starts with `on`
+- no error from the framework about the bound props
+
+Where `bindableElement` refuses a row's `element`, render it on `div`. Leave out
+the `body` element where the framework renders into a container.
+
+Ordinary web addresses stay allowed. Create elements only through
+`bindableElement`.
+
 ## Regenerate
 
 Edit or add a `.json` file, list it in `index.json`, then run against a
@@ -74,3 +126,5 @@ scripts/generate-fixtures.sh ../v-craft
 
 A changed `.html` file changes the contract for every renderer. The current files
 come from v-craft commit `6d9f4ac`.
+`unknown-component.html` is written by hand: a name outside the element list
+leaves only the children.

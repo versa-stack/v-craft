@@ -23,7 +23,7 @@ export default defineConfig({
       name: packageName,
     },
     rollupOptions: {
-      external: ["jsonpath-plus", "uuid"],
+      external: ["uuid"],
       output: {
         preserveModules: true,
         preserveModulesRoot: "src",

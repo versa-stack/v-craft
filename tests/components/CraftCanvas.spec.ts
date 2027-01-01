@@ -60,7 +60,7 @@ describe("CraftCanvas", () => {
     expect(wrapper.find("div").exists()).toBe(true);
   });
 
-  it("falls back to the componentName string when resolver has no component field", async () => {
+  it("creates nothing for an unknown name without a component", async () => {
     const resolver = new CraftNodeResolver({
       MyComponent: { componentName: "MyComponent" },
     });
@@ -68,7 +68,7 @@ describe("CraftCanvas", () => {
     const wrapper = mountCanvas("MyComponent", resolver);
     await flushPromises();
 
-    expect(wrapper.html()).toContain("mycomponent");
+    expect(wrapper.html()).not.toContain("mycomponent");
   });
 
   it("passes attrs to the resolved component", async () => {

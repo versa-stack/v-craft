@@ -1,9 +1,9 @@
 <template>
   <component
     :is="renderable(craftNode.link ? CraftLinkedNode : componentToRender)"
-    v-if="visible && resolver && (resolvedNode || craftNode.link)"
+    v-if="granted && visible && resolver && (resolvedNode || craftNode.link)"
     ref="nodeRef"
-    v-bind="craftNode.link ? { craftNode } : bindNodeProps(componentToRender, { ...nodeProps, ...runtimeProps, ...busyAttrs })"
+    v-bind="craftNode.link ? { craftNode } : { ...bindNodeProps(componentToRender, { ...nodeProps, ...runtimeProps }, entry), ...busyAttrs }"
     v-on="finalEventHandlers"
   >
     <template
@@ -21,8 +21,9 @@
       </template>
       <template v-else>
         <CraftNodeViewer
-          v-for="item in computedChildren(slotNodes[slotName], slotName)"
+          v-for="item in slotRows[slotName]"
           :key="item.key"
+          row
           :craft-node="item.craftNode"
           :context="childContext(slotName, slotProps, item.dataItem)"
         />
@@ -36,7 +37,6 @@ import { computed, onMounted, provide, ref, toRef } from "vue";
 import { CraftNode, CraftNodeDatasource } from "../lib/craftNode";
 import {
   buildChildContext,
-  computeSlotChildren,
   renderableSlots,
   resolveNodeDatasource,
   type CraftNodePropsContext,
@@ -44,6 +44,8 @@ import {
 import { useCraftNodeEvents } from "./composable/useCraftNodeEvents";
 import CraftLinkedNode from "./CraftLinkedNode.vue";
 import { useResolveCraftNode } from "./composable/useResolveCraftNode";
+import { useNodeBoundary } from "./composable/useNodeBoundary";
+import { useNodeBudget } from "./composable/useNodeBudget";
 import { useCraftNodeWrapper } from "./composable/useCraftNodeWrapper";
 import CraftNodeViewer from "./CraftNodeViewer.vue";
 import { bindNodeProps, renderable } from "../lib/bindProps";
@@ -57,15 +59,20 @@ const props = defineProps<{
   nodeDataMap?: Record<string, CraftNodeDatasource>;
   eventsContext?: Record<string, unknown>;
   context?: CraftNodePropsContext;
+  /** One row of a data source, taken from the page's node budget by its slot. */
+  row?: boolean;
 }>();
 
 const craftNode = toRef(props, "craftNode");
+useNodeBoundary();
+const { granted, rows } = useNodeBudget(props.row);
 const { editor, visible } = useCraftNodeWrapper(craftNode);
 const {
   resolvedNode,
   resolver,
   componentToRender,
   props: nodeProps,
+  entry,
 } = useResolveCraftNode(craftNode, () => props.context || {});
 
 provide("resolver", resolver);
@@ -104,8 +111,7 @@ const availableSlots = computed(() =>
   ),
 );
 
-const computedChildren = (children: CraftNode[], slotName: string) =>
-  computeSlotChildren(data.value, children, slotName);
+const slotRows = rows(() => data.value, () => slotNodes.value);
 
 const nodeRef = ref<HTMLElement | null>(null);
 
@@ -126,6 +132,7 @@ const { eventHandlers, busyAttrs } = useCraftNodeEvents(
     state: editor?.pageState,
     getData: () => props.context?.data,
   },
+  () => entry.value?.events,
 );
 
 const runtimeProps = computed(

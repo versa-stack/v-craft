@@ -7,10 +7,9 @@ import { normalize } from "../packages/craft-core/fixtures/normalize.js";
 import CraftContainerExample from "../docs/components/CraftContainerExample.vue";
 import CraftListExample from "../docs/components/CraftListExample.vue";
 import CraftCanvas from "../src/components/CraftCanvas.vue";
-import CraftComponentRichText from "../src/components/CraftComponentRichText.vue";
-import CraftComponentSimpleText from "../src/components/CraftComponentSimpleText.vue";
 import CraftStaticRenderer from "../src/components/CraftStaticRenderer.vue";
 import { renderCraftNodesToVNodes } from "../src/lib/renderCraftNodes";
+import { defaultResolvers } from "../src/resolvers/default";
 
 const dir = path.resolve(__dirname, "../packages/craft-core/fixtures");
 const read = (file: string) => readFileSync(path.join(dir, file), "utf-8");
@@ -41,21 +40,21 @@ const PlainText = defineComponent({
 const resolverMap = {
   ...Object.fromEntries(["main", "div", "footer", "ul", "li"].map((name) => [name, { componentName: name }])),
   CraftCanvas: { componentName: "CraftCanvas", component: CraftCanvas },
-  CraftContainerExample: { componentName: "CraftContainerExample", component: CraftContainerExample, slots: ["header", "body"] },
+  CraftContainerExample: { componentName: "CraftContainerExample", props: [], component: CraftContainerExample, slots: ["header", "body"] },
   CraftListExample: {
-    componentName: "CraftListExample",
+    componentName: "CraftListExample", props: [],
     component: CraftListExample,
     slots: ["default"],
     slotsProps: { default: ["item", "index"] },
   },
   TwoColumns: {
-    componentName: "TwoColumns",
+    componentName: "TwoColumns", props: ["title"],
     component: TwoColumns,
     slots: ["header", "default", "aside"],
   },
-  PlainText: { componentName: "PlainText", component: PlainText },
-  CraftComponentRichText: { componentName: "CraftComponentRichText", component: CraftComponentRichText },
-  CraftComponentSimpleText: { componentName: "CraftComponentSimpleText", component: CraftComponentSimpleText },
+  PlainText: { componentName: "PlainText", props: ["content", "componentName"], elementProps: ["componentName"], component: PlainText },
+  CraftComponentRichText: defaultResolvers.CraftComponentRichText,
+  CraftComponentSimpleText: defaultResolvers.CraftComponentSimpleText,
 };
 
 const render = (fixture: any) => {

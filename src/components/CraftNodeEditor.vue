@@ -1,15 +1,14 @@
 <template>
   <component
     v-bind="{
-      ...bindNodeProps(craftNode.link ? CraftLinkedNode : componentToRender, {
-        ...(craftNode.link ? { craftNode } : nodeProps),
-        ...runtimeProps,
-        ...busyAttrs,
-      }),
+      ...(craftNode.link
+        ? { craftNode }
+        : bindNodeProps(componentToRender, { ...nodeProps, ...runtimeProps }, entry)),
+      ...busyAttrs,
       [`data-craft-uuid`]: craftNode.uuid,
     }"
     :is="renderable(craftNode.link ? CraftLinkedNode : componentToRender)"
-    v-if="visible && craftNode && (resolvedNode || craftNode.link)"
+    v-if="granted && visible && craftNode && (resolvedNode || craftNode.link)"
     ref="nodeRef"
     :class="{
       'v-craft-node-selected': isSelected,
@@ -57,11 +56,9 @@
           "
         >
           <CraftNodeViewer
-            v-for="item in computeDataChildren(
-              craftNode.slots?.[slotName] || [],
-              slotName,
-            )"
+            v-for="item in slotRows[slotName]"
             :key="item.key"
+            row
             :craft-node="item.craftNode"
             :context="buildChildContext(slotName, slotProps, item.dataItem)"
           />
@@ -93,7 +90,6 @@ import {
   CraftNode,
   craftNodeIsAncestorOf,
   craftNodeIsCanvas,
-  CraftNodeDatasource,
 } from "../lib/craftNode";
 import useConnectCraftNodeToStore from "./composable/useConnectCraftNodeToStore";
 import { useCraftNodeEvents } from "./composable/useCraftNodeEvents";
@@ -104,6 +100,8 @@ import CraftNodeEditor from "./CraftNodeEditor.vue";
 import CraftNodeViewer from "./CraftNodeViewer.vue";
 import { bindNodeProps, renderable } from "../lib/bindProps";
 import { useResolveCraftNode } from "./composable/useResolveCraftNode";
+import { useNodeBoundary } from "./composable/useNodeBoundary";
+import { useNodeBudget } from "./composable/useNodeBudget";
 import { CraftNodePropsContext } from "./composable/useResolveCraftNodeProps";
 import { generateColorFromUUID } from "./utils";
 import { loadRichTextEditor } from "./lazyRichTextEditor";
@@ -119,9 +117,11 @@ const props = defineProps<{
 }>();
 
 const { craftNode } = toRefs(props);
+useNodeBoundary();
+const { granted, rows } = useNodeBudget(false);
 const { editor, visible } = useCraftNodeWrapper(craftNode);
 provide(richTextEditorKey, { currentUuid: () => craftNode.value.uuid, load: loadRichTextEditor });
-const { resolvedNode, resolver, componentToRender, props: nodeProps } =
+const { resolvedNode, resolver, componentToRender, props: nodeProps, entry } =
   useResolveCraftNode(craftNode, () => props.context || {});
 
 const buildChildContext = (
@@ -162,6 +162,7 @@ watch(
 const nodeRef = ref<ComponentPublicInstance<HTMLElement> | null>(null);
 const nodeEl = ref<HTMLElement | null>(null);
 const craftNodeData = computed(() => editor?.nodeDataMap[craftNode.value.uuid]);
+const slotRows = rows(() => craftNodeData.value, () => craftNode.value.slots || {});
 
 const { isSelected, isDraggable, selectNode } = useConnectCraftNodeToStore(
   craftNode.value,
@@ -188,6 +189,7 @@ const { eventHandlers, busyAttrs } = useCraftNodeEvents(
     state: editor?.pageState,
     getData: () => props.context?.data,
   },
+  () => entry.value?.events,
 );
 
 const runtimeProps = computed(() => editor?.nodeRuntimeProps[craftNode.value.uuid] || {});
@@ -281,52 +283,6 @@ const shouldRenderSlots = computed(() => {
 
 const craftNodeClick = () => selectNode();
 
-const computeDataChildren = (children: CraftNode[], slotName: string) => {
-  if (!craftNodeData.value) return [];
-  if (craftNodeData.value.slotName && craftNodeData.value.slotName !== slotName)
-    return [];
-  return computeDataNodes(craftNodeData.value, children);
-};
-
-type ComputedDataNode = {
-  key: string;
-  craftNode: CraftNode;
-  dataItem: Record<string, unknown>;
-};
-
-const computeDataNodes = (
-  data: CraftNodeDatasource,
-  children: CraftNode[],
-): ComputedDataNode[] => {
-  if (data.type === "single") {
-    return children.map((childNode) => ({
-      key: `${childNode.uuid}-single`,
-      craftNode: {
-        ...childNode,
-        props: { ...childNode.props },
-      },
-      dataItem: data.item || {},
-    }));
-  }
-
-  if (data.type === "list") {
-    if (!data.list) return [];
-    return children.reduce((acc, childNode) => {
-      return acc.concat(
-        data.list!.map((item, index) => ({
-          key: `${childNode.uuid}-data-${index}`,
-          craftNode: {
-            ...childNode,
-            props: { ...childNode.props },
-          },
-          dataItem: item || {},
-        })),
-      );
-    }, [] as ComputedDataNode[]);
-  }
-
-  return [];
-};
 </script>
 
 <style lang="scss">

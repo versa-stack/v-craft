@@ -1,0 +1,409 @@
+[
+  {
+    "framework": "all",
+    "element": "div",
+    "props": {
+      "innerHTML": "<i data-raw></i>"
+    }
+  },
+  {
+    "framework": "all",
+    "element": "div",
+    "props": {
+      "outerHTML": "<i data-raw></i>"
+    }
+  },
+  {
+    "framework": "all",
+    "element": "iframe",
+    "props": {
+      "srcdoc": "<i data-raw></i>"
+    }
+  },
+  {
+    "framework": "all",
+    "element": "div",
+    "props": {
+      "textContent": "<i data-raw></i>"
+    }
+  },
+  {
+    "framework": "all",
+    "element": "div",
+    "props": {
+      "innerText": "<i data-raw></i>"
+    }
+  },
+  {
+    "framework": "all",
+    "element": "div",
+    "props": {
+      "key": "x"
+    }
+  },
+  {
+    "framework": "all",
+    "element": "div",
+    "props": {
+      "ref": "x"
+    }
+  },
+  {
+    "framework": "all",
+    "element": "div",
+    "props": {
+      "children": "x"
+    }
+  },
+  {
+    "framework": "all",
+    "element": "div",
+    "props": {
+      "is": "x"
+    }
+  },
+  {
+    "framework": "all",
+    "element": "div",
+    "props": {
+      "onclick": "void(0)"
+    }
+  },
+  {
+    "framework": "all",
+    "element": "a",
+    "props": {
+      "href": "javascript:void(0)"
+    }
+  },
+  {
+    "framework": "all",
+    "element": "a",
+    "props": {
+      "xlink:href": "javascript:void(0)"
+    }
+  },
+  {
+    "framework": "all",
+    "element": "iframe",
+    "props": {
+      "src": "javascript:void(0)"
+    }
+  },
+  {
+    "framework": "all",
+    "element": "form",
+    "props": {
+      "action": "javascript:void(0)"
+    }
+  },
+  {
+    "framework": "all",
+    "element": "button",
+    "props": {
+      "formaction": "javascript:void(0)"
+    }
+  },
+  {
+    "framework": "all",
+    "element": "video",
+    "props": {
+      "poster": "javascript:void(0)"
+    }
+  },
+  {
+    "framework": "all",
+    "element": "object",
+    "props": {
+      "data": "javascript:void(0)"
+    }
+  },
+  {
+    "framework": "all",
+    "element": "set",
+    "props": {
+      "to": "javascript:void(0)"
+    }
+  },
+  {
+    "framework": "all",
+    "element": "animate",
+    "props": {
+      "from": "javascript:void(0)"
+    }
+  },
+  {
+    "framework": "all",
+    "element": "animate",
+    "props": {
+      "values": "javascript:void(0)"
+    }
+  },
+  {
+    "framework": "all",
+    "element": "animate",
+    "props": {
+      "by": "javascript:void(0)"
+    }
+  },
+  {
+    "framework": "all",
+    "element": "source",
+    "props": {
+      "srcset": "javascript:void(0)"
+    }
+  },
+  {
+    "framework": "all",
+    "element": "a",
+    "props": {
+      "ping": "javascript:void(0)"
+    }
+  },
+  {
+    "framework": "all",
+    "element": "blockquote",
+    "props": {
+      "cite": "javascript:void(0)"
+    }
+  },
+  {
+    "framework": "all",
+    "element": "body",
+    "props": {
+      "background": "javascript:void(0)"
+    }
+  },
+  {
+    "framework": "react",
+    "element": "a",
+    "props": {
+      "xlinkHref": "javascript:void(0)"
+    }
+  },
+  {
+    "framework": "react",
+    "element": "button",
+    "props": {
+      "formAction": "javascript:void(0)"
+    }
+  },
+  {
+    "framework": "react",
+    "element": "source",
+    "props": {
+      "srcSet": "javascript:void(0)"
+    }
+  },
+  {
+    "framework": "react",
+    "element": "div",
+    "props": {
+      "imageSrcSet": "javascript:void(0)"
+    }
+  },
+  {
+    "framework": "solid",
+    "element": "a",
+    "props": {
+      "xlink-href": "javascript:void(0)"
+    }
+  },
+  {
+    "framework": "solid",
+    "element": "button",
+    "props": {
+      "form-action": "javascript:void(0)"
+    }
+  },
+  {
+    "framework": "all",
+    "element": "a",
+    "props": {
+      "protocol": "javascript:"
+    }
+  },
+  {
+    "framework": "vue",
+    "element": "a",
+    "props": {
+      "host": "foreign.invalid"
+    }
+  },
+  {
+    "framework": "vue",
+    "element": "a",
+    "props": {
+      "hostname": "foreign.invalid"
+    }
+  },
+  {
+    "framework": "all",
+    "element": "svg",
+    "props": {
+      "xmlBase": "https://foreign.invalid/"
+    }
+  },
+  {
+    "framework": "all",
+    "element": "svg",
+    "props": {
+      "xml:base": "https://foreign.invalid/"
+    }
+  },
+  {
+    "framework": "react",
+    "element": "div",
+    "props": {
+      "dangerouslySetInnerHTML": {
+        "__html": "<i data-raw></i>"
+      }
+    }
+  },
+  {
+    "framework": "react",
+    "element": "div",
+    "props": {
+      "suppressHydrationWarning": true
+    }
+  },
+  {
+    "framework": "vue",
+    "element": "div",
+    "props": {
+      ".innerHTML": "<i data-raw></i>"
+    }
+  },
+  {
+    "framework": "vue",
+    "element": "div",
+    "props": {
+      "^onclick": "<i data-raw></i>"
+    }
+  },
+  {
+    "framework": "vue",
+    "element": "div",
+    "props": {
+      "content": {
+        "__v_isVNode": true,
+        "type": "i",
+        "props": {
+          "data-raw": ""
+        }
+      }
+    }
+  },
+  {
+    "framework": "solid",
+    "element": "div",
+    "props": {
+      "prop:innerHTML": "<i data-raw></i>"
+    }
+  },
+  {
+    "framework": "solid",
+    "element": "div",
+    "props": {
+      "attr:onclick": "void(0)"
+    }
+  },
+  {
+    "framework": "solid",
+    "element": "div",
+    "props": {
+      "on:click": "void(0)"
+    }
+  },
+  {
+    "framework": "solid",
+    "element": "div",
+    "props": {
+      "use:x": "x"
+    }
+  },
+  {
+    "framework": "solid",
+    "element": "div",
+    "props": {
+      "bool:x": "x"
+    }
+  },
+  {
+    "framework": "solid",
+    "element": "div",
+    "props": {
+      "style:x": "x"
+    }
+  },
+  {
+    "framework": "solid",
+    "element": "div",
+    "props": {
+      "class:x": "x"
+    }
+  },
+  {
+    "framework": "solid",
+    "element": "div",
+    "props": {
+      "inner-h-t-m-l": "<i data-raw></i>"
+    }
+  },
+  {
+    "framework": "solid",
+    "element": "div",
+    "props": {
+      "$ServerOnly": true
+    }
+  },
+  {
+    "framework": "solid",
+    "element": "div",
+    "props": {
+      "content": {
+        "t": "<i data-raw></i>"
+      }
+    }
+  },
+  {
+    "framework": "solid",
+    "element": "div",
+    "props": {
+      "title": {
+        "t": "<i data-raw></i>"
+      }
+    }
+  },
+  {
+    "framework": "solid",
+    "element": "div",
+    "props": {
+      "translations": {
+        "en": [
+          {
+            "t": "<i data-raw></i>"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "framework": "solid",
+    "element": "div",
+    "props": {
+      "style": {
+        "x\"><i data-raw></i>": "red"
+      }
+    }
+  },
+  {
+    "framework": "solid",
+    "element": "div",
+    "props": {
+      "classList": {
+        "x\"><i data-raw></i>": true
+      }
+    }
+  }
+]

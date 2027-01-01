@@ -19,6 +19,7 @@
 
 <script lang="ts" setup>
 import { computed, onMounted } from "vue";
+import { buildCraftNodeTree } from "@versa-stack/craft-core";
 import { CraftNode } from "../lib/craftNode";
 import { useEditor } from "../store/editor";
 import CraftNodeStatic from "./CraftNodeStatic.vue";
@@ -33,7 +34,10 @@ const props = defineProps<{
 
 const editor = useEditor();
 const emptyMap = new Map<string, CraftNode>();
-const resolved = computed(() => editor.linkedTrees[props.craftNode.uuid]);
+const resolved = computed(() => {
+  const tree = editor.linkedTrees[props.craftNode.uuid];
+  return tree && buildCraftNodeTree(tree);
+});
 
 onMounted(() => {
   if (!(props.craftNode.uuid in editor.linkedTrees)) {

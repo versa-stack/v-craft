@@ -14,3 +14,4 @@ export * from "./renderTree";
 export * from "./richText";
 export * from "./capturedValues";
 export * from "./bindableProps";
+export { isPath, readFirst, readMatches, readPath } from "./readPath";

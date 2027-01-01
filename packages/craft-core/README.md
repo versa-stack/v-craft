@@ -57,6 +57,23 @@ npm run check
 `check` runs `build`, `typecheck`, `lint` and `test`. Each also runs on its own
 with `npm run <name>`.
 
+## Stored paths
+
+`readPath`, `readFirst` and `readMatches` read every stored path. They run no script.
+The syntax is a subset of RFC 9535:
+
+- names (`$.a.b`, `$['a.b']`), indexes (`[0]`, `[-1]`) and `[*]`;
+- filters: `[?(@.a)]` (true-like), `[?(@.a==true)]`, `[?(@.a=='x' || @.a=='y')]`.
+
+A compared text with round brackets or `||` in it gives no match, such as
+`[?(@.name=='Shop (EU)')]`.
+
+Anything else gives no match, including `..`, `&&`, other comparisons, slices and `[(...)]`.
+
+Limits: 300 characters and 32 segments per path. Without `..`, the work grows with the
+values the path visits: 100,000 values with 28 filter terms take about 65 ms on a
+desktop machine (the test allows 2 s).
+
 ## Terms
 
 - **Node:** one element of a page, with a component name, props and slots.

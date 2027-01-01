@@ -1,13 +1,13 @@
 <template>
   <div
-    v-if="linkVisible && linkedResolved === null"
+    v-if="granted && linkVisible && linkedResolved === null"
     class="v-craft-linked-broken"
     :data-link-page="craftNode.link?.page"
   >
     Broken link: {{ craftNode.link?.page }} / {{ craftNode.link?.node }}
   </div>
   <CraftNodeStatic
-    v-else-if="linkVisible && linkedResolved"
+    v-else-if="granted && linkVisible && linkedResolved"
     :craft-node="linkedResolved"
     :node-map="linkedNodeMap"
     :node-data-map="nodeDataMap"
@@ -18,13 +18,14 @@
   <component
     :is="renderable(componentToRender)"
     v-else-if="
-      !craftNode.link &&
+      granted &&
+        !craftNode.link &&
         (craftNode.visible || craftNode.visible === undefined) &&
         resolver &&
         resolvedNode
     "
     ref="nodeRef"
-    v-bind="bindNodeProps(componentToRender, finalProps)"
+    v-bind="{ ...bindNodeProps(componentToRender, finalProps, entry), ...busyAttrs }"
     v-on="finalEventHandlers"
   >
     <template
@@ -47,8 +48,9 @@
       </template>
       <template v-else>
         <CraftNodeStatic
-          v-for="item in computedChildren(slotNodes[slotName], slotName)"
+          v-for="item in slotRows[slotName]"
           :key="item.key"
+          row
           :craft-node="item.craftNode"
           :node-map="nodeMap"
           :node-data-map="nodeDataMap"
@@ -76,7 +78,6 @@ import {
 import { CraftNode, CraftNodeDatasource } from "../lib/craftNode";
 import {
   buildChildContext,
-  computeSlotChildren,
   renderableSlots,
   resolveNodeDatasource,
   type CraftNodePropsContext,
@@ -84,6 +85,8 @@ import {
 import { useCraftNodeEvents } from "./composable/useCraftNodeEvents";
 import { useCraftNodeLink } from "./composable/useCraftNodeLink";
 import { useResolveCraftNode } from "./composable/useResolveCraftNode";
+import { useNodeBoundary } from "./composable/useNodeBoundary";
+import { useNodeBudget } from "./composable/useNodeBudget";
 import CraftNodeStatic from "./CraftNodeStatic.vue";
 import { bindNodeProps, renderable } from "../lib/bindProps";
 import { capturedFor } from "../lib/capturedValues";
@@ -100,14 +103,20 @@ const props = defineProps<{
   nodeRuntimeProps?: Record<string, Record<string, unknown>>;
   pageState?: Record<string, unknown>;
   context?: CraftNodePropsContext;
+  /** One row of a data source, taken from the page's node budget by its slot. */
+  row?: boolean;
 }>();
 
 const { craftNode, nodeMap } = toRefs(props);
+useNodeBoundary();
+const { granted, rows } = useNodeBudget(props.row);
 const {
   resolvedNode,
   resolver,
   componentToRender,
   props: nodeProps,
+  defaultProps,
+  entry,
 } = useResolveCraftNode(craftNode, () => props.context || {});
 
 provide("resolver", resolver);
@@ -149,8 +158,7 @@ const availableSlots = computed(() =>
   ),
 );
 
-const computedChildren = (children: CraftNode[], slotName: string) =>
-  computeSlotChildren(data.value, children, slotName);
+const slotRows = rows(() => data.value, () => slotNodes.value);
 
 const setNodeRuntimeProps = (uuid: string, patch: Record<string, unknown>) => {
   // The runtime map is shared by the whole tree and written in place by design.
@@ -187,10 +195,10 @@ const captureValue = (value: unknown) => {
 let lastInitial: unknown;
 watchEffect(() => {
   if (!props.nodeRuntimeProps) return;
-  const { modelValue, defaultValue, value } = nodeProps.value as Record<
-    string,
-    unknown
-  >;
+  const { modelValue, defaultValue, value } = {
+    ...defaultProps.value,
+    ...nodeProps.value,
+  } as Record<string, unknown>;
   const initial = modelValue ?? defaultValue ?? value;
   const uuid = craftNode.value.uuid;
   const raw = toRaw(props.nodeRuntimeProps);
@@ -226,6 +234,7 @@ const { eventHandlers, busyAttrs } = useCraftNodeEvents(
     state: props.pageState,
     getData: () => props.context?.data,
   },
+  () => entry.value?.events,
 );
 
 const finalProps = computed(() => {
@@ -234,7 +243,7 @@ const finalProps = computed(() => {
   if (props.nodeRuntimeProps && capturedFor(props.nodeRuntimeProps).has(uuid))
     delete runtime.value;
   const typed =
-    "modelValue" in nodeProps.value && typedModel.value
+    ("modelValue" in nodeProps.value || "modelValue" in defaultProps.value) && typedModel.value
       ? { modelValue: typedModel.value.value }
       : {};
   return {
@@ -242,7 +251,6 @@ const finalProps = computed(() => {
     ...runtime,
     ...typed,
     ...selfProps.value,
-    ...busyAttrs.value,
   };
 });
 

@@ -53,15 +53,15 @@ const SidedLayout: Component = {
 describe("CraftStaticRenderer", () => {
   const resolverMap: CraftNodeResolverMap<any> = {
     TestComponent: {
-      componentName: "TestComponent", component: TestComponent,
+      componentName: "TestComponent", props: ["text"], component: TestComponent,
       defaultProps: { text: "default" },
     },
     SidedLayout: {
-      componentName: "SidedLayout", component: SidedLayout,
+      componentName: "SidedLayout", props: [], component: SidedLayout,
       slots: ["left", "default", "right"],
     },
     TestContainer: {
-      componentName: "TestContainer", component: TestContainer,
+      componentName: "TestContainer", props: [], component: TestContainer,
     },
     CraftComponentSimpleText: defaultResolvers.CraftComponentSimpleText,
     CraftCanvas: defaultResolvers.CraftCanvas,
@@ -505,7 +505,7 @@ describe("CraftStaticRenderer", () => {
   it("uses provided resolver instance from props", () => {
     const resolver = new CraftNodeResolver({
       TestComponent: {
-        componentName: "TestComponent", component: TestComponent,
+        componentName: "TestComponent", props: ["text"], component: TestComponent,
         component: TestComponent,
       },
     } as CraftNodeResolverMap<any>);
@@ -540,7 +540,7 @@ describe("CraftStaticRenderer", () => {
   it("creates new resolver from resolverMap when resolver not provided", () => {
     const testResolverMap: CraftNodeResolverMap<any> = {
       TestComponent: {
-        componentName: "TestComponent", component: TestComponent,
+        componentName: "TestComponent", props: ["text"], component: TestComponent,
         component: TestComponent,
       },
     };
@@ -630,7 +630,7 @@ describe("CraftStaticRenderer", () => {
   it("prioritizes resolver instance over resolverMap when both provided", () => {
     const instanceResolver = new CraftNodeResolver({
       TestComponent: {
-        componentName: "TestComponent", component: TestComponent,
+        componentName: "TestComponent", props: ["text"], component: TestComponent,
         component: TestComponent,
       },
     } as CraftNodeResolverMap<any>);
@@ -690,8 +690,8 @@ describe("CraftStaticRenderer", () => {
     const runtimeResolverMap: CraftNodeResolverMap<any> = {
       ...resolverMap,
       input: { componentName: "input" },
-      FieldInput: { componentName: "FieldInput", component: FieldInput },
-      SelectLike: { componentName: "SelectLike", component: SelectLike },
+      FieldInput: { componentName: "FieldInput", props: ["modelValue", "defaultValue"], component: FieldInput },
+      SelectLike: { componentName: "SelectLike", props: [], component: SelectLike },
     };
     const components = { SelectLike, FieldInput, TestComponent, CraftStaticRenderer, CraftNodeStatic, CraftComponentSimpleText, CraftCanvas };
 
@@ -781,7 +781,7 @@ describe("CraftStaticRenderer", () => {
       const uuid = uuidv4();
       const nodes = ref<CraftNode[]>([{ uuid, componentName: "NumberLike", props: { modelValue: 1 }, slots: {}, interactions: [{ on: "update:modelValue" }] }]);
       const wrapper = mount(CraftStaticRenderer, {
-        props: { nodes: nodes.value, resolverMap: { ...runtimeResolverMap, NumberLike: { componentName: "NumberLike", component: NumberLike } }, eventsContext: { dispatch: vi.fn() } },
+        props: { nodes: nodes.value, resolverMap: { ...runtimeResolverMap, NumberLike: { componentName: "NumberLike", props: ["modelValue"], events: ["update:modelValue"], component: NumberLike } }, eventsContext: { dispatch: vi.fn() } },
         global: { components: { ...components, NumberLike } },
       });
       await wrapper.find(".number-like").trigger("click");

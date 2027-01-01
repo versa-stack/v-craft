@@ -103,7 +103,7 @@ export type CraftNode = {
 ```
 
 - **`slotsProps`** lives on the resolver entry for the component whose template renders a scoped slot — it declares, per slot name, which keys that slot exposes (e.g. `["item", "index"]`). It's an intrinsic fact about that component's implementation, so it's declared once in the resolver map rather than repeated on every blueprint/instance. This also whitelists what gets forwarded down the tree — only these keys are captured, everything else the component exposes is ignored.
-- **`slotsPropsPropsMap`** lives on the child `CraftNode` instance that wants to consume that data — each child configures its own mapping, independently of its siblings, and this _is_ per-instance data (it's what the "Props Mapping" panel in the component inspector edits). Its outer key is the _context bucket name_, which is the slot name of the ancestor that produced the data (context accumulates as it flows down the tree, so a node can reach any ancestor's slot, not just its immediate parent). Its inner value maps `{ targetProp: fromPath }`, where `fromPath` is a [JSONPath](https://www.npmjs.com/package/jsonpath-plus) expression evaluated against the bucket's data — the same JSONPath convention used by [`mapData`](https://github.com/versa-stack/v-craft/blob/main/src/lib/mapData.ts) elsewhere in the library.
+- **`slotsPropsPropsMap`** lives on the child `CraftNode` instance that wants to consume that data — each child configures its own mapping, independently of its siblings, and this _is_ per-instance data (it's what the "Props Mapping" panel in the component inspector edits). Its outer key is the _context bucket name_, which is the slot name of the ancestor that produced the data (context accumulates as it flows down the tree, so a node can reach any ancestor's slot, not just its immediate parent). Its inner value maps `{ targetProp: fromPath }`, where `fromPath` is a [stored path](https://github.com/versa-stack/v-craft/blob/main/packages/craft-core/README.md#stored-paths) (a JSONPath subset that runs no script) read against the bucket's data — the same convention used by [`mapData`](https://github.com/versa-stack/v-craft/blob/main/src/lib/mapData.ts) elsewhere in the library.
 
 ### Example
 
@@ -159,7 +159,7 @@ A configured mapping wins over whatever static value happens to sit in `props` f
 
 ## Injecting Data into the Node Tree
 
-The section above covers _how_ a node picks fields out of ambient data via JSONPath. This section covers _where_ that data actually comes from — there are two independent producers, and they both feed the same `slotsPropsPropsMap` mapping mechanism, just under different context-bucket names.
+The section above covers _how_ a node picks fields out of ambient data via paths. This section covers _where_ that data actually comes from — there are two independent producers, and they both feed the same `slotsPropsPropsMap` mapping mechanism, just under different context-bucket names.
 
 ### 1. Scoped slots (component-internal data)
 

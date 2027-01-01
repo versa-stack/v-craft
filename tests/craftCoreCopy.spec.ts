@@ -2,9 +2,9 @@
 import { execFileSync } from "node:child_process";
 import { expect, it } from "vitest";
 
-// The git tree of the source commit fb6879bb54c24810ad365294ca9d79e43c8e43b3.
+// The git tree of the source commit 5ec7d17acb00c95bd576138519118e822d11c00a.
 // Core changes start in the source repository; copy the new commit here and update both.
-const SOURCE_TREE = "edb09b4052db14714e91c3e144acc52c23da278a";
+const SOURCE_TREE = "6e168760d5508ae23d8616fe0e65b5e7b4457234";
 
 const git = (...args: string[]) => execFileSync("git", args, { encoding: "utf-8" }).trim();
 

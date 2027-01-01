@@ -36,7 +36,6 @@
   ],
   "sideEffects": false,
   "dependencies": {
-    "jsonpath-plus": "^10.4.0",
     "uuid": "^14.0.0"
   },
   "devDependencies": {

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { h, defineComponent } from "vue";
+import { h, defineComponent, type Slots, type VNode } from "vue";
 import { renderCraftNodesToVNodes, renderCraftNodeToVNode } from "../../src/lib/renderCraftNodes";
 import { CraftNode } from "../../src/lib/craftNode";
 import CraftComponentSimpleText from "../../src/components/CraftComponentSimpleText.vue";
@@ -17,10 +17,12 @@ const TestComponent = defineComponent({
   },
 });
 
+const textOf = (vnode: VNode) => ((vnode.children as Slots).default!() as unknown as VNode).props?.text;
+
 describe("renderCraftNodes", () => {
   const resolverMap: CraftNodeResolverMap<any> = {
     TestComponent: {
-      componentName: "TestComponent", component: TestComponent,
+      componentName: "TestComponent", props: ["text"], component: TestComponent,
       defaultProps: { text: "default" },
     },
   };
@@ -151,8 +153,8 @@ describe("renderCraftNodes", () => {
       });
 
       expect(vnodes).toHaveLength(2);
-      expect(vnodes[0].props?.text).toBe("First");
-      expect(vnodes[1].props?.text).toBe("Second");
+      expect(textOf(vnodes[0])).toBe("First");
+      expect(textOf(vnodes[1])).toBe("Second");
     });
 
     it("returns empty array for empty nodes", () => {
@@ -182,7 +184,7 @@ describe("renderCraftNodes", () => {
       });
 
       expect(vnodes).toHaveLength(1);
-      expect(vnodes[0].props?.text).toBe("First");
+      expect(textOf(vnodes[0])).toBe("First");
     });
 
     it("handles data binding with single type", () => {
